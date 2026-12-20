@@ -301,6 +301,12 @@ $outPath = Join-Path $distDir 'index.html'
 Set-Content -Path $outPath -Value $bundled -Encoding UTF8
 Write-Host "Built standalone runnable app at: $outPath"
 
+$ogAsset = Join-Path $root 'src\assets\og-share.jpg'
+if (Test-Path $ogAsset) {
+  Copy-Item -Path $ogAsset -Destination (Join-Path $distDir 'og-share.jpg') -Force
+  Write-Host "Copied OG share image to: $(Join-Path $distDir 'og-share.jpg')"
+}
+
 # Also build single-file GAS Index.html (no local mock, uses real google.script.run)
 $gasDistDir = Join-Path $distDir 'gas'
 New-Item -ItemType Directory -Force -Path $gasDistDir | Out-Null
