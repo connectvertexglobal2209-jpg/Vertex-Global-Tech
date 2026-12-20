@@ -112,6 +112,8 @@
   td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
 
+  .pub-page { min-height: 100vh; display: flex; flex-direction: column; }
+  .pub-main { flex: 1; }
   /* Public Navbar */
   .pub-nav {
     position: sticky; top: 0; z-index: 40;
@@ -4863,7 +4865,7 @@ var PublicSite = {
     else if (hash === '#/register') bodyHtml = PublicSite.viewRegister();
     else bodyHtml = PublicSite.viewHome(cfg);
 
-    root.innerHTML = PublicSite.navbar(cfg) + '<main>' + bodyHtml + '</main>' + PublicSite.footer(cfg);
+    root.innerHTML = '<div class="pub-page">' + PublicSite.navbar(cfg) + '<main class="pub-main">' + bodyHtml + '</main>' + PublicSite.footer(cfg) + '</div>';
   },
 
   navbar: function (cfg) {

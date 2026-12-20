@@ -16,7 +16,7 @@ var PublicSite = {
     else if (hash === '#/register') bodyHtml = PublicSite.viewRegister();
     else bodyHtml = PublicSite.viewHome(cfg);
 
-    root.innerHTML = PublicSite.navbar(cfg) + '<main>' + bodyHtml + '</main>' + PublicSite.footer(cfg);
+    root.innerHTML = '<div class="pub-page">' + PublicSite.navbar(cfg) + '<main class="pub-main">' + bodyHtml + '</main>' + PublicSite.footer(cfg) + '</div>';
   },
 
   navbar: function (cfg) {
