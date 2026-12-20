@@ -3,17 +3,17 @@ $root = 'C:\Users\Dhaval\.gemini\antigravity\scratch\vertex-global-tech-gas'
 $distDir = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
-$styles = Get-Content -Raw (Join-Path $root 'src\frontend\Styles.html')
-$appJs = Get-Content -Raw (Join-Path $root 'src\frontend\AppJS.html')
-$pubJs = Get-Content -Raw (Join-Path $root 'src\frontend\PublicSiteJS.html')
-$cliJs = Get-Content -Raw (Join-Path $root 'src\frontend\ClientPortalJS.html')
-$admJs = Get-Content -Raw (Join-Path $root 'src\frontend\AdminStaffJS.html')
-$indexHtml = Get-Content -Raw (Join-Path $root 'src\frontend\Index.html')
+$styles = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\Styles.html')
+$appJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\AppJS.html')
+$pubJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\PublicSiteJS.html')
+$cliJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\ClientPortalJS.html')
+$admJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\AdminStaffJS.html')
+$indexHtml = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\Index.html')
 
 $backendFiles = Get-ChildItem -Path (Join-Path $root 'src\backend') -Filter '*.gs' | Sort-Object Name
 $backendCode = ""
 foreach ($f in $backendFiles) {
-  $backendCode += "`n// === " + $f.Name + " ===`n" + (Get-Content -Raw $f.FullName) + "`n"
+  $backendCode += "`n// === " + $f.Name + " ===`n" + (Get-Content -Raw -Encoding UTF8 $f.FullName) + "`n"
 }
 
 $gasRuntimeAndBridge = @'

@@ -54,9 +54,11 @@
   }
   .btn:hover { background: var(--bg-subtle); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .pub-links a.btn { color: var(--text-primary); }
+  .pub-links a.btn:hover { text-decoration: none; }
+  .btn-primary, a.btn-primary, .pub-links a.btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .btn-primary:hover, a.btn-primary:hover, .pub-links a.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; text-decoration: none; }
+  .btn-danger, a.btn-danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
   .btn-sm { padding: 5px 10px; font-size: 12.5px; }
   .btn-icon {
     background: transparent; border: none; cursor: pointer;

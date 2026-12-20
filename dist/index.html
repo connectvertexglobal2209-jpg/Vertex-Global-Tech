@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Vertex Global Tech â€” Global Vision. Vertex Precision.</title>
+  <title>Vertex Global Tech — Global Vision. Vertex Precision.</title>
   <style>
   :root {
     --bg-canvas: #f8fafc;
@@ -60,9 +60,11 @@
   }
   .btn:hover { background: var(--bg-subtle); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .pub-links a.btn { color: var(--text-primary); }
+  .pub-links a.btn:hover { text-decoration: none; }
+  .btn-primary, a.btn-primary, .pub-links a.btn-primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .btn-primary:hover, a.btn-primary:hover, .pub-links a.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; text-decoration: none; }
+  .btn-danger, a.btn-danger { background: var(--danger); border-color: var(--danger); color: #ffffff; }
   .btn-sm { padding: 5px 10px; font-size: 12.5px; }
   .btn-icon {
     background: transparent; border: none; cursor: pointer;
@@ -449,7 +451,7 @@ var Config = {
   CONTACT_PHONE: '+91 96645 23986',
   CONTACT_EMAIL: 'connectvertexglobal2209@gmail.com',
   CURRENCY: 'INR',
-  CURRENCY_SYMBOL: 'â‚¹',
+  CURRENCY_SYMBOL: '₹',
   SESSION_TTL_HOURS: 24,
   PASSWORD_ITERATIONS: 1000,
   LOGIN_MAX_ATTEMPTS: 5,
@@ -1268,7 +1270,7 @@ var Repo = {
     // 3. Seed Master Service Agreement v1.0
     var existingAgreements = Repo.findAll('AgreementVersions');
     if (existingAgreements.length === 0) {
-      var msaHtml = '<h2>VERTEX GLOBAL TECH â€” MASTER SERVICE AGREEMENT (v1.0)</h2>' +
+      var msaHtml = '<h2>VERTEX GLOBAL TECH — MASTER SERVICE AGREEMENT (v1.0)</h2>' +
         '<p><strong>Provider:</strong> Vertex Global Tech ("Provider"), Contact: +91 96645 23986, Email: connectvertexglobal2209@gmail.com</p>' +
         '<p><strong>1. Scope & Service Orders:</strong> This Master Service Agreement ("MSA") governs all digital engineering, marketing, consulting, and software services ordered by Client through approved Quotations or Work Orders. Client executes this MSA once during onboarding; subsequent services are governed by service-specific Quotations referencing this MSA.</p>' +
         '<p><strong>2. Deliverables & Acceptance:</strong> Provider will deliver services per the milestones and specifications in each accepted Quotation. Client agrees to review deliverables within 7 business days of submission.</p>' +
@@ -1297,7 +1299,7 @@ var Repo = {
         { key: 'company_email', val: Config.CONTACT_EMAIL, cat: 'Company', sec: 'false', desc: 'Primary contact email' },
         { key: 'default_tax_rate', val: '18', cat: 'Finance', sec: 'false', desc: 'Default GST percentage' },
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
-        { key: 'currency_symbol', val: 'â‚¹', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
+        { key: 'currency_symbol', val: '₹', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
         { key: 'drive_root_folder_name', val: Config.DRIVE_ROOT_NAME, cat: 'Drive', sec: 'false', desc: 'Root Google Drive folder name' },
         { key: 'shared_drive_id', val: '', cat: 'Drive', sec: 'false', desc: 'Optional Google Shared Drive ID' },
         { key: 'chat_poll_interval_ms', val: '8000', cat: 'Chat', sec: 'false', desc: 'Client polling interval in milliseconds' },
@@ -1972,7 +1974,7 @@ var AuthService = {
       try {
         MailApp.sendEmail({
           to: user.email,
-          subject: Config.APP_NAME + ' â€” Password Reset Code',
+          subject: Config.APP_NAME + ' — Password Reset Code',
           body: 'Hello ' + user.fullName + ',\n\nYour password reset code is: ' + resetToken + '\nThis code expires in 1 hour.\n\nIf you did not request this, please ignore this email.\n\n' + Config.APP_NAME
         });
       } catch (e) {
@@ -2652,15 +2654,15 @@ var QuotationService = {
     // Generate Quotation PDF and store in Drive
     try {
       var rowsHtml = computedItems.map(function (it) {
-        return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>â‚¹' + it.unitPrice + '</td><td>â‚¹' + it.lineTotal + '</td></tr>';
+        return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>₹' + it.unitPrice + '</td><td>₹' + it.lineTotal + '</td></tr>';
       }).join('');
       var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-        '<h2>' + Config.APP_NAME + ' â€” QUOTATION ' + quotationCode + '</h2>' +
+        '<h2>' + Config.APP_NAME + ' — QUOTATION ' + quotationCode + '</h2>' +
         '<p><strong>Client:</strong> ' + Utils.escapeHtml(client.companyName) + ' (' + client.clientCode + ')</p>' +
         '<p><strong>Title:</strong> ' + Utils.escapeHtml(quote.title) + '</p>' +
         '<table border="1" cellpadding="8" cellspacing="0" width="100%"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr></thead><tbody>' +
         rowsHtml + '</tbody></table>' +
-        '<p><strong>Subtotal:</strong> â‚¹' + subtotal + ' | <strong>Tax (' + taxRate + '%):</strong> â‚¹' + taxAmount + ' | <strong>Total:</strong> â‚¹' + totalAmount + '</p>' +
+        '<p><strong>Subtotal:</strong> ₹' + subtotal + ' | <strong>Tax (' + taxRate + '%):</strong> ₹' + taxAmount + ' | <strong>Total:</strong> ₹' + totalAmount + '</p>' +
         '<p><strong>Payment Terms:</strong> ' + Utils.escapeHtml(quote.paymentTerms) + '</p>' +
         '</body></html>';
       var blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
@@ -2690,7 +2692,7 @@ var QuotationService = {
         client.userId,
         'QUOTATION_SENT',
         'New Quotation: ' + quotationCode,
-        'Vertex Global Tech has sent quotation ' + quotationCode + ' (Total: â‚¹' + totalAmount + ').',
+        'Vertex Global Tech has sent quotation ' + quotationCode + ' (Total: ₹' + totalAmount + ').',
         'Quotation',
         quote.id,
         'QT_' + quote.id
@@ -3061,7 +3063,7 @@ var ChatService = {
     var client = Repo.findById('Clients', clientId);
     if (!client) throw new Error('NOT_FOUND: Client not found.');
 
-    var subject = Utils.cleanString(payload.subject || (client.companyName + ' â€” Support & Account Chat'), 160);
+    var subject = Utils.cleanString(payload.subject || (client.companyName + ' — Support & Account Chat'), 160);
     var existing = Repo.findOne('Conversations', function (c) {
       return c.type === 'client_admin' && c.clientId === clientId && c.status === 'Open' && (!payload.subject || c.subject === subject);
     });
@@ -3411,16 +3413,16 @@ var InvoiceService = {
     // Generate PDF Invoice and store in 06_INVOICES
     try {
       var rowsHtml = computedItems.map(function (it) {
-        return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>â‚¹' + it.unitPrice + '</td><td>â‚¹' + it.lineTotal + '</td></tr>';
+        return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>₹' + it.unitPrice + '</td><td>₹' + it.lineTotal + '</td></tr>';
       }).join('');
       var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-        '<h2>' + Config.APP_NAME + ' â€” TAX INVOICE ' + invoiceNumber + '</h2>' +
+        '<h2>' + Config.APP_NAME + ' — TAX INVOICE ' + invoiceNumber + '</h2>' +
         '<p><strong>Bill To:</strong> ' + Utils.escapeHtml(invoice.billingName) + ' (' + client.clientCode + ')<br>' +
         Utils.escapeHtml(invoice.billingAddress) + (invoice.gstNumber ? '<br>GSTIN: ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
         '<table border="1" cellpadding="8" cellspacing="0" width="100%"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>' +
         rowsHtml + '</tbody></table>' +
-        '<p><strong>Subtotal:</strong> â‚¹' + subtotal + ' | <strong>Discount:</strong> â‚¹' + discountAmount + ' | <strong>Tax (' + taxRate + '%):</strong> â‚¹' + taxAmount + '</p>' +
-        '<h3>Total Due: â‚¹' + totalAmount + '</h3>' +
+        '<p><strong>Subtotal:</strong> ₹' + subtotal + ' | <strong>Discount:</strong> ₹' + discountAmount + ' | <strong>Tax (' + taxRate + '%):</strong> ₹' + taxAmount + '</p>' +
+        '<h3>Total Due: ₹' + totalAmount + '</h3>' +
         '<p><strong>Due Date:</strong> ' + invoice.dueDate.substring(0, 10) + ' | <strong>Terms:</strong> ' + Utils.escapeHtml(invoice.paymentTerms) + '</p>' +
         '</body></html>';
       var blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
@@ -3440,12 +3442,12 @@ var InvoiceService = {
       Utils.logError('InvoiceService.createInvoice.pdf', e, requestId);
     }
 
-    Security.logActivity(user, 'CREATE_INVOICE', 'Invoice', invoice.id, invoiceNumber + ' (â‚¹' + totalAmount + ')', requestId);
+    Security.logActivity(user, 'CREATE_INVOICE', 'Invoice', invoice.id, invoiceNumber + ' (₹' + totalAmount + ')', requestId);
     NotificationService.notifyUser(
       client.userId,
       'INVOICE_GENERATED',
       'New Invoice: ' + invoiceNumber,
-      'Invoice ' + invoiceNumber + ' for â‚¹' + totalAmount + ' has been generated.',
+      'Invoice ' + invoiceNumber + ' for ₹' + totalAmount + ' has been generated.',
       'Invoice',
       invoice.id,
       'INV_' + invoice.id
@@ -3489,7 +3491,7 @@ var PaymentService = {
       if (amount <= 0) throw new Error('VALIDATION_ERROR: Payment amount must be greater than zero.');
       var currentBalance = Utils.roundMoney(invoice.balanceAmount);
       if (amount > currentBalance + 0.01) {
-        throw new Error('VALIDATION_ERROR: Payment amount (â‚¹' + amount + ') exceeds outstanding balance (â‚¹' + currentBalance + ').');
+        throw new Error('VALIDATION_ERROR: Payment amount (₹' + amount + ') exceeds outstanding balance (₹' + currentBalance + ').');
       }
 
       var seq = Repo.nextSequence('RECEIPT');
@@ -3523,12 +3525,12 @@ var PaymentService = {
       try {
         var client = Repo.findById('Clients', invoice.clientId);
         var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-          '<h2>' + Config.APP_NAME + ' â€” PAYMENT RECEIPT ' + receiptNumber + '</h2>' +
+          '<h2>' + Config.APP_NAME + ' — PAYMENT RECEIPT ' + receiptNumber + '</h2>' +
           '<p><strong>Received From:</strong> ' + Utils.escapeHtml(client ? client.companyName : invoice.billingName) + '</p>' +
           '<p><strong>Invoice Number:</strong> ' + Utils.escapeHtml(invoice.invoiceNumber) + '</p>' +
-          '<p><strong>Amount Paid:</strong> â‚¹' + amount + '</p>' +
+          '<p><strong>Amount Paid:</strong> ₹' + amount + '</p>' +
           '<p><strong>Method:</strong> ' + Utils.escapeHtml(payment.paymentMethod) + ' | <strong>Ref:</strong> ' + Utils.escapeHtml(payment.transactionRef) + '</p>' +
-          '<p><strong>Remaining Balance:</strong> â‚¹' + newBalance + '</p>' +
+          '<p><strong>Remaining Balance:</strong> ₹' + newBalance + '</p>' +
           '</body></html>';
         var blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
         var up = DriveService.queueUpload({
@@ -3554,7 +3556,7 @@ var PaymentService = {
           clientRec.userId,
           'PAYMENT_RECEIVED',
           'Payment Receipt: ' + receiptNumber,
-          'Payment of â‚¹' + amount + ' received for ' + invoice.invoiceNumber + '. Remaining balance: â‚¹' + newBalance + '.',
+          'Payment of ₹' + amount + ' received for ' + invoice.invoiceNumber + '. Remaining balance: ₹' + newBalance + '.',
           'Payment',
           payment.id,
           'PAY_' + payment.id
@@ -4154,7 +4156,7 @@ function doGet(e) {
   Repo.seedInitialData();
   var tpl = HtmlService.createTemplateFromFile('frontend/Index');
   return tpl.evaluate()
-    .setTitle(Config.APP_NAME + ' â€” ' + Config.TAGLINE)
+    .setTitle(Config.APP_NAME + ' — ' + Config.TAGLINE)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -4721,13 +4723,13 @@ var App = {
   },
 
   money: function (val) {
-    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || 'â‚¹';
+    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || '₹';
     var n = Number(val) || 0;
     return sym + n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   },
 
   date: function (iso) {
-    if (!iso) return 'â€”';
+    if (!iso) return '—';
     try { return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
     catch (e) { return String(iso).substring(0, 10); }
   },
@@ -4865,10 +4867,10 @@ var PublicSite = {
         '<div><strong>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</strong><p class="text-muted" style="margin:4px 0 0;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</p></div>' +
         '<div class="flex-row text-muted">' +
           '<span>' + App.esc(cfg.company.phone || '+91 96645 23986') + '</span>' +
-          '<span>â€¢</span>' +
+          '<span>&bull;</span>' +
           '<a href="mailto:' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '">' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</a>' +
-          '<span>â€¢</span><a href="#/privacy">Privacy Policy</a>' +
-          '<span>â€¢</span><a href="#/terms">Terms & Conditions</a>' +
+          '<span>&bull;</span><a href="#/privacy">Privacy Policy</a>' +
+          '<span>&bull;</span><a href="#/terms">Terms &amp; Conditions</a>' +
         '</div>' +
       '</div></footer>';
   },
@@ -4889,14 +4891,14 @@ var PublicSite = {
     var testimonials = (cfg.testimonials || []).length
       ? '<section class="pub-container"><h2>Client Testimonials</h2><div class="grid grid-3" style="margin-top:16px;">' +
         cfg.testimonials.map(function (t) {
-          return '<div class="card"><div class="badge badge-success">' + App.esc(t.overallRating) + '/5 â˜…</div><p style="margin-top:10px;">"' + App.esc(t.comments) + '"</p><strong class="text-muted">â€” ' + App.esc(t.companyName) + '</strong></div>';
+          return '<div class="card"><div class="badge badge-success">' + App.esc(t.overallRating) + '/5 ★</div><p style="margin-top:10px;">"' + App.esc(t.comments) + '"</p><strong class="text-muted">— ' + App.esc(t.companyName) + '</strong></div>';
         }).join('') + '</div></section>'
       : '';
 
     return '<section class="pub-container"><div class="hero">' +
       '<span class="badge badge-info">Enterprise Digital & Growth Operating Partner</span>' +
       '<h1 style="margin-top:12px;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</h1>' +
-      '<p>End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation â€” unified with transparent client onboarding, live project tracking, and dedicated workspace portals.</p>' +
+      '<p>End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation — unified with transparent client onboarding, live project tracking, and dedicated workspace portals.</p>' +
       '<div class="flex-row" style="justify-content:center;">' +
         '<a class="btn btn-primary" href="#/register">Register as a Client</a>' +
         '<a class="btn" href="#/services">Explore All Services</a>' +
@@ -4926,7 +4928,7 @@ var PublicSite = {
         '<h3 style="margin-top:10px;">' + App.esc(s.name) + '</h3>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
-          '<span class="text-muted">From ' + App.money(minPrice) + ' â€¢ ' + App.esc(s.deliveryTimeline) + '</span>' +
+          '<span class="text-muted">From ' + App.money(minPrice) + ' • ' + App.esc(s.deliveryTimeline) + '</span>' +
           '<a class="btn btn-primary btn-sm" href="#/service/' + App.esc(s.id) + '">View Details</a>' +
         '</div></div>';
     }).join('');
@@ -4942,7 +4944,7 @@ var PublicSite = {
       try { feats = JSON.parse(p.featuresJson || '[]'); } catch (e) {}
       return '<div class="card"><h3>' + App.esc(p.planName) + '</h3>' +
         '<div class="kpi-value">' + App.money(p.oneTimePrice) + '</div>' +
-        '<p class="text-muted">Monthly: ' + App.money(p.monthlyPrice) + ' â€¢ Delivery: ' + App.esc(p.deliveryDays) + ' days</p>' +
+        '<p class="text-muted">Monthly: ' + App.money(p.monthlyPrice) + ' • Delivery: ' + App.esc(p.deliveryDays) + ' days</p>' +
         '<ul style="padding-left:18px;">' + feats.map(function (f) { return '<li>' + App.esc(f) + '</li>'; }).join('') + '</ul>' +
         '<a class="btn btn-primary" style="width:100%;margin-top:10px;" href="' + (App.state.user ? '#/portal/new-inquiry' : '#/register') + '">Select Plan</a></div>';
     }).join('');
@@ -4966,9 +4968,9 @@ var PublicSite = {
       var p = {};
       (s.plans || []).forEach(function (pl) { p[pl.planTier] = pl; });
       return '<tr><td><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span></td>' +
-        '<td>' + (p.Basic ? App.money(p.Basic.oneTimePrice) : 'â€”') + '</td>' +
-        '<td>' + (p.Standard ? App.money(p.Standard.oneTimePrice) : 'â€”') + '</td>' +
-        '<td>' + (p.Premium ? App.money(p.Premium.oneTimePrice) : 'â€”') + '</td>' +
+        '<td>' + (p.Basic ? App.money(p.Basic.oneTimePrice) : '—') + '</td>' +
+        '<td>' + (p.Standard ? App.money(p.Standard.oneTimePrice) : '—') + '</td>' +
+        '<td>' + (p.Premium ? App.money(p.Premium.oneTimePrice) : '—') + '</td>' +
         '<td><a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Details</a></td></tr>';
     }).join('');
     return '<section class="pub-container"><h1>Pricing & Plans</h1><p>Transparent one-time and retainer pricing across all Vertex Global Tech services.</p>' +
@@ -5243,7 +5245,7 @@ var ClientPortal = {
     App.api('client.detail', {}).then(function (d) {
       var c = d.client, p = d.profile || {};
       el.innerHTML = '<div class="card" style="max-width:760px;"><h2>My Business Profile</h2>' +
-        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> â€¢ Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
+        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> • Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
         '<form onsubmit="ClientPortal.saveProfile(event)">' +
           '<div class="grid grid-2">' +
             '<div class="form-group"><label class="form-label">Primary Contact Name</label><input class="form-control" id="cp-name" value="' + App.esc(c.primaryContactName) + '" required /></div>' +
@@ -5298,7 +5300,7 @@ var ClientPortal = {
         el.innerHTML = '<h2>Pricing & Plans</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Service</th><th>Basic</th><th>Standard</th><th>Premium</th><th>Action</th></tr></thead><tbody>' +
           svcs.map(function (s) {
             var m = {}; (s.plans || []).forEach(function (p) { m[p.planTier] = p; });
-            return '<tr><td><strong>' + App.esc(s.name) + '</strong></td><td>' + (m.Basic ? App.money(m.Basic.oneTimePrice) : 'â€”') + '</td><td>' + (m.Standard ? App.money(m.Standard.oneTimePrice) : 'â€”') + '</td><td>' + (m.Premium ? App.money(m.Premium.oneTimePrice) : 'â€”') + '</td><td><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Inquire</a></td></tr>';
+            return '<tr><td><strong>' + App.esc(s.name) + '</strong></td><td>' + (m.Basic ? App.money(m.Basic.oneTimePrice) : '—') + '</td><td>' + (m.Standard ? App.money(m.Standard.oneTimePrice) : '—') + '</td><td>' + (m.Premium ? App.money(m.Premium.oneTimePrice) : '—') + '</td><td><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Inquire</a></td></tr>';
           }).join('') + '</tbody></table></div>';
       } else {
         el.innerHTML = '<h2>Explore Services</h2><div class="grid grid-3" style="margin-top:14px;">' +
@@ -5316,7 +5318,7 @@ var ClientPortal = {
       var svcOpts = svcs.map(function (s) { return '<option value="' + App.esc(s.id) + '">' + App.esc(s.name) + '</option>'; }).join('');
       el.innerHTML = '<div class="card" style="max-width:740px;"><h2>Submit New Service Inquiry</h2>' +
         '<div style="background:var(--bg-subtle);padding:12px;border-radius:8px;margin-bottom:14px;">' +
-          '<strong>Auto-Linked Profile:</strong> ' + App.esc(c.companyName) + ' (' + App.esc(c.clientCode) + ') â€¢ ' + App.esc(c.email) + ' â€¢ MSA: ' + App.badge(c.agreementStatus) +
+          '<strong>Auto-Linked Profile:</strong> ' + App.esc(c.companyName) + ' (' + App.esc(c.clientCode) + ') • ' + App.esc(c.email) + ' • MSA: ' + App.badge(c.agreementStatus) +
         '</div>' +
         '<form onsubmit="ClientPortal.submitInquiry(event)">' +
           '<div class="grid grid-2">' +
@@ -5393,7 +5395,7 @@ var ClientPortal = {
           '</div>'
         : '';
       App.openModal('Quotation ' + q.quotationCode,
-        '<p><strong>Title:</strong> ' + App.esc(q.title) + ' â€¢ ' + App.badge(q.status) + '</p>' +
+        '<p><strong>Title:</strong> ' + App.esc(q.title) + ' • ' + App.badge(q.status) + '</p>' +
         '<div class="table-wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<p style="margin-top:12px;"><strong>Subtotal:</strong> ' + App.money(q.subtotal) + ' | <strong>Tax (' + q.taxRate + '%):</strong> ' + App.money(q.taxAmount) + ' | <strong>Total: ' + App.money(q.totalAmount) + '</strong></p>' +
         '<p class="text-muted">Payment Terms: ' + App.esc(q.paymentTerms) + '</p>' + actionBtns
@@ -5516,7 +5518,7 @@ var ClientPortal = {
         var atts = (m.attachments || []).map(function (a) {
           return '<div><a href="javascript:void(0)" onclick="App.downloadDocument(\'' + a.documentId + '\')" style="color:inherit;text-decoration:underline;">Attachment: ' + App.esc(a.fileName) + '</a></div>';
         }).join('');
-        return '<div class="chat-bubble ' + (mine ? 'mine' : '') + '"><div class="text-muted" style="font-size:11px;">' + App.esc(m.senderName) + ' â€¢ ' + App.date(m.createdAt) + '</div><div>' + App.esc(m.body) + '</div>' + atts + '</div>';
+        return '<div class="chat-bubble ' + (mine ? 'mine' : '') + '"><div class="text-muted" style="font-size:11px;">' + App.esc(m.senderName) + ' • ' + App.date(m.createdAt) + '</div><div>' + App.esc(m.body) + '</div>' + atts + '</div>';
       }).join('') : '<p class="text-muted">No messages yet. Say hello!</p>';
       box.scrollTop = box.scrollHeight;
       if (!silent) App.api('chat.markRead', { conversationId: convId });
@@ -5586,8 +5588,8 @@ var ClientPortal = {
       var msgs = (d.messages || []).map(function (m) {
         return '<div class="card" style="margin-bottom:8px;padding:10px;"><strong>' + App.esc(m.senderName) + '</strong> <span class="text-muted">' + App.date(m.createdAt) + '</span><p style="margin:4px 0 0;">' + App.esc(m.body) + '</p></div>';
       }).join('');
-      App.openModal(d.ticket.ticketCode + ' â€” ' + d.ticket.subject,
-        '<p>' + App.badge(d.ticket.status) + ' â€¢ Priority: ' + App.esc(d.ticket.priority) + '</p>' + msgs +
+      App.openModal(d.ticket.ticketCode + ' — ' + d.ticket.subject,
+        '<p>' + App.badge(d.ticket.status) + ' • Priority: ' + App.esc(d.ticket.priority) + '</p>' + msgs +
         '<form onsubmit="ClientPortal.replyTicket(event,\'' + ticketId + '\')" style="margin-top:12px;">' +
           '<div class="form-group"><textarea class="form-control" id="tk-reply" placeholder="Add a reply..." required></textarea></div>' +
           '<button class="btn btn-primary" type="submit">Send Reply</button></form>'
@@ -5606,7 +5608,7 @@ var ClientPortal = {
   secFeedback: function (el) {
     App.api('feedback.list', {}).then(function (list) {
       el.innerHTML = '<div class="grid grid-2">' +
-        '<div class="card"><h2>Share Feedback</h2><p class="text-muted">Optional â€” your feedback helps us improve. You may skip this anytime.</p>' +
+        '<div class="card"><h2>Share Feedback</h2><p class="text-muted">Optional — your feedback helps us improve. You may skip this anytime.</p>' +
         '<form onsubmit="ClientPortal.submitFeedback(event)">' +
           '<div class="grid grid-2">' +
             '<div class="form-group"><label class="form-label">Overall Rating (1-5)</label><input class="form-control" type="number" min="1" max="5" value="5" id="fb-overall" /></div>' +
@@ -5619,7 +5621,7 @@ var ClientPortal = {
           '<button class="btn btn-primary" type="submit">Submit Feedback</button>' +
         '</form></div>' +
         '<div class="card"><h3>Submitted Feedback</h3>' + (list.length ? list.map(function (f) {
-          return '<div style="padding:8px 0;border-bottom:1px solid var(--border);"><strong>' + f.overallRating + '/5 â˜…</strong> ' + App.badge(f.status) + '<p style="margin:4px 0;">' + App.esc(f.comments) + '</p></div>';
+          return '<div style="padding:8px 0;border-bottom:1px solid var(--border);"><strong>' + f.overallRating + '/5 ★</strong> ' + App.badge(f.status) + '<p style="margin:4px 0;">' + App.esc(f.comments) + '</p></div>';
         }).join('') : '<p class="text-muted">No feedback submitted yet.</p>') + '</div></div>';
     });
   },
@@ -5870,7 +5872,7 @@ var AdminStaff = {
   viewClient: function (clientId) {
     App.api('client.detail', { clientId: clientId }).then(function (d) {
       var c = d.client, p = d.profile || {};
-      App.openModal(c.clientCode + ' â€” ' + c.companyName,
+      App.openModal(c.clientCode + ' — ' + c.companyName,
         '<p><strong>Contact:</strong> ' + App.esc(c.primaryContactName) + ' | ' + App.esc(c.email) + ' | ' + App.esc(c.mobile) + '</p>' +
         '<p><strong>Location:</strong> ' + App.esc([p.address, p.city, p.state, p.country].filter(Boolean).join(', ')) + '</p>' +
         '<p><strong>Inquiries:</strong> ' + d.inquiries.length + ' | <strong>Quotes:</strong> ' + d.quotations.length + ' | <strong>Projects:</strong> ' + d.projects.length + ' | <strong>Invoices:</strong> ' + d.invoices.length + '</p>' +
@@ -6046,7 +6048,7 @@ var AdminStaff = {
   },
 
   openTaskModal: function () {
-    var projOpts = (window._vgtProjects || []).map(function (p) { return '<option value="' + p.id + '">' + App.esc(p.projectCode + ' â€” ' + p.projectName) + '</option>'; }).join('');
+    var projOpts = (window._vgtProjects || []).map(function (p) { return '<option value="' + p.id + '">' + App.esc(p.projectCode + ' — ' + p.projectName) + '</option>'; }).join('');
     if (!projOpts) { App.toast('Create a project first', 'error'); return; }
     App.openModal('Create Task',
       '<form onsubmit="AdminStaff.createTask(event)">' +
@@ -6082,7 +6084,7 @@ var AdminStaff = {
   },
 
   secChat: function (el, type) {
-    var title = type === 'internal_staff' ? 'Internal Staff Communication' : 'Clientâ€“Admin Live Chat';
+    var title = type === 'internal_staff' ? 'Internal Staff Communication' : 'Client–Admin Live Chat';
     var createBtn = type === 'internal_staff'
       ? '<button class="btn btn-primary btn-sm" onclick="AdminStaff.createInternalThread()">+ New Internal Thread</button>'
       : '';
@@ -6137,7 +6139,7 @@ var AdminStaff = {
       box.innerHTML = msgs.length ? msgs.map(function (m) {
         var mine = m.senderId === App.state.user.id;
         var isInt = m.isInternalNote === 'true';
-        return '<div class="chat-bubble ' + (isInt ? 'internal' : (mine ? 'mine' : '')) + '"><div class="text-muted" style="font-size:11px;">' + App.esc(m.senderName) + (isInt ? ' [INTERNAL NOTE]' : '') + ' â€¢ ' + App.date(m.createdAt) + '</div><div>' + App.esc(m.body) + '</div></div>';
+        return '<div class="chat-bubble ' + (isInt ? 'internal' : (mine ? 'mine' : '')) + '"><div class="text-muted" style="font-size:11px;">' + App.esc(m.senderName) + (isInt ? ' [INTERNAL NOTE]' : '') + ' • ' + App.date(m.createdAt) + '</div><div>' + App.esc(m.body) + '</div></div>';
       }).join('') : '<p class="text-muted">No messages yet.</p>';
       box.scrollTop = box.scrollHeight;
       if (!silent) App.api('chat.markRead', { conversationId: convId });
@@ -6167,10 +6169,10 @@ var AdminStaff = {
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Google Drive & Upload Queue</h2>' +
         '<button class="btn btn-primary btn-sm" onclick="AdminStaff.processDriveQueue()">Process Pending / Retries</button></div>' +
         '<div class="card" style="margin-bottom:16px;"><strong>Connection:</strong> ' + (conn.connected ? '<span class="badge badge-success">Connected</span>' : '<span class="badge badge-danger">Disconnected</span>') +
-        ' â€¢ Account: ' + App.esc(conn.account || 'â€”') + ' â€¢ Root Folder ID: <code>' + App.esc(conn.rootFolderId || 'â€”') + '</code></div>' +
+        ' • Account: ' + App.esc(conn.account || '—') + ' • Root Folder ID: <code>' + App.esc(conn.rootFolderId || '—') + '</code></div>' +
         '<div class="table-wrap"><table><thead><tr><th>File</th><th>Folder</th><th>Retries</th><th>Status</th><th>Error</th><th>Action</th></tr></thead><tbody>' +
         (jobs.length ? jobs.map(function (j) {
-          var retryBtn = (j.status === 'Failed' || j.status === 'Retry Scheduled') ? '<button class="btn btn-sm" onclick="AdminStaff.retryDrive(\'' + j.id + '\')">Retry</button>' : 'â€”';
+          var retryBtn = (j.status === 'Failed' || j.status === 'Retry Scheduled') ? '<button class="btn btn-sm" onclick="AdminStaff.retryDrive(\'' + j.id + '\')">Retry</button>' : '—';
           return '<tr><td><strong>' + App.esc(j.fileName) + '</strong></td><td>' + App.esc(j.targetFolderKey) + '</td><td>' + j.retryCount + '</td><td>' + App.badge(j.status) + '</td><td class="text-muted">' + App.esc(j.lastError) + '</td><td>' + retryBtn + '</td></tr>';
         }).join('') : '<tr><td colspan="6" class="text-muted">No upload jobs recorded.</td></tr>') +
         '</tbody></table></div>';
@@ -6197,7 +6199,7 @@ var AdminStaff = {
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Invoices & Payments</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openInvoiceModal()">+ Create Invoice</button></div>' +
         '<div class="table-wrap"><table><thead><tr><th>Invoice #</th><th>Client</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
         (invs.length ? invs.map(function (i) {
-          var payBtn = Number(i.balanceAmount) > 0 ? '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' : 'â€”';
+          var payBtn = Number(i.balanceAmount) > 0 ? '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' : '—';
           return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + payBtn + '</td></tr>';
         }).join('') : '<tr><td colspan="7" class="text-muted">No invoices yet.</td></tr>') +
         '</tbody></table></div>';
@@ -6205,7 +6207,7 @@ var AdminStaff = {
   },
 
   openInvoiceModal: function () {
-    var clOpts = (window._vgtClients || []).map(function (c) { return '<option value="' + c.id + '">' + App.esc(c.clientCode + ' â€” ' + c.companyName) + '</option>'; }).join('');
+    var clOpts = (window._vgtClients || []).map(function (c) { return '<option value="' + c.id + '">' + App.esc(c.clientCode + ' — ' + c.companyName) + '</option>'; }).join('');
     if (!clOpts) { App.toast('No clients available', 'error'); return; }
     App.openModal('Create Invoice',
       '<form onsubmit="AdminStaff.createInvoice(event)">' +
@@ -6271,7 +6273,7 @@ var AdminStaff = {
     App.api('feedback.list', {}).then(function (list) {
       el.innerHTML = '<h2>Feedback & Reviews</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Overall</th><th>Comments</th><th>Consent</th><th>Status</th></tr></thead><tbody>' +
         (list.length ? list.map(function (f) {
-          return '<tr><td><strong>' + f.overallRating + '/5 â˜…</strong></td><td>' + App.esc(f.comments) + '</td><td>' + App.esc(f.testimonialConsent) + '</td><td>' + App.badge(f.status) + '</td></tr>';
+          return '<tr><td><strong>' + f.overallRating + '/5 ★</strong></td><td>' + App.esc(f.comments) + '</td><td>' + App.esc(f.testimonialConsent) + '</td><td>' + App.badge(f.status) + '</td></tr>';
         }).join('') : '<tr><td colspan="4" class="text-muted">No feedback yet.</td></tr>') +
         '</tbody></table></div>';
     });
