@@ -318,6 +318,10 @@ var I18n = {
     'Home': { hi: 'होम', gu: 'હોમ' },
     'About': { hi: 'हमारे बारे में', gu: 'અમારા વિશે' },
     'Services': { hi: 'सेवाएं', gu: 'સેવાઓ' },
+    'Catalog': { hi: 'कैटलॉग', gu: 'કેટલોગ' },
+    'Service Catalog & Brochures': { hi: 'सेवा कैटलॉग और ब्रोशर', gu: 'સર્વિસ કેટલોગ અને બ્રોશર' },
+    'Read / Download Catalog': { hi: 'कैटलॉग पढ़ें / डाउनलोड करें', gu: 'કેટલોગ વાંચો / ડાઉનલોડ કરો' },
+    '+ Upload Catalog PDF': { hi: '+ कैटलॉग PDF अपलोड करें', gu: '+ કેટલોગ PDF અપલોડ કરો' },
     'Pricing': { hi: 'मूल्य निर्धारण', gu: 'કિંમત' },
     'Contact': { hi: 'संपर्क करें', gu: 'સંપર્ક' },
     'Client Login': { hi: 'क्लाइंट लॉगिन', gu: 'ક્લાયન્ટ લૉગિન' },
@@ -1022,6 +1026,7 @@ var PublicSite = {
 
     if (hash === '#/about') bodyHtml = PublicSite.viewAbout(cfg);
     else if (hash === '#/services') bodyHtml = PublicSite.viewServices(cfg);
+    else if (hash === '#/catalog') bodyHtml = PublicSite.viewCatalog(cfg);
     else if (hash.indexOf('#/service/') === 0) bodyHtml = PublicSite.viewServiceDetail(cfg, hash.split('/')[2]);
     else if (hash === '#/pricing') bodyHtml = PublicSite.viewPricing(cfg);
     else if (hash === '#/contact') bodyHtml = PublicSite.viewContact(cfg);
@@ -1051,6 +1056,7 @@ var PublicSite = {
         '<a href="#/" class="' + (h === '#/' || h === '' ? 'active-link' : '') + '">Home</a>' +
         '<a href="#/about" class="' + (h === '#/about' ? 'active-link' : '') + '">About</a>' +
         '<a href="#/services" class="' + (h === '#/services' ? 'active-link' : '') + '">Services</a>' +
+        '<a href="#/catalog" class="' + (h === '#/catalog' ? 'active-link' : '') + '">Catalog</a>' +
         '<a href="#/pricing" class="' + (h === '#/pricing' ? 'active-link' : '') + '">Pricing</a>' +
         '<a href="#/contact" class="' + (h === '#/contact' ? 'active-link' : '') + '">Contact</a>' +
         (window.I18n ? I18n.selectorHtml() : '') +
@@ -1159,6 +1165,44 @@ var PublicSite = {
         '</div></div>' +
       '<h2 style="margin-top:24px;">Available Plans</h2>' +
       '<div class="grid grid-3" style="margin-top:12px;">' + plansHtml + '</div></section>';
+  },
+
+  viewCatalog: function (cfg) {
+    setTimeout(function () {
+      App.api('catalog.listBrochures', {}).then(function (docs) {
+        var box = document.getElementById('pub-brochures');
+        if (!box) return;
+        box.innerHTML = docs.length ? '<div class="grid grid-3">' + docs.map(function (d) {
+          return '<div class="card"><strong>' + App.esc(d.entityId || d.fileName) + '</strong><p class="text-muted" style="margin:4px 0 10px;">' + App.esc(d.fileName) + '</p>' +
+            '<button class="btn btn-primary btn-sm" onclick="PublicSite.downloadBrochure(\'' + d.id + '\')">Read / Download Catalog</button></div>';
+        }).join('') + '</div>' : '<p class="text-muted">No downloadable brochure PDFs uploaded yet. Full interactive service catalog is shown below.</p>';
+      }).catch(function () {});
+    }, 30);
+
+    var items = (cfg.services || []).map(function (s) {
+      var plans = (s.plans || []).map(function (p) {
+        return '<span class="badge badge-info" style="margin-right:6px;">' + App.esc(p.planTier) + ': ' + App.money(p.oneTimePrice) + '</span>';
+      }).join('');
+      return '<div class="card" style="margin-bottom:14px;">' +
+        '<div class="flex-between" style="margin-bottom:8px;"><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><h3 style="margin:0;">' + App.esc(s.name) + '</h3><span class="text-muted">' + App.esc(s.category) + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span></div></div>' +
+        '<a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Full Details</a></div>' +
+        '<p>' + App.esc(s.description || s.summary) + '</p>' +
+        '<div style="margin-top:8px;">' + plans + '</div></div>';
+    }).join('');
+
+    return '<section class="pub-container"><h1>Service Catalog &amp; Brochures</h1><p>Read complete service specifications, deliverables, and pricing plans managed by Vertex Global Tech.</p>' +
+      '<div id="pub-brochures" style="margin:14px 0 24px;"></div>' + items + '</section>';
+  },
+
+  downloadBrochure: function (docId) {
+    App.api('catalog.downloadBrochure', { documentId: docId }).then(function (file) {
+      var link = document.createElement('a');
+      link.href = 'data:' + file.mimeType + ';base64,' + file.base64Data;
+      link.download = file.fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   viewPricing: function (cfg) {
@@ -2273,8 +2317,18 @@ var AdminStaff = {
   },
 
   secServices: function (el) {
-    App.api('service.list', { includeInactive: true }).then(function (svcs) {
+    Promise.all([App.api('service.list', { includeInactive: true }), App.api('catalog.listBrochures', {})]).then(function (res) {
+      var svcs = res[0], brochures = res[1];
       window._vgtAdminServices = svcs;
+      var broHtml = '<div class="card" style="margin-top:18px;"><div class="flex-between" style="margin-bottom:10px;"><h3>Catalog Brochures &amp; PDFs</h3>' +
+        '<button class="btn btn-primary btn-sm" onclick="AdminStaff.openBrochureModal()">+ Upload Catalog PDF</button></div>' +
+        (brochures.length ? '<div class="table-wrap"><table><thead><tr><th>Title</th><th>File</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+          brochures.map(function (b) {
+            return '<tr><td><strong>' + App.esc(b.entityId) + '</strong></td><td>' + App.esc(b.fileName) + '</td><td>' + App.badge(b.uploadStatus) + '</td>' +
+              '<td><button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteBrochure(\'' + b.id + '\')">Delete</button></td></tr>';
+          }).join('') + '</tbody></table></div>' : '<p class="text-muted">No catalog PDFs uploaded yet.</p>') +
+      '</div>';
+
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services &amp; Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
         '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans &amp; Prices</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
         svcs.map(function (s) {
@@ -2290,8 +2344,48 @@ var AdminStaff = {
               '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPlansModal(\'' + s.id + '\')">Edit Prices</button>' +
               '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteService(\'' + s.id + '\',\'' + App.esc(s.name) + '\')">Delete</button>' +
             '</td></tr>';
-        }).join('') + '</tbody></table></div>';
+        }).join('') + '</tbody></table></div>' + broHtml;
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  openBrochureModal: function () {
+    App.openModal('Upload Catalog Brochure / PDF',
+      '<form onsubmit="AdminStaff.uploadBrochure(event)">' +
+      '<div class="form-group"><label class="form-label">Catalog Title *</label><input class="form-control" id="br-title" placeholder="e.g. 2026 Digital Services Brochure" required /></div>' +
+      '<div class="form-group"><label class="form-label">PDF / Image File *</label><input class="form-control" type="file" id="br-file" accept=".pdf,image/*" required /></div>' +
+      '<button class="btn btn-primary" type="submit" id="br-btn">Upload Catalog</button></form>'
+    );
+  },
+
+  uploadBrochure: function (e) {
+    e.preventDefault();
+    var fileEl = document.getElementById('br-file');
+    if (!fileEl || !fileEl.files || !fileEl.files[0]) return;
+    var btn = document.getElementById('br-btn');
+    btn.disabled = true; btn.textContent = 'Uploading...';
+    App.readFileBase64(fileEl.files[0]).then(function (f) {
+      return App.api('catalog.uploadBrochure', {
+        title: document.getElementById('br-title').value,
+        fileName: f.fileName,
+        mimeType: f.mimeType,
+        base64Data: f.base64Data
+      });
+    }).then(function () {
+      App.toast('Catalog uploaded!', 'success');
+      App.closeModal();
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Upload Catalog';
+    });
+  },
+
+  deleteBrochure: function (docId) {
+    if (!confirm('Delete this catalog brochure?')) return;
+    App.api('catalog.deleteBrochure', { documentId: docId }).then(function () {
+      App.toast('Catalog deleted', 'success');
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   openServiceModal: function (serviceId) {

@@ -496,6 +496,43 @@ function apiCall(action, payload, token) {
         data = CatalogService.deletePlan(usdp, payload.planId, requestId);
         break;
       }
+      case 'catalog.listBrochures': {
+        data = Repo.findAll('Documents', { entityType: 'Catalog', isPrivate: 'false' }, { sortBy: 'createdAt', sortDir: 'desc' });
+        break;
+      }
+      case 'catalog.uploadBrochure': {
+        var ucb = Security.requireAuth(token, 'services.write');
+        var upRes = DriveService.queueUpload({
+          clientId: '',
+          entityType: 'Catalog',
+          entityId: Utils.cleanString(payload.title || 'Catalog', 80),
+          categoryFolder: '02_COMPANY_DOCUMENTS',
+          fileName: payload.fileName,
+          mimeType: payload.mimeType,
+          base64Data: payload.base64Data,
+          isPrivate: 'false'
+        }, ucb.id);
+        data = upRes.document;
+        break;
+      }
+      case 'catalog.deleteBrochure': {
+        Security.requireAuth(token, 'services.write');
+        var docB = Repo.findById('Documents', payload.documentId);
+        if (!docB || docB.entityType !== 'Catalog') throw new Error('NOT_FOUND: Catalog item not found.');
+        Repo.remove('Documents', docB.id);
+        data = { deleted: true };
+        break;
+      }
+      case 'catalog.downloadBrochure': {
+        var docPub = Repo.findById('Documents', payload.documentId);
+        if (!docPub || docPub.entityType !== 'Catalog' || docPub.isPrivate !== 'false') {
+          throw new Error('FORBIDDEN: Public catalog access only.');
+        }
+        var bFile = DriveApp.getFileById(docPub.driveFileId);
+        var bBlob = bFile.getBlob();
+        data = { fileName: docPub.fileName, mimeType: docPub.mimeType, base64Data: Utilities.base64Encode(bBlob.getBytes()) };
+        break;
+      }
       case 'inquiry.create': {
         var uic = Security.requireAuth(token);
         data = InquiryService.createInquiry(uic, payload, requestId);

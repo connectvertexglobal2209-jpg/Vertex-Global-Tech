@@ -192,8 +192,18 @@ var AdminStaff = {
   },
 
   secServices: function (el) {
-    App.api('service.list', { includeInactive: true }).then(function (svcs) {
+    Promise.all([App.api('service.list', { includeInactive: true }), App.api('catalog.listBrochures', {})]).then(function (res) {
+      var svcs = res[0], brochures = res[1];
       window._vgtAdminServices = svcs;
+      var broHtml = '<div class="card" style="margin-top:18px;"><div class="flex-between" style="margin-bottom:10px;"><h3>Catalog Brochures &amp; PDFs</h3>' +
+        '<button class="btn btn-primary btn-sm" onclick="AdminStaff.openBrochureModal()">+ Upload Catalog PDF</button></div>' +
+        (brochures.length ? '<div class="table-wrap"><table><thead><tr><th>Title</th><th>File</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+          brochures.map(function (b) {
+            return '<tr><td><strong>' + App.esc(b.entityId) + '</strong></td><td>' + App.esc(b.fileName) + '</td><td>' + App.badge(b.uploadStatus) + '</td>' +
+              '<td><button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteBrochure(\'' + b.id + '\')">Delete</button></td></tr>';
+          }).join('') + '</tbody></table></div>' : '<p class="text-muted">No catalog PDFs uploaded yet.</p>') +
+      '</div>';
+
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services &amp; Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
         '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans &amp; Prices</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
         svcs.map(function (s) {
@@ -209,8 +219,48 @@ var AdminStaff = {
               '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPlansModal(\'' + s.id + '\')">Edit Prices</button>' +
               '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteService(\'' + s.id + '\',\'' + App.esc(s.name) + '\')">Delete</button>' +
             '</td></tr>';
-        }).join('') + '</tbody></table></div>';
+        }).join('') + '</tbody></table></div>' + broHtml;
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  openBrochureModal: function () {
+    App.openModal('Upload Catalog Brochure / PDF',
+      '<form onsubmit="AdminStaff.uploadBrochure(event)">' +
+      '<div class="form-group"><label class="form-label">Catalog Title *</label><input class="form-control" id="br-title" placeholder="e.g. 2026 Digital Services Brochure" required /></div>' +
+      '<div class="form-group"><label class="form-label">PDF / Image File *</label><input class="form-control" type="file" id="br-file" accept=".pdf,image/*" required /></div>' +
+      '<button class="btn btn-primary" type="submit" id="br-btn">Upload Catalog</button></form>'
+    );
+  },
+
+  uploadBrochure: function (e) {
+    e.preventDefault();
+    var fileEl = document.getElementById('br-file');
+    if (!fileEl || !fileEl.files || !fileEl.files[0]) return;
+    var btn = document.getElementById('br-btn');
+    btn.disabled = true; btn.textContent = 'Uploading...';
+    App.readFileBase64(fileEl.files[0]).then(function (f) {
+      return App.api('catalog.uploadBrochure', {
+        title: document.getElementById('br-title').value,
+        fileName: f.fileName,
+        mimeType: f.mimeType,
+        base64Data: f.base64Data
+      });
+    }).then(function () {
+      App.toast('Catalog uploaded!', 'success');
+      App.closeModal();
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Upload Catalog';
+    });
+  },
+
+  deleteBrochure: function (docId) {
+    if (!confirm('Delete this catalog brochure?')) return;
+    App.api('catalog.deleteBrochure', { documentId: docId }).then(function () {
+      App.toast('Catalog deleted', 'success');
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   openServiceModal: function (serviceId) {

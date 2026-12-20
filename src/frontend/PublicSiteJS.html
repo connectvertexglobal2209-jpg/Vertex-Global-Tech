@@ -7,6 +7,7 @@ var PublicSite = {
 
     if (hash === '#/about') bodyHtml = PublicSite.viewAbout(cfg);
     else if (hash === '#/services') bodyHtml = PublicSite.viewServices(cfg);
+    else if (hash === '#/catalog') bodyHtml = PublicSite.viewCatalog(cfg);
     else if (hash.indexOf('#/service/') === 0) bodyHtml = PublicSite.viewServiceDetail(cfg, hash.split('/')[2]);
     else if (hash === '#/pricing') bodyHtml = PublicSite.viewPricing(cfg);
     else if (hash === '#/contact') bodyHtml = PublicSite.viewContact(cfg);
@@ -36,6 +37,7 @@ var PublicSite = {
         '<a href="#/" class="' + (h === '#/' || h === '' ? 'active-link' : '') + '">Home</a>' +
         '<a href="#/about" class="' + (h === '#/about' ? 'active-link' : '') + '">About</a>' +
         '<a href="#/services" class="' + (h === '#/services' ? 'active-link' : '') + '">Services</a>' +
+        '<a href="#/catalog" class="' + (h === '#/catalog' ? 'active-link' : '') + '">Catalog</a>' +
         '<a href="#/pricing" class="' + (h === '#/pricing' ? 'active-link' : '') + '">Pricing</a>' +
         '<a href="#/contact" class="' + (h === '#/contact' ? 'active-link' : '') + '">Contact</a>' +
         (window.I18n ? I18n.selectorHtml() : '') +
@@ -144,6 +146,44 @@ var PublicSite = {
         '</div></div>' +
       '<h2 style="margin-top:24px;">Available Plans</h2>' +
       '<div class="grid grid-3" style="margin-top:12px;">' + plansHtml + '</div></section>';
+  },
+
+  viewCatalog: function (cfg) {
+    setTimeout(function () {
+      App.api('catalog.listBrochures', {}).then(function (docs) {
+        var box = document.getElementById('pub-brochures');
+        if (!box) return;
+        box.innerHTML = docs.length ? '<div class="grid grid-3">' + docs.map(function (d) {
+          return '<div class="card"><strong>' + App.esc(d.entityId || d.fileName) + '</strong><p class="text-muted" style="margin:4px 0 10px;">' + App.esc(d.fileName) + '</p>' +
+            '<button class="btn btn-primary btn-sm" onclick="PublicSite.downloadBrochure(\'' + d.id + '\')">Read / Download Catalog</button></div>';
+        }).join('') + '</div>' : '<p class="text-muted">No downloadable brochure PDFs uploaded yet. Full interactive service catalog is shown below.</p>';
+      }).catch(function () {});
+    }, 30);
+
+    var items = (cfg.services || []).map(function (s) {
+      var plans = (s.plans || []).map(function (p) {
+        return '<span class="badge badge-info" style="margin-right:6px;">' + App.esc(p.planTier) + ': ' + App.money(p.oneTimePrice) + '</span>';
+      }).join('');
+      return '<div class="card" style="margin-bottom:14px;">' +
+        '<div class="flex-between" style="margin-bottom:8px;"><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><h3 style="margin:0;">' + App.esc(s.name) + '</h3><span class="text-muted">' + App.esc(s.category) + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span></div></div>' +
+        '<a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Full Details</a></div>' +
+        '<p>' + App.esc(s.description || s.summary) + '</p>' +
+        '<div style="margin-top:8px;">' + plans + '</div></div>';
+    }).join('');
+
+    return '<section class="pub-container"><h1>Service Catalog &amp; Brochures</h1><p>Read complete service specifications, deliverables, and pricing plans managed by Vertex Global Tech.</p>' +
+      '<div id="pub-brochures" style="margin:14px 0 24px;"></div>' + items + '</section>';
+  },
+
+  downloadBrochure: function (docId) {
+    App.api('catalog.downloadBrochure', { documentId: docId }).then(function (file) {
+      var link = document.createElement('a');
+      link.href = 'data:' + file.mimeType + ';base64,' + file.base64Data;
+      link.download = file.fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   viewPricing: function (cfg) {

@@ -125,7 +125,7 @@ var DriveService = {
       driveFolderId: '',
       versionNumber: params.versionNumber || 1,
       uploadStatus: 'Pending',
-      isPrivate: 'true'
+      isPrivate: params.isPrivate === 'false' ? 'false' : 'true'
     }, actorId);
 
     var job = Repo.insert('UploadJobs', {
