@@ -123,9 +123,83 @@ $gasRuntimeAndBridge = @'
       };
     }
   };
+  function buildRealPdfBytes(htmlStr) {
+    var txt = String(htmlStr || '')
+      .replace(/<style[\s\S]*?<\/style>/gi, '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|h1|h2|h3|h4|div|tr|li)>/gi, '\n')
+      .replace(/<li[^>]*>/gi, ' - ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&bull;/g, '-')
+      .replace(/&mdash;/g, '-').replace(/&ldquo;|&rdquo;/g, '"').replace(/&rsquo;/g, "'")
+      .replace(/\u20B9/g, 'INR ');
+    var rawLines = txt.split(/\r?\n/);
+    var lines = [];
+    for (var i = 0; i < rawLines.length; i++) {
+      var l = rawLines[i].replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!l) continue;
+      while (l.length > 88) {
+        lines.push(l.substring(0, 88));
+        l = l.substring(88);
+      }
+      if (l) lines.push(l);
+    }
+    if (!lines.length) lines.push('Vertex Global Tech Document');
+
+    var pages = [];
+    for (var p = 0; p < lines.length; p += 46) {
+      pages.push(lines.slice(p, p + 46));
+    }
+
+    var objs = [];
+    var addObj = function (body) { objs.push(body); return objs.length; };
+    var catalogId = addObj(''); // placeholder 1
+    var pagesId = addObj('');   // placeholder 2
+    var fontId = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    var pageIds = [];
+
+    for (var pg = 0; pg < pages.length; pg++) {
+      var stream = 'BT\n/F1 10 Tf\n48 760 Td\n14 TL\n';
+      var pgLines = pages[pg];
+      for (var k = 0; k < pgLines.length; k++) {
+        var esc = pgLines[k].replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+        stream += '(' + esc + ') Tj\nT*\n';
+      }
+      stream += 'ET';
+      var contentId = addObj('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
+      var pageId = addObj('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ' + fontId + ' 0 R >> >> /Contents ' + contentId + ' 0 R >>');
+      pageIds.push(pageId + ' 0 R');
+    }
+    objs[catalogId - 1] = '<< /Type /Catalog /Pages 2 0 R >>';
+    objs[pagesId - 1] = '<< /Type /Pages /Kids [' + pageIds.join(' ') + '] /Count ' + pageIds.length + ' >>';
+
+    var pdf = '%PDF-1.4\n';
+    var offsets = [0];
+    for (var o = 0; o < objs.length; o++) {
+      offsets.push(pdf.length);
+      pdf += (o + 1) + ' 0 obj\n' + objs[o] + '\nendobj\n';
+    }
+    var xrefPos = pdf.length;
+    pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+    for (var x = 1; x < offsets.length; x++) {
+      var offStr = String(offsets[x]);
+      while (offStr.length < 10) offStr = '0' + offStr;
+      pdf += offStr + ' 00000 n \n';
+    }
+    pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+    return Array.from(new TextEncoder().encode(pdf));
+  }
   window.HtmlService = {
     XFrameOptionsMode: { DEFAULT: 'DEFAULT' },
-    createHtmlOutput: function (html) { return { getAs: function (m) { return Utilities.newBlob(html, m, 'doc.pdf'); } }; }
+    createHtmlOutput: function (html) {
+      return {
+        getAs: function (m) {
+          var bytes = m === 'application/pdf' ? buildRealPdfBytes(html) : html;
+          return Utilities.newBlob(bytes, m, 'doc.pdf');
+        }
+      };
+    }
   };
   function makeFolder(id, name) {
     return {
