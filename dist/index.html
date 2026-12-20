@@ -5996,21 +5996,7 @@ var App = {
   },
 
   bootstrap: function () {
-    App.api('public.getConfig', {}).then(function (cfg) {
-      App.state.publicConfig = cfg;
-      if (App.state.token) {
-        return App.api('auth.getSession', {}).then(function (sess) {
-          if (sess && sess.authenticated) {
-            App.state.user = sess.user;
-            App.state.permissions = sess.permissions || [];
-            App.state.client = sess.client || null;
-            App.state.clientLogoUrl = sess.clientLogoUrl || '';
-          } else {
-            App.clearSession();
-          }
-        });
-      }
-    }).then(function () {
+    var finishRoute = function () {
       if (!window.location.hash) {
         window.location.hash = '#/';
       } else {
@@ -6019,7 +6005,42 @@ var App = {
       if (!App.state.user && localStorage.getItem('vgt_tour_done') !== '1') {
         setTimeout(function () { App.openGettingStarted(true); }, 450);
       }
-    }).catch(function (err) {
+    };
+
+    var cachedCfg = null;
+    try { cachedCfg = JSON.parse(localStorage.getItem('vgt_public_cfg_v1') || 'null'); } catch (e) {}
+    if (cachedCfg && !App.state.token) {
+      App.state.publicConfig = cachedCfg;
+      finishRoute();
+      App.api('public.getConfig', {}).then(function (cfg) {
+        App.state.publicConfig = cfg;
+        try { localStorage.setItem('vgt_public_cfg_v1', JSON.stringify(cfg)); } catch (e) {}
+      }).catch(function () {});
+      return;
+    }
+
+    var tasks = [
+      App.api('public.getConfig', {}).then(function (cfg) {
+        App.state.publicConfig = cfg;
+        try { localStorage.setItem('vgt_public_cfg_v1', JSON.stringify(cfg)); } catch (e) {}
+      })
+    ];
+    if (App.state.token) {
+      tasks.push(
+        App.api('auth.getSession', {}).then(function (sess) {
+          if (sess && sess.authenticated) {
+            App.state.user = sess.user;
+            App.state.permissions = sess.permissions || [];
+            App.state.client = sess.client || null;
+            App.state.clientLogoUrl = sess.clientLogoUrl || '';
+          } else {
+            App.clearSession();
+          }
+        })
+      );
+    }
+
+    Promise.all(tasks).then(finishRoute).catch(function (err) {
       App.toast(err.message || 'Failed to initialize application', 'error');
       App.handleRoute();
     });
