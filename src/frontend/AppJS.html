@@ -14,6 +14,13 @@ var App = {
   },
 
   init: function () {
+    window.addEventListener('error', function (ev) {
+      if (ev && ev.message) App.toast('Handled error: ' + ev.message, 'error');
+    });
+    window.addEventListener('unhandledrejection', function (ev) {
+      var msg = ev && ev.reason && ev.reason.message ? ev.reason.message : 'Unexpected error';
+      App.toast(msg, 'error');
+    });
     if (window.VGT_LOGO_URL) {
       var link = document.querySelector("link[rel~='icon']") || document.createElement('link');
       link.rel = 'icon';
