@@ -87,14 +87,15 @@ function runAllTests() {
   });
 
   test('4. Master Service Agreement Acceptance & PDF Vaulting', function () {
-    var msa = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true }, client1Token);
+    var sigSample = 'data:image/png;base64,iVBORw0KGgo=';
+    var msa = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample }, client1Token);
     assert(msa.ok, 'MSA acceptance failed: ' + msa.error);
     assert(msa.data.agreement.status === 'Accepted', 'Agreement status should be Accepted');
     assert(msa.data.client.status === 'Active', 'Client should be Active after MSA');
     assert(msa.data.agreement.driveFileId, 'MSA PDF should have a Drive File ID');
 
     // Re-accepting returns existing without duplicating
-    var msa2 = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true }, client1Token);
+    var msa2 = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample }, client1Token);
     assert(msa2.ok && msa2.data.alreadyAccepted === true, 'Re-acceptance should be idempotent');
   });
 

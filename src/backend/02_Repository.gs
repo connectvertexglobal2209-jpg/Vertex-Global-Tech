@@ -419,25 +419,50 @@ var Repo = {
       }
     }
 
-    // 3. Seed Master Service Agreement v1.0
+    // 3. Seed Master Service Agreement v1.0 (Full Vertex Global Tech Service Agreement)
+    var msaHtml = '<h2>VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT (v1.0)</h2>' +
+      '<p><strong>Provider:</strong> Vertex Global Tech | Ahmedabad, Gujarat, India | +91 9664523986 | connectvertexglobal2209@gmail.com | vertexglobaltech.in</p>' +
+      '<h4>1. SERVICES</h4>' +
+      '<p>This Master Service Agreement (&ldquo;Agreement&rdquo;) governs services ordered by Client via approved Quotations/Work Orders, including: Website Development, Mobile App Development, UI/UX Development, Application Development, ERP / Odoo Customization &amp; Implementation, Marketplace Management, VerifyBoost / WhatsApp API Services, Social Media &amp; Digital Marketing, Meta Ads, Google Ads, SEO, AEO &amp; GEO Services, and Custom Business Solutions.</p>' +
+      '<h4>2. PROJECT SCOPE</h4>' +
+      '<p>Detailed scope will be defined as per the Client&rsquo;s requirements and mutually agreed in writing. Any additional work or requirement outside the agreed scope will be chargeable and will be undertaken only after approval of the additional charges.</p>' +
+      '<h4>3. PROJECT TIMELINE</h4>' +
+      '<p>The project timeline depends on timely receipt of required content, images, information, access, approvals and feedback from the Client. Delays in these may result in a corresponding extension of the completion timeline.</p>' +
+      '<h4>4. PAYMENT TERMS</h4>' +
+      '<p><strong>Project-Based Services:</strong> 50% Advance Payment before project commencement; 25% Milestone Payment after completion of the agreed milestone; 25% Final Payment before final delivery, website/app launch or handover. All outstanding payments must be cleared before go-live or handover.</p>' +
+      '<p><strong>Full Advance Payment Services:</strong> 100% of the agreed service fee must be paid before work starts for Digital &amp; Social Media Marketing, Google Ads &amp; Management, Marketplace Management and VerifyBoost / WhatsApp API services. SEO, AEO &amp; GEO services are provided on an annual basis with 100% advance payment before each annual period.</p>' +
+      '<p><strong>Service-Specific Payment &amp; Adjustment Policy:</strong> Every payment is allocated exclusively to the service, project, package and billing period stated in the approved quotation, invoice or payment confirmation. Payments cannot be transferred, adjusted, exchanged, carried forward or used as credit for another service, project, package or future billing period without prior written approval.</p>' +
+      '<p><strong>Previous Outstanding Payment Policy:</strong> Any pending or overdue amount from a previous service, project, invoice or billing period must be paid in full before starting a new service, project or package.</p>' +
+      '<h4>5. CLIENT RESPONSIBILITIES</h4>' +
+      '<ul><li>Provide required images, content, details and access on time.</li><li>Give timely approvals, feedback and confirmations.</li><li>Ensure that the materials and information supplied are accurate and authorized for use.</li></ul>' +
+      '<h4>6. CONFIDENTIALITY</h4>' +
+      '<p>Both parties agree to keep confidential all non-public project, business and client information shared during the engagement and not disclose it to third parties without permission, except where disclosure is required by law.</p>' +
+      '<h4>7. OWNERSHIP</h4>' +
+      '<p>Final ownership of the agreed project deliverables will be transferred to the Client only after full payment has been received. Until then, the deliverables remain the property of Vertex Global Tech.</p>' +
+      '<h4>8. CANCELLATION, NO-REFUND &amp; NO-CREDIT POLICY</h4>' +
+      '<p><strong>8.1</strong> All payments made to Vertex Global Tech are final and non-refundable, except where a refund or other remedy is required under applicable law. Once received, payments will not be refunded, reversed, reimbursed or issued as cash or account credit.</p>' +
+      '<p><strong>8.2</strong> Cancellation or discontinuation by the Client does not create any right to a refund, partial refund, pro-rata refund, service credit or adjustment. Unused entitlements for monthly/fixed-period services are not refunded or carried forward unless expressly agreed in writing.</p>' +
+      '<p><strong>8.3</strong> Payments are service-specific and non-transferable between services, packages, or billing periods.</p>' +
+      '<p><strong>8.4</strong> Third-party expenses (ad spend, platform charges, domain/hosting, software subscriptions, API/messaging charges, plugins, stock assets) are non-refundable once incurred.</p>' +
+      '<p><strong>8.5</strong> If Vertex Global Tech is unable to provide a contracted service for reasons solely attributable to Vertex Global Tech, the parties will discuss a reasonable resolution subject to applicable law.</p>' +
+      '<p><strong>8.6</strong> Any exception or goodwill adjustment requires prior written approval by an authorized representative of Vertex Global Tech.</p>' +
+      '<p><strong>8.7</strong> By signing below, the Client confirms they have read, understood and accepted the service details, payment terms, service-specific payment restriction, and cancellation / no-refund policy.</p>';
+
     var existingAgreements = Repo.findAll('AgreementVersions');
     if (existingAgreements.length === 0) {
-      var msaHtml = '<h2>VERTEX GLOBAL TECH — MASTER SERVICE AGREEMENT (v1.0)</h2>' +
-        '<p><strong>Provider:</strong> Vertex Global Tech ("Provider"), Contact: +91 96645 23986, Email: connectvertexglobal2209@gmail.com</p>' +
-        '<p><strong>1. Scope & Service Orders:</strong> This Master Service Agreement ("MSA") governs all digital engineering, marketing, consulting, and software services ordered by Client through approved Quotations or Work Orders. Client executes this MSA once during onboarding; subsequent services are governed by service-specific Quotations referencing this MSA.</p>' +
-        '<p><strong>2. Deliverables & Acceptance:</strong> Provider will deliver services per the milestones and specifications in each accepted Quotation. Client agrees to review deliverables within 7 business days of submission.</p>' +
-        '<p><strong>3. Fees & Payment Terms:</strong> Fees, taxes (including GST where applicable), and payment schedules are defined in each Quotation and Invoice. Invoices are payable per the stated due date.</p>' +
-        '<p><strong>4. Confidentiality & Data Security:</strong> Both parties agree to maintain strict confidentiality of proprietary business data, credentials, and client materials.</p>' +
-        '<p><strong>5. Intellectual Property:</strong> Upon full payment of applicable fees, Client receives the agreed license or ownership rights to custom deliverables specified in the Work Order.</p>' +
-        '<p><strong>6. Electronic Acceptance:</strong> By accepting this Agreement electronically, Client confirms authority to bind the organization and consents to electronic recordkeeping under applicable law.</p>';
-
       Repo.insert('AgreementVersions', {
         versionNumber: '1.0',
-        title: 'Vertex Global Tech Master Service Agreement v1.0',
+        title: 'Vertex Global Tech Service Agreement v1.0',
         contentHtml: msaHtml,
         contentHash: Utils.sha256Hex(msaHtml),
         effectiveDate: Utils.nowIso(),
         status: 'Active'
+      }, 'SYSTEM');
+    } else if (existingAgreements[0].contentHtml.indexOf('CANCELLATION, NO-REFUND') === -1) {
+      Repo.update('AgreementVersions', existingAgreements[0].id, {
+        title: 'Vertex Global Tech Service Agreement v1.0',
+        contentHtml: msaHtml,
+        contentHash: Utils.sha256Hex(msaHtml)
       }, 'SYSTEM');
     }
 

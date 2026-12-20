@@ -554,41 +554,112 @@ var ClientPortal = {
   secAgreement: function (el) {
     Promise.all([App.api('agreement.getActive', {}), App.api('client.detail', {})]).then(function (res) {
       var activeVer = res[0], detail = res[1];
+      var c = detail.client || {}, p = detail.profile || {};
       var accepted = detail.agreements && detail.agreements.length ? detail.agreements[0] : null;
+      var clientDetailsBox = '<div style="background:var(--bg-subtle);border:1px solid var(--border);padding:12px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">' +
+        '<strong>CLIENT DETAILS (Auto-Filled):</strong><br>' +
+        'Name: ' + App.esc(c.primaryContactName) + ' &bull; Company: ' + App.esc(c.companyName) + ' (' + App.esc(c.clientCode) + ')<br>' +
+        'Address: ' + App.esc([p.address, p.city, p.state, p.country].filter(Boolean).join(', ')) + '<br>' +
+        'Mobile: ' + App.esc(c.mobile) + ' &bull; Email: ' + App.esc(c.email) + (p.gstNumber ? ' &bull; GSTIN: ' + App.esc(p.gstNumber) : '') +
+      '</div>';
+
       if (accepted) {
-        el.innerHTML = '<div class="card" style="max-width:840px;"><h2>Master Service Agreement</h2>' +
+        var ev = {};
+        try { ev = JSON.parse(accepted.auditEvidenceJson || '{}'); } catch (e) {}
+        var sigImg = ev.signatureDataUrl
+          ? '<div style="margin:10px 0;"><strong>Client Signature:</strong><br><img src="' + App.esc(ev.signatureDataUrl) + '" alt="Signature" style="max-width:260px;max-height:100px;border:1px solid var(--border);border-radius:6px;background:#fff;padding:6px;margin-top:4px;" /></div>'
+          : '';
+        el.innerHTML = '<div class="card" style="max-width:880px;"><h2>Vertex Global Tech &mdash; Service Agreement</h2>' +
           '<div class="badge badge-success">Accepted v' + App.esc(accepted.versionNumber) + '</div>' +
           '<p style="margin-top:10px;"><strong>Signed By:</strong> ' + App.esc(accepted.signerName) + ' (' + App.esc(accepted.signerEmail) + ') on ' + App.date(accepted.acceptedAt) + '</p>' +
+          sigImg +
           '<p class="text-muted">Document Hash: ' + App.esc(accepted.documentHash) + '</p>' +
+          clientDetailsBox +
           '<div style="border:1px solid var(--border);padding:16px;border-radius:8px;margin-top:12px;">' + (activeVer ? activeVer.contentHtml : '') + '</div></div>';
       } else {
-        el.innerHTML = '<div class="card" style="max-width:840px;"><h2>Review & Accept Master Service Agreement</h2>' +
-          '<p class="text-muted">You only need to accept this Master Service Agreement once. All future services will reference this agreement.</p>' +
+        el.innerHTML = '<div class="card" style="max-width:880px;"><h2>Review, Sign &amp; Accept Service Agreement</h2>' +
+          '<p class="text-muted">Please review the terms below, draw your signature on the Signature Pad, and accept to activate your account.</p>' +
+          clientDetailsBox +
           '<div style="border:1px solid var(--border);padding:18px;border-radius:8px;max-height:360px;overflow-y:auto;background:var(--bg-canvas);margin:14px 0;">' + (activeVer ? activeVer.contentHtml : '') + '</div>' +
           '<form onsubmit="ClientPortal.acceptAgreement(event)">' +
             '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
-            '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I have read, understood, and electronically accept the Vertex Global Tech Master Service Agreement on behalf of my organization.</label></div>' +
-            '<button class="btn btn-primary" type="submit" id="msa-btn">Accept Master Service Agreement</button>' +
+            '<div class="sig-pad-wrap">' +
+              '<div class="flex-between" style="max-width:480px;margin-bottom:6px;"><label class="form-label" style="margin:0;">Draw Your Signature Here (Ball-Pen / Touch / Mouse) *</label>' +
+              '<button type="button" class="btn btn-sm" onclick="ClientPortal.clearSignature()">Clear Signature</button></div>' +
+              '<canvas id="msa-sig-pad" class="sig-pad-canvas" width="480" height="150"></canvas>' +
+            '</div>' +
+            '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I confirm that I have read, understood, and accept all Service Agreement terms, Payment Terms, and the Cancellation / No-Refund Policy.</label></div>' +
+            '<button class="btn btn-primary" type="submit" id="msa-btn">Sign &amp; Activate Account</button>' +
           '</form></div>';
+        ClientPortal.initSignaturePad();
       }
     });
   },
 
+  initSignaturePad: function () {
+    var canvas = document.getElementById('msa-sig-pad');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ClientPortal._sigHasInk = false;
+    var drawing = false;
+
+    function getPos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var scaleX = canvas.width / rect.width;
+      var scaleY = canvas.height / rect.height;
+      return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      drawing = true;
+      canvas.setPointerCapture(e.pointerId);
+      var pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing) return;
+      var pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      ClientPortal._sigHasInk = true;
+    });
+    canvas.addEventListener('pointerup', function () { drawing = false; });
+    canvas.addEventListener('pointercancel', function () { drawing = false; });
+  },
+
+  clearSignature: function () {
+    var canvas = document.getElementById('msa-sig-pad');
+    if (!canvas) return;
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    ClientPortal._sigHasInk = false;
+  },
+
   acceptAgreement: function (e) {
     e.preventDefault();
+    if (!ClientPortal._sigHasInk) {
+      App.toast('Please draw your signature on the Signature Pad first.', 'error');
+      return;
+    }
+    var canvas = document.getElementById('msa-sig-pad');
+    var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
     var btn = document.getElementById('msa-btn');
-    btn.disabled = true; btn.textContent = 'Recording Acceptance & Generating PDF...';
+    btn.disabled = true; btn.textContent = 'Recording Signature & Activating...';
     App.api('agreement.accept', {
       signerName: document.getElementById('msa-signer').value,
       consentAccepted: document.getElementById('msa-consent').checked,
+      signatureDataUrl: sigDataUrl,
       userAgent: navigator.userAgent
     }).then(function (res) {
       App.state.client = res.client;
-      App.toast('Master Service Agreement accepted! Account is now Active.', 'success');
+      App.toast('Service Agreement signed & accepted! Account is now Active.', 'success');
       window.location.hash = '#/portal/overview';
     }).catch(function (err) {
       App.toast(err.message, 'error');
-      btn.disabled = false; btn.textContent = 'Accept Master Service Agreement';
+      btn.disabled = false; btn.textContent = 'Sign & Activate Account';
     });
   },
 

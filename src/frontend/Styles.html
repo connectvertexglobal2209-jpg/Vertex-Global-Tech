@@ -203,6 +203,12 @@
     transition: background 0.15s, transform 0.15s;
   }
   .back-to-top:hover { background: var(--accent-hover); transform: translateY(-2px); }
+  .sig-pad-wrap { margin: 12px 0 16px; }
+  .sig-pad-canvas {
+    width: 100%; max-width: 480px; height: 150px; display: block;
+    border: 1.5px dashed var(--border-strong); border-radius: var(--radius-sm);
+    background: #ffffff; touch-action: none; cursor: crosshair;
+  }
   .toast {
     padding: 10px 14px; border-radius: var(--radius-sm); background: var(--text-primary); color: #fff;
     font-size: 13px; box-shadow: var(--shadow-md); max-width: 360px;

@@ -209,6 +209,12 @@
     transition: background 0.15s, transform 0.15s;
   }
   .back-to-top:hover { background: var(--accent-hover); transform: translateY(-2px); }
+  .sig-pad-wrap { margin: 12px 0 16px; }
+  .sig-pad-canvas {
+    width: 100%; max-width: 480px; height: 150px; display: block;
+    border: 1.5px dashed var(--border-strong); border-radius: var(--radius-sm);
+    background: #ffffff; touch-action: none; cursor: crosshair;
+  }
   .toast {
     padding: 10px 14px; border-radius: var(--radius-sm); background: var(--text-primary); color: #fff;
     font-size: 13px; box-shadow: var(--shadow-md); max-width: 360px;
@@ -1288,25 +1294,50 @@ var Repo = {
       }
     }
 
-    // 3. Seed Master Service Agreement v1.0
+    // 3. Seed Master Service Agreement v1.0 (Full Vertex Global Tech Service Agreement)
+    var msaHtml = '<h2>VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT (v1.0)</h2>' +
+      '<p><strong>Provider:</strong> Vertex Global Tech | Ahmedabad, Gujarat, India | +91 9664523986 | connectvertexglobal2209@gmail.com | vertexglobaltech.in</p>' +
+      '<h4>1. SERVICES</h4>' +
+      '<p>This Master Service Agreement (&ldquo;Agreement&rdquo;) governs services ordered by Client via approved Quotations/Work Orders, including: Website Development, Mobile App Development, UI/UX Development, Application Development, ERP / Odoo Customization &amp; Implementation, Marketplace Management, VerifyBoost / WhatsApp API Services, Social Media &amp; Digital Marketing, Meta Ads, Google Ads, SEO, AEO &amp; GEO Services, and Custom Business Solutions.</p>' +
+      '<h4>2. PROJECT SCOPE</h4>' +
+      '<p>Detailed scope will be defined as per the Client&rsquo;s requirements and mutually agreed in writing. Any additional work or requirement outside the agreed scope will be chargeable and will be undertaken only after approval of the additional charges.</p>' +
+      '<h4>3. PROJECT TIMELINE</h4>' +
+      '<p>The project timeline depends on timely receipt of required content, images, information, access, approvals and feedback from the Client. Delays in these may result in a corresponding extension of the completion timeline.</p>' +
+      '<h4>4. PAYMENT TERMS</h4>' +
+      '<p><strong>Project-Based Services:</strong> 50% Advance Payment before project commencement; 25% Milestone Payment after completion of the agreed milestone; 25% Final Payment before final delivery, website/app launch or handover. All outstanding payments must be cleared before go-live or handover.</p>' +
+      '<p><strong>Full Advance Payment Services:</strong> 100% of the agreed service fee must be paid before work starts for Digital &amp; Social Media Marketing, Google Ads &amp; Management, Marketplace Management and VerifyBoost / WhatsApp API services. SEO, AEO &amp; GEO services are provided on an annual basis with 100% advance payment before each annual period.</p>' +
+      '<p><strong>Service-Specific Payment &amp; Adjustment Policy:</strong> Every payment is allocated exclusively to the service, project, package and billing period stated in the approved quotation, invoice or payment confirmation. Payments cannot be transferred, adjusted, exchanged, carried forward or used as credit for another service, project, package or future billing period without prior written approval.</p>' +
+      '<p><strong>Previous Outstanding Payment Policy:</strong> Any pending or overdue amount from a previous service, project, invoice or billing period must be paid in full before starting a new service, project or package.</p>' +
+      '<h4>5. CLIENT RESPONSIBILITIES</h4>' +
+      '<ul><li>Provide required images, content, details and access on time.</li><li>Give timely approvals, feedback and confirmations.</li><li>Ensure that the materials and information supplied are accurate and authorized for use.</li></ul>' +
+      '<h4>6. CONFIDENTIALITY</h4>' +
+      '<p>Both parties agree to keep confidential all non-public project, business and client information shared during the engagement and not disclose it to third parties without permission, except where disclosure is required by law.</p>' +
+      '<h4>7. OWNERSHIP</h4>' +
+      '<p>Final ownership of the agreed project deliverables will be transferred to the Client only after full payment has been received. Until then, the deliverables remain the property of Vertex Global Tech.</p>' +
+      '<h4>8. CANCELLATION, NO-REFUND &amp; NO-CREDIT POLICY</h4>' +
+      '<p><strong>8.1</strong> All payments made to Vertex Global Tech are final and non-refundable, except where a refund or other remedy is required under applicable law. Once received, payments will not be refunded, reversed, reimbursed or issued as cash or account credit.</p>' +
+      '<p><strong>8.2</strong> Cancellation or discontinuation by the Client does not create any right to a refund, partial refund, pro-rata refund, service credit or adjustment. Unused entitlements for monthly/fixed-period services are not refunded or carried forward unless expressly agreed in writing.</p>' +
+      '<p><strong>8.3</strong> Payments are service-specific and non-transferable between services, packages, or billing periods.</p>' +
+      '<p><strong>8.4</strong> Third-party expenses (ad spend, platform charges, domain/hosting, software subscriptions, API/messaging charges, plugins, stock assets) are non-refundable once incurred.</p>' +
+      '<p><strong>8.5</strong> If Vertex Global Tech is unable to provide a contracted service for reasons solely attributable to Vertex Global Tech, the parties will discuss a reasonable resolution subject to applicable law.</p>' +
+      '<p><strong>8.6</strong> Any exception or goodwill adjustment requires prior written approval by an authorized representative of Vertex Global Tech.</p>' +
+      '<p><strong>8.7</strong> By signing below, the Client confirms they have read, understood and accepted the service details, payment terms, service-specific payment restriction, and cancellation / no-refund policy.</p>';
+
     var existingAgreements = Repo.findAll('AgreementVersions');
     if (existingAgreements.length === 0) {
-      var msaHtml = '<h2>VERTEX GLOBAL TECH — MASTER SERVICE AGREEMENT (v1.0)</h2>' +
-        '<p><strong>Provider:</strong> Vertex Global Tech ("Provider"), Contact: +91 96645 23986, Email: connectvertexglobal2209@gmail.com</p>' +
-        '<p><strong>1. Scope & Service Orders:</strong> This Master Service Agreement ("MSA") governs all digital engineering, marketing, consulting, and software services ordered by Client through approved Quotations or Work Orders. Client executes this MSA once during onboarding; subsequent services are governed by service-specific Quotations referencing this MSA.</p>' +
-        '<p><strong>2. Deliverables & Acceptance:</strong> Provider will deliver services per the milestones and specifications in each accepted Quotation. Client agrees to review deliverables within 7 business days of submission.</p>' +
-        '<p><strong>3. Fees & Payment Terms:</strong> Fees, taxes (including GST where applicable), and payment schedules are defined in each Quotation and Invoice. Invoices are payable per the stated due date.</p>' +
-        '<p><strong>4. Confidentiality & Data Security:</strong> Both parties agree to maintain strict confidentiality of proprietary business data, credentials, and client materials.</p>' +
-        '<p><strong>5. Intellectual Property:</strong> Upon full payment of applicable fees, Client receives the agreed license or ownership rights to custom deliverables specified in the Work Order.</p>' +
-        '<p><strong>6. Electronic Acceptance:</strong> By accepting this Agreement electronically, Client confirms authority to bind the organization and consents to electronic recordkeeping under applicable law.</p>';
-
       Repo.insert('AgreementVersions', {
         versionNumber: '1.0',
-        title: 'Vertex Global Tech Master Service Agreement v1.0',
+        title: 'Vertex Global Tech Service Agreement v1.0',
         contentHtml: msaHtml,
         contentHash: Utils.sha256Hex(msaHtml),
         effectiveDate: Utils.nowIso(),
         status: 'Active'
+      }, 'SYSTEM');
+    } else if (existingAgreements[0].contentHtml.indexOf('CANCELLATION, NO-REFUND') === -1) {
+      Repo.update('AgreementVersions', existingAgreements[0].id, {
+        title: 'Vertex Global Tech Service Agreement v1.0',
+        contentHtml: msaHtml,
+        contentHash: Utils.sha256Hex(msaHtml)
       }, 'SYSTEM');
     }
 
@@ -2331,8 +2362,12 @@ var AgreementService = {
 
     var signerName = Utils.cleanString(payload.signerName || client.primaryContactName, 120);
     var consentChecked = payload.consentAccepted === true || payload.consentAccepted === 'true';
+    var signatureDataUrl = Utils.cleanString(payload.signatureDataUrl || '', 60000);
     if (!signerName || !consentChecked) {
       throw new Error('VALIDATION_ERROR: Signer name and explicit electronic acceptance confirmation are required.');
+    }
+    if (!signatureDataUrl || signatureDataUrl.indexOf('data:image/') !== 0) {
+      throw new Error('VALIDATION_ERROR: Please draw your signature on the Signature Pad before submitting.');
     }
 
     var acceptedAt = Utils.nowIso();
@@ -2344,24 +2379,26 @@ var AgreementService = {
       companyName: client.companyName,
       acceptedAt: acceptedAt,
       userAgent: Utils.cleanString(userAgent || '', 250),
-      consentStatement: 'Electronic acceptance of Master Service Agreement with authority to bind organization.',
+      consentStatement: 'Electronic acceptance of Vertex Global Tech Service Agreement (including Payment Terms & No-Refund Policy) with authority to bind organization.',
       agreementVersion: version.versionNumber,
-      agreementContentHash: version.contentHash
+      agreementContentHash: version.contentHash,
+      signatureDataUrl: signatureDataUrl
     };
     var documentHash = Utils.sha256Hex(JSON.stringify(evidence) + ':' + version.contentHtml);
 
-    // Generate PDF record of accepted MSA + Audit Evidence
+    // Generate PDF record of accepted MSA + Drawn Signature + Audit Evidence
     var pdfHtml = '<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a;line-height:1.5;}' +
       '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:16px;border-radius:8px;margin-top:24px;font-size:12px;}' +
-      'h1,h2{color:#0f172a;}</style></head><body>' +
+      '.sig-img{max-width:240px;max-height:90px;border-bottom:1px solid #64748b;margin-top:6px;}' +
+      'h1,h2,h4{color:#0f172a;}</style></head><body>' +
       version.contentHtml +
-      '<div class="box"><h3>ELECTRONIC ACCEPTANCE AUDIT RECORD</h3>' +
+      '<div class="box"><h3>SIGNATURES &amp; ELECTRONIC ACCEPTANCE AUDIT RECORD</h3>' +
       '<p><strong>Client ID:</strong> ' + Utils.escapeHtml(client.clientCode) + ' | <strong>Company:</strong> ' + Utils.escapeHtml(client.companyName) + '</p>' +
       '<p><strong>Accepted By:</strong> ' + Utils.escapeHtml(signerName) + ' (' + Utils.escapeHtml(user.email) + ')</p>' +
+      '<p><strong>Client Signature:</strong><br><img class="sig-img" src="' + signatureDataUrl + '" alt="Client Signature" /></p>' +
       '<p><strong>Accepted Timestamp (UTC):</strong> ' + Utils.escapeHtml(acceptedAt) + '</p>' +
       '<p><strong>Agreement Version:</strong> ' + Utils.escapeHtml(version.versionNumber) + '</p>' +
       '<p><strong>Document SHA-256 Hash:</strong> ' + Utils.escapeHtml(documentHash) + '</p>' +
-      '<p><strong>Method:</strong> Authenticated Portal Electronic Acceptance (Non-DSC Audit Record)</p>' +
       '</div></body></html>';
 
     var driveFileId = '';
@@ -5796,41 +5833,112 @@ var ClientPortal = {
   secAgreement: function (el) {
     Promise.all([App.api('agreement.getActive', {}), App.api('client.detail', {})]).then(function (res) {
       var activeVer = res[0], detail = res[1];
+      var c = detail.client || {}, p = detail.profile || {};
       var accepted = detail.agreements && detail.agreements.length ? detail.agreements[0] : null;
+      var clientDetailsBox = '<div style="background:var(--bg-subtle);border:1px solid var(--border);padding:12px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;">' +
+        '<strong>CLIENT DETAILS (Auto-Filled):</strong><br>' +
+        'Name: ' + App.esc(c.primaryContactName) + ' &bull; Company: ' + App.esc(c.companyName) + ' (' + App.esc(c.clientCode) + ')<br>' +
+        'Address: ' + App.esc([p.address, p.city, p.state, p.country].filter(Boolean).join(', ')) + '<br>' +
+        'Mobile: ' + App.esc(c.mobile) + ' &bull; Email: ' + App.esc(c.email) + (p.gstNumber ? ' &bull; GSTIN: ' + App.esc(p.gstNumber) : '') +
+      '</div>';
+
       if (accepted) {
-        el.innerHTML = '<div class="card" style="max-width:840px;"><h2>Master Service Agreement</h2>' +
+        var ev = {};
+        try { ev = JSON.parse(accepted.auditEvidenceJson || '{}'); } catch (e) {}
+        var sigImg = ev.signatureDataUrl
+          ? '<div style="margin:10px 0;"><strong>Client Signature:</strong><br><img src="' + App.esc(ev.signatureDataUrl) + '" alt="Signature" style="max-width:260px;max-height:100px;border:1px solid var(--border);border-radius:6px;background:#fff;padding:6px;margin-top:4px;" /></div>'
+          : '';
+        el.innerHTML = '<div class="card" style="max-width:880px;"><h2>Vertex Global Tech &mdash; Service Agreement</h2>' +
           '<div class="badge badge-success">Accepted v' + App.esc(accepted.versionNumber) + '</div>' +
           '<p style="margin-top:10px;"><strong>Signed By:</strong> ' + App.esc(accepted.signerName) + ' (' + App.esc(accepted.signerEmail) + ') on ' + App.date(accepted.acceptedAt) + '</p>' +
+          sigImg +
           '<p class="text-muted">Document Hash: ' + App.esc(accepted.documentHash) + '</p>' +
+          clientDetailsBox +
           '<div style="border:1px solid var(--border);padding:16px;border-radius:8px;margin-top:12px;">' + (activeVer ? activeVer.contentHtml : '') + '</div></div>';
       } else {
-        el.innerHTML = '<div class="card" style="max-width:840px;"><h2>Review & Accept Master Service Agreement</h2>' +
-          '<p class="text-muted">You only need to accept this Master Service Agreement once. All future services will reference this agreement.</p>' +
+        el.innerHTML = '<div class="card" style="max-width:880px;"><h2>Review, Sign &amp; Accept Service Agreement</h2>' +
+          '<p class="text-muted">Please review the terms below, draw your signature on the Signature Pad, and accept to activate your account.</p>' +
+          clientDetailsBox +
           '<div style="border:1px solid var(--border);padding:18px;border-radius:8px;max-height:360px;overflow-y:auto;background:var(--bg-canvas);margin:14px 0;">' + (activeVer ? activeVer.contentHtml : '') + '</div>' +
           '<form onsubmit="ClientPortal.acceptAgreement(event)">' +
             '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
-            '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I have read, understood, and electronically accept the Vertex Global Tech Master Service Agreement on behalf of my organization.</label></div>' +
-            '<button class="btn btn-primary" type="submit" id="msa-btn">Accept Master Service Agreement</button>' +
+            '<div class="sig-pad-wrap">' +
+              '<div class="flex-between" style="max-width:480px;margin-bottom:6px;"><label class="form-label" style="margin:0;">Draw Your Signature Here (Ball-Pen / Touch / Mouse) *</label>' +
+              '<button type="button" class="btn btn-sm" onclick="ClientPortal.clearSignature()">Clear Signature</button></div>' +
+              '<canvas id="msa-sig-pad" class="sig-pad-canvas" width="480" height="150"></canvas>' +
+            '</div>' +
+            '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I confirm that I have read, understood, and accept all Service Agreement terms, Payment Terms, and the Cancellation / No-Refund Policy.</label></div>' +
+            '<button class="btn btn-primary" type="submit" id="msa-btn">Sign &amp; Activate Account</button>' +
           '</form></div>';
+        ClientPortal.initSignaturePad();
       }
     });
   },
 
+  initSignaturePad: function () {
+    var canvas = document.getElementById('msa-sig-pad');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ClientPortal._sigHasInk = false;
+    var drawing = false;
+
+    function getPos(e) {
+      var rect = canvas.getBoundingClientRect();
+      var scaleX = canvas.width / rect.width;
+      var scaleY = canvas.height / rect.height;
+      return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+    }
+    canvas.addEventListener('pointerdown', function (e) {
+      drawing = true;
+      canvas.setPointerCapture(e.pointerId);
+      var pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!drawing) return;
+      var pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      ClientPortal._sigHasInk = true;
+    });
+    canvas.addEventListener('pointerup', function () { drawing = false; });
+    canvas.addEventListener('pointercancel', function () { drawing = false; });
+  },
+
+  clearSignature: function () {
+    var canvas = document.getElementById('msa-sig-pad');
+    if (!canvas) return;
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    ClientPortal._sigHasInk = false;
+  },
+
   acceptAgreement: function (e) {
     e.preventDefault();
+    if (!ClientPortal._sigHasInk) {
+      App.toast('Please draw your signature on the Signature Pad first.', 'error');
+      return;
+    }
+    var canvas = document.getElementById('msa-sig-pad');
+    var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
     var btn = document.getElementById('msa-btn');
-    btn.disabled = true; btn.textContent = 'Recording Acceptance & Generating PDF...';
+    btn.disabled = true; btn.textContent = 'Recording Signature & Activating...';
     App.api('agreement.accept', {
       signerName: document.getElementById('msa-signer').value,
       consentAccepted: document.getElementById('msa-consent').checked,
+      signatureDataUrl: sigDataUrl,
       userAgent: navigator.userAgent
     }).then(function (res) {
       App.state.client = res.client;
-      App.toast('Master Service Agreement accepted! Account is now Active.', 'success');
+      App.toast('Service Agreement signed & accepted! Account is now Active.', 'success');
       window.location.hash = '#/portal/overview';
     }).catch(function (err) {
       App.toast(err.message, 'error');
-      btn.disabled = false; btn.textContent = 'Accept Master Service Agreement';
+      btn.disabled = false; btn.textContent = 'Sign & Activate Account';
     });
   },
 

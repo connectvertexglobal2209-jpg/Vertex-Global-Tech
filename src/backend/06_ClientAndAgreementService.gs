@@ -289,8 +289,12 @@ var AgreementService = {
 
     var signerName = Utils.cleanString(payload.signerName || client.primaryContactName, 120);
     var consentChecked = payload.consentAccepted === true || payload.consentAccepted === 'true';
+    var signatureDataUrl = Utils.cleanString(payload.signatureDataUrl || '', 60000);
     if (!signerName || !consentChecked) {
       throw new Error('VALIDATION_ERROR: Signer name and explicit electronic acceptance confirmation are required.');
+    }
+    if (!signatureDataUrl || signatureDataUrl.indexOf('data:image/') !== 0) {
+      throw new Error('VALIDATION_ERROR: Please draw your signature on the Signature Pad before submitting.');
     }
 
     var acceptedAt = Utils.nowIso();
@@ -302,24 +306,26 @@ var AgreementService = {
       companyName: client.companyName,
       acceptedAt: acceptedAt,
       userAgent: Utils.cleanString(userAgent || '', 250),
-      consentStatement: 'Electronic acceptance of Master Service Agreement with authority to bind organization.',
+      consentStatement: 'Electronic acceptance of Vertex Global Tech Service Agreement (including Payment Terms & No-Refund Policy) with authority to bind organization.',
       agreementVersion: version.versionNumber,
-      agreementContentHash: version.contentHash
+      agreementContentHash: version.contentHash,
+      signatureDataUrl: signatureDataUrl
     };
     var documentHash = Utils.sha256Hex(JSON.stringify(evidence) + ':' + version.contentHtml);
 
-    // Generate PDF record of accepted MSA + Audit Evidence
+    // Generate PDF record of accepted MSA + Drawn Signature + Audit Evidence
     var pdfHtml = '<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a;line-height:1.5;}' +
       '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:16px;border-radius:8px;margin-top:24px;font-size:12px;}' +
-      'h1,h2{color:#0f172a;}</style></head><body>' +
+      '.sig-img{max-width:240px;max-height:90px;border-bottom:1px solid #64748b;margin-top:6px;}' +
+      'h1,h2,h4{color:#0f172a;}</style></head><body>' +
       version.contentHtml +
-      '<div class="box"><h3>ELECTRONIC ACCEPTANCE AUDIT RECORD</h3>' +
+      '<div class="box"><h3>SIGNATURES &amp; ELECTRONIC ACCEPTANCE AUDIT RECORD</h3>' +
       '<p><strong>Client ID:</strong> ' + Utils.escapeHtml(client.clientCode) + ' | <strong>Company:</strong> ' + Utils.escapeHtml(client.companyName) + '</p>' +
       '<p><strong>Accepted By:</strong> ' + Utils.escapeHtml(signerName) + ' (' + Utils.escapeHtml(user.email) + ')</p>' +
+      '<p><strong>Client Signature:</strong><br><img class="sig-img" src="' + signatureDataUrl + '" alt="Client Signature" /></p>' +
       '<p><strong>Accepted Timestamp (UTC):</strong> ' + Utils.escapeHtml(acceptedAt) + '</p>' +
       '<p><strong>Agreement Version:</strong> ' + Utils.escapeHtml(version.versionNumber) + '</p>' +
       '<p><strong>Document SHA-256 Hash:</strong> ' + Utils.escapeHtml(documentHash) + '</p>' +
-      '<p><strong>Method:</strong> Authenticated Portal Electronic Acceptance (Non-DSC Audit Record)</p>' +
       '</div></body></html>';
 
     var driveFileId = '';
