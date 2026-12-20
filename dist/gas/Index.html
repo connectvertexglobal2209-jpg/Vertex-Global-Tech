@@ -768,9 +768,57 @@ var App = {
     });
   },
 
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwVYDlIiQJlQhUZxfe7hz4nDK5RCZEw8INfwB0ZzAp8FR6KrGPOKJ4c-ryXBM7rl8qW9Q/exec',
+
   api: function (action, payload) {
     return new Promise(function (resolve, reject) {
       var token = App.state.token || '';
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok) {
+              resolve(res.data);
+            } else {
+              var msg = (res && res.error) ? res.error : 'Server error';
+              if (msg.indexOf('UNAUTHORIZED:') === 0) {
+                App.clearSession();
+                window.location.hash = '#/login';
+              }
+              reject(new Error(msg));
+            }
+          })
+          .withFailureHandler(function (err) {
+            reject(new Error(err && err.message ? err.message : String(err)));
+          })
+          .apiCall(action, payload || {}, token);
+        return;
+      }
+
+      if (window.location.protocol !== 'file:' && App.GAS_API_URL) {
+        fetch(App.GAS_API_URL, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: action, payload: payload || {}, token: token })
+        }).then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res && res.ok) {
+              resolve(res.data);
+            } else {
+              var msg = (res && res.error) ? res.error : 'Server error';
+              if (msg.indexOf('UNAUTHORIZED:') === 0) {
+                App.clearSession();
+                window.location.hash = '#/login';
+              }
+              reject(new Error(msg));
+            }
+          })
+          .catch(function (err) {
+            reject(new Error(err && err.message ? err.message : String(err)));
+          });
+        return;
+      }
+
       if (window.VGT_LOCAL_BRIDGE) {
         try {
           var res = window.VGT_LOCAL_BRIDGE(action, payload || {}, token);
@@ -781,27 +829,7 @@ var App = {
         }
         return;
       }
-      if (typeof google === 'undefined' || !google.script || !google.script.run) {
-        reject(new Error('Google Apps Script runtime not available.'));
-        return;
-      }
-      google.script.run
-        .withSuccessHandler(function (res) {
-          if (res && res.ok) {
-            resolve(res.data);
-          } else {
-            var msg = (res && res.error) ? res.error : 'Server error';
-            if (msg.indexOf('UNAUTHORIZED:') === 0) {
-              App.clearSession();
-              window.location.hash = '#/login';
-            }
-            reject(new Error(msg));
-          }
-        })
-        .withFailureHandler(function (err) {
-          reject(new Error(err && err.message ? err.message : String(err)));
-        })
-        .apiCall(action, payload || {}, token);
+      reject(new Error('Backend runtime not available.'));
     });
   },
 
