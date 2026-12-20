@@ -358,15 +358,56 @@ var QuotationService = {
         milestones: milestones
       }, user.id, requestId);
 
-      Security.audit(user, 'QUOTATION_ACCEPTED', 'Quotation', quotationId, { projectId: project.id }, 'INFO', requestId);
+      // Automation: Create starter tasks from milestones, initial advance invoice, and project chat thread
+      var autoTasks = [];
+      for (var mt = 0; mt < milestones.length; mt++) {
+        var mTitle = typeof milestones[mt] === 'string' ? milestones[mt] : (milestones[mt].title || ('Milestone ' + (mt + 1)));
+        try {
+          autoTasks.push(TaskService.createTask(user, { projectId: project.id, title: mTitle, priority: 'Medium' }, requestId));
+        } catch (e) {}
+      }
+
+      var autoInvoice = null;
+      try {
+        var isFullAdvance = svc && /seo-aeo-geo|social-media|meta-ads|google-ads|marketplace|verifyboost|whatsapp/i.test(svc.slug || '');
+        var advPct = isFullAdvance ? 1 : 0.5;
+        var advLabel = isFullAdvance ? '100% Advance Payment — ' : '50% Advance Payment — ';
+        var invItems = items.map(function (it) {
+          return {
+            description: advLabel + it.description,
+            quantity: it.quantity,
+            unitPrice: Utils.roundMoney(Utils.toNumber(it.unitPrice, 0) * advPct)
+          };
+        });
+        autoInvoice = InvoiceService.createInvoice(user, {
+          clientId: quote.clientId,
+          projectId: project.id,
+          quotationId: quote.id,
+          taxRate: quote.taxRate,
+          items: invItems,
+          paymentTerms: isFullAdvance ? '100% Advance Before Commencement' : '50% Advance Before Commencement'
+        }, requestId);
+      } catch (e) {
+        Utils.logError('QuotationService.respondToQuotation.autoInvoice', e, requestId);
+      }
+
+      try {
+        ChatService.createOrGetClientConversation(user, {
+          clientId: quote.clientId,
+          projectId: project.id,
+          subject: project.projectCode + ' — ' + project.projectName
+        }, requestId);
+      } catch (e) {}
+
+      Security.audit(user, 'QUOTATION_ACCEPTED', 'Quotation', quotationId, { projectId: project.id, invoiceId: autoInvoice ? autoInvoice.id : '' }, 'INFO', requestId);
       NotificationService.notifyAdmins(
         'QUOTATION_ACCEPTED',
         'Quotation Accepted: ' + quote.quotationCode,
-        'Client accepted ' + quote.quotationCode + '. Project ' + project.projectCode + ' created automatically.',
+        'Client accepted ' + quote.quotationCode + '. Project ' + project.projectCode + ', starter tasks, and advance invoice created automatically.',
         'Quotation',
         quotationId
       );
-      return { quotation: updated, project: project };
+      return { quotation: updated, project: project, invoice: autoInvoice, tasksCount: autoTasks.length };
     }
 
     if (decision === 'Reject') {
