@@ -76,6 +76,18 @@
   .card {
     background: var(--bg-surface); border: 1px solid var(--border);
     border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    animation: vgtFadeIn 0.24s ease both;
+  }
+  .card:hover { box-shadow: var(--shadow-md); }
+  .btn:active { transform: scale(0.98); }
+  .modal-card { animation: vgtPopIn 0.18s ease both; }
+  .toast { animation: vgtToastIn 0.2s ease both; }
+  @keyframes vgtFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes vgtPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  @keyframes vgtToastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .modal-card, .toast, .btn, .quick-action-card { animation: none !important; transition: none !important; }
   }
   .grid { display: grid; gap: 16px; }
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -5856,7 +5868,13 @@ var PublicSite = {
           ? '<a class="btn btn-primary" href="' + (App.state.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview') + '">Go to My Dashboard</a>' +
             (App.state.user.role === 'Client' ? '<a class="btn" href="#/portal/new-inquiry">New Service Inquiry</a>' : '<a class="btn" href="#/services">Explore All Services</a>')
           : '<a class="btn btn-primary" href="#/register">Register as a Client</a><a class="btn" href="#/services">Explore All Services</a>') +
-      '</div></div></section>' +
+      '</div></div>' +
+      '<div class="grid grid-4" style="margin-top:28px;">' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">OTP-Verified Agreements</strong><div class="text-muted">Ball-pen signature &amp; PDF vault</div></div>' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">Strict Client Isolation</strong><div class="text-muted">Zero cross-client data access</div></div>' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">Concurrent Lock Safety</strong><div class="text-muted">Built for multi-user scale</div></div>' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">12+ Core Services</strong><div class="text-muted">Transparent pricing &amp; SLAs</div></div>' +
+      '</div></section>' +
       '<section class="pub-container"><div class="flex-between"><h2>Core Services</h2><a href="#/services">View all ' + (cfg.services || []).length + ' services &rarr;</a></div>' +
       '<div class="grid grid-3" style="margin-top:16px;">' + featured + '</div></section>' +
       testimonials;

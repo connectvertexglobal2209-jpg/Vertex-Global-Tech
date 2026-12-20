@@ -90,7 +90,13 @@ var PublicSite = {
           ? '<a class="btn btn-primary" href="' + (App.state.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview') + '">Go to My Dashboard</a>' +
             (App.state.user.role === 'Client' ? '<a class="btn" href="#/portal/new-inquiry">New Service Inquiry</a>' : '<a class="btn" href="#/services">Explore All Services</a>')
           : '<a class="btn btn-primary" href="#/register">Register as a Client</a><a class="btn" href="#/services">Explore All Services</a>') +
-      '</div></div></section>' +
+      '</div></div>' +
+      '<div class="grid grid-4" style="margin-top:28px;">' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">OTP-Verified Agreements</strong><div class="text-muted">Ball-pen signature &amp; PDF vault</div></div>' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">Strict Client Isolation</strong><div class="text-muted">Zero cross-client data access</div></div>' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">Concurrent Lock Safety</strong><div class="text-muted">Built for multi-user scale</div></div>' +
+        '<div class="card" style="padding:14px;text-align:center;"><strong style="font-size:13px;">12+ Core Services</strong><div class="text-muted">Transparent pricing &amp; SLAs</div></div>' +
+      '</div></section>' +
       '<section class="pub-container"><div class="flex-between"><h2>Core Services</h2><a href="#/services">View all ' + (cfg.services || []).length + ' services &rarr;</a></div>' +
       '<div class="grid grid-3" style="margin-top:16px;">' + featured + '</div></section>' +
       testimonials;

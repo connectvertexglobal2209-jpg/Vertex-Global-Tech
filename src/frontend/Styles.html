@@ -70,6 +70,18 @@
   .card {
     background: var(--bg-surface); border: 1px solid var(--border);
     border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    animation: vgtFadeIn 0.24s ease both;
+  }
+  .card:hover { box-shadow: var(--shadow-md); }
+  .btn:active { transform: scale(0.98); }
+  .modal-card { animation: vgtPopIn 0.18s ease both; }
+  .toast { animation: vgtToastIn 0.2s ease both; }
+  @keyframes vgtFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes vgtPopIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  @keyframes vgtToastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+  @media (prefers-reduced-motion: reduce) {
+    .card, .modal-card, .toast, .btn, .quick-action-card { animation: none !important; transition: none !important; }
   }
   .grid { display: grid; gap: 16px; }
   .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
