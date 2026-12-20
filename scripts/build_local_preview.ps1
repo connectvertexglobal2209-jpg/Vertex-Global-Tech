@@ -226,3 +226,18 @@ $bundled = $bundled.Replace("<?!= include('frontend/AdminStaffJS'); ?>", $admJs)
 $outPath = Join-Path $distDir 'index.html'
 Set-Content -Path $outPath -Value $bundled -Encoding UTF8
 Write-Host "Built standalone runnable app at: $outPath"
+
+# Also build single-file GAS Index.html (no local mock, uses real google.script.run)
+$gasDistDir = Join-Path $distDir 'gas'
+New-Item -ItemType Directory -Force -Path $gasDistDir | Out-Null
+$gasIndex = $indexHtml
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/Styles'); ?>", $styles)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/LogoJS'); ?>", $logoJs)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/I18nJS'); ?>", $i18nJs)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/AppJS'); ?>", $appJs)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/PublicSiteJS'); ?>", $pubJs)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/ClientPortalJS'); ?>", $cliJs)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/AdminStaffJS'); ?>", $admJs)
+$gasOutPath = Join-Path $gasDistDir 'Index.html'
+Set-Content -Path $gasOutPath -Value $gasIndex -Encoding UTF8
+Write-Host "Built single-file GAS Index.html at: $gasOutPath"
