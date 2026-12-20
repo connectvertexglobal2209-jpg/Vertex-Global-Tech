@@ -998,7 +998,7 @@ var Config = {
   WEBSITE_URL: 'https://vertexglobaltech.in/',
   CURRENCY: 'INR',
   CURRENCY_SYMBOL: '\u20B9',
-  SESSION_TTL_HOURS: 24,
+  SESSION_TTL_HOURS: 720,
   PASSWORD_ITERATIONS: 1000,
   LOGIN_MAX_ATTEMPTS: 5,
   LOGIN_LOCKOUT_MINUTES: 15,
@@ -1645,6 +1645,7 @@ var Repo = {
       var rowValues = [];
       for (var c = 0; c < cols.length; c++) {
         var val = item[cols[c]];
+        if (typeof val === 'string' && /^\+[0-9\s\-()]+$/.test(val)) val = "'" + val;
         rowValues.push(val === undefined || val === null ? '' : val);
       }
       sheet.appendRow(rowValues);
@@ -1695,6 +1696,7 @@ var Repo = {
       var updatedArr = [];
       for (var h = 0; h < headers.length; h++) {
         var v = obj[headers[h]];
+        if (typeof v === 'string' && /^\+[0-9\s\-()]+$/.test(v)) v = "'" + v;
         updatedArr.push(v === undefined || v === null ? '' : v);
       }
       sheet.getRange(targetRow, 1, 1, headers.length).setValues([updatedArr]);
@@ -2098,6 +2100,13 @@ var Security = {
     if (!user || user.status !== 'Active') {
       return null;
     }
+    // Slide 30-day inactivity expiration forward when active (at most once per 12h)
+    try {
+      var updMs = Date.parse(session.updatedAt || session.createdAt || '');
+      if (isNaN(updMs) || (Date.now() - updMs) > 12 * 3600 * 1000) {
+        Repo.update('Sessions', session.id, { expiresAt: Utils.addHoursIso(Config.SESSION_TTL_HOURS) }, 'SYSTEM');
+      }
+    } catch (e) {}
     return {
       session: session,
       user: {
@@ -2558,7 +2567,7 @@ var DriveService = {
  */
 
 var AuthService = {
-  login: function (email, password, userAgent, requestId) {
+  login: function (email, password, userAgent, requestId, otpCode) {
     var cleanEmail = Utils.cleanString(email, 160).toLowerCase();
     if (!Utils.isValidEmail(cleanEmail) || !password) {
       throw new Error('VALIDATION_ERROR: Valid email and password are required.');
@@ -2582,6 +2591,46 @@ var AuthService = {
     }
 
     Security.clearLoginAttempts(cleanEmail);
+
+    // Require Email OTP verification if account has been inactive for > 30 days
+    var lastLoginMs = user.lastLoginAt ? Date.parse(user.lastLoginAt) : 0;
+    var inactiveMs = 30 * 24 * 60 * 60 * 1000;
+    if (lastLoginMs > 0 && (Date.now() - lastLoginMs) > inactiveMs) {
+      var otpKey = 'VGT_LOGIN_OTP_' + user.id;
+      var cleanOtp = Utils.cleanString(otpCode || '', 20).replace(/\s+/g, '');
+      if (!cleanOtp) {
+        var newOtp = String(Math.floor(100000 + Math.random() * 900000));
+        var otpPayload = JSON.stringify({ otpHash: Utils.sha256Hex(newOtp), expiresAt: Date.now() + 10 * 60 * 1000 });
+        CacheService.getScriptCache().put(otpKey, otpPayload, 600);
+        try { PropertiesService.getScriptProperties().setProperty(otpKey, otpPayload); } catch (e) {}
+        try {
+          MailApp.sendEmail({
+            to: user.email,
+            subject: Config.APP_NAME + ' — Security Verification OTP',
+            body: 'Hello ' + user.fullName + ',\n\nYour account was inactive for over 30 days. Enter this 6-digit OTP to sign in securely: ' + newOtp + '\nThis OTP is valid for 10 minutes.\n\nRegards,\n' + Config.APP_NAME
+          });
+        } catch (e) {}
+        var otpRes = {
+          requiresOtp: true,
+          email: user.email,
+          message: 'Inactive for 30+ days. Enter the 6-digit OTP sent to ' + user.email
+        };
+        if (typeof window !== 'undefined' && window.VGT_LOCAL_BRIDGE) otpRes.demoOtp = newOtp;
+        return otpRes;
+      }
+      var storedRaw = CacheService.getScriptCache().get(otpKey);
+      if (!storedRaw) {
+        try { storedRaw = PropertiesService.getScriptProperties().getProperty(otpKey) || ''; } catch (e) {}
+      }
+      if (!storedRaw) throw new Error('OTP_EXPIRED: Login OTP expired. Please click Sign In again for a new code.');
+      var stored = Utils.parseJsonSafe(storedRaw, {});
+      if (!stored.otpHash || stored.expiresAt < Date.now() || !Utils.constantTimeEqual(Utils.sha256Hex(cleanOtp), stored.otpHash)) {
+        throw new Error('INVALID_OTP: Incorrect 6-digit login OTP.');
+      }
+      CacheService.getScriptCache().remove(otpKey);
+      try { PropertiesService.getScriptProperties().deleteProperty(otpKey); } catch (e) {}
+    }
+
     var session = Security.createSession(user, userAgent);
     Repo.update('Users', user.id, { lastLoginAt: Utils.nowIso() }, user.id);
 
@@ -5351,7 +5400,7 @@ var SettingsService = {
       company: {
         name: map.company_name || Config.APP_NAME,
         tagline: map.company_tagline || Config.TAGLINE,
-        phone: map.company_phone || Config.CONTACT_PHONE,
+        phone: (map.company_phone && String(map.company_phone).indexOf('#') !== 0) ? map.company_phone : Config.CONTACT_PHONE,
         email: map.company_email || Config.CONTACT_EMAIL,
         website: map.company_website || Config.WEBSITE_URL,
         offerBanner: map.public_offer_banner || '',
@@ -5565,7 +5614,7 @@ function apiCall(action, payload, token) {
         data = SettingsService.getPublicConfig();
         break;
       case 'auth.login':
-        data = AuthService.login(payload.email, payload.password, payload.userAgent, requestId);
+        data = AuthService.login(payload.email, payload.password, payload.userAgent, requestId, payload.otpCode);
         break;
       case 'auth.logout':
         data = AuthService.logout(token, requestId);
@@ -6090,7 +6139,7 @@ function apiCall(action, payload, token) {
 <script>
 var App = {
   state: {
-    token: sessionStorage.getItem('vgt_token') || '',
+    token: localStorage.getItem('vgt_token') || '',
     user: null,
     permissions: [],
     client: null,
@@ -6454,7 +6503,7 @@ var App = {
     App.state.permissions = authData.permissions || [];
     App.state.client = authData.client || null;
     App.state.clientLogoUrl = authData.clientLogoUrl || '';
-    sessionStorage.setItem('vgt_token', authData.token);
+    localStorage.setItem('vgt_token', authData.token);
   },
 
   clearSession: function () {
@@ -6468,7 +6517,7 @@ var App = {
     App._prefetchedAdmin = false;
     App._prefetchedClient = false;
     try { sessionStorage.removeItem('vgt_api_cache_v1'); } catch (e) {}
-    sessionStorage.removeItem('vgt_token');
+    localStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
       App.state.pollTimer = null;
@@ -6978,7 +7027,7 @@ var PublicSite = {
         '<div class="flex-row text-muted">' +
           '<a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">vertexglobaltech.in</a>' +
           '<span>&bull;</span>' +
-          '<span>' + App.esc(cfg.company.phone || '+91 96645 23986') + '</span>' +
+          '<span>' + App.esc((cfg.company.phone && cfg.company.phone.indexOf('#') !== 0) ? cfg.company.phone : '+91 96645 23986') + '</span>' +
           '<span>&bull;</span>' +
           '<a href="mailto:' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '">' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</a>' +
           '<span>&bull;</span><a href="#/privacy">Privacy Policy</a>' +
@@ -7144,7 +7193,7 @@ var PublicSite = {
     return '<section class="pub-container"><div class="card" style="max-width:680px;margin:0 auto;">' +
       '<h1>Contact Vertex Global Tech</h1>' +
       '<p>Reach our team directly or register your business to start a dedicated project workspace.</p>' +
-      '<p><strong>Phone / WhatsApp:</strong> ' + App.esc(cfg.company.phone || '+91 96645 23986') + '</p>' +
+      '<p><strong>Phone / WhatsApp:</strong> ' + App.esc((cfg.company.phone && cfg.company.phone.indexOf('#') !== 0) ? cfg.company.phone : '+91 96645 23986') + '</p>' +
       '<p><strong>Email:</strong> ' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</p>' +
       '<p><strong>Official Website:</strong> <a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '</a></p>' +
       '<div class="flex-row" style="margin-top:16px;">' +
@@ -7167,6 +7216,11 @@ var PublicSite = {
       '<form onsubmit="PublicSite.submitLogin(event)">' +
         '<div class="form-group"><label class="form-label">Email Address</label><input class="form-control" type="email" id="login-email" required /></div>' +
         '<div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" id="login-password" required /></div>' +
+        '<div class="form-group hidden" id="login-otp-group">' +
+          '<label class="form-label">6-Digit Email Security OTP *</label>' +
+          '<input class="form-control" id="login-otp" placeholder="Enter 6-digit OTP sent to email" maxlength="6" />' +
+          '<div id="login-otp-hint" class="text-muted" style="margin-top:4px;"></div>' +
+        '</div>' +
         '<button class="btn btn-primary" style="width:100%;" type="submit" id="login-btn">Sign In</button>' +
       '</form>' +
       '<div class="flex-between" style="margin-top:14px;">' +
@@ -7179,11 +7233,24 @@ var PublicSite = {
     e.preventDefault();
     var btn = document.getElementById('login-btn');
     btn.disabled = true; btn.textContent = 'Signing in...';
+    var otpEl = document.getElementById('login-otp');
+    var otpGroup = document.getElementById('login-otp-group');
+    var otpCode = (otpGroup && !otpGroup.classList.contains('hidden') && otpEl) ? otpEl.value : '';
     App.api('auth.login', {
       email: document.getElementById('login-email').value,
       password: document.getElementById('login-password').value,
+      otpCode: otpCode,
       userAgent: navigator.userAgent
     }).then(function (data) {
+      if (data && data.requiresOtp) {
+        if (otpGroup) otpGroup.classList.remove('hidden');
+        var hint = document.getElementById('login-otp-hint');
+        if (hint) hint.textContent = (data.message || 'OTP sent to your email.') + (data.demoOtp ? ' [Preview OTP: ' + data.demoOtp + ']' : '');
+        if (otpEl) { otpEl.required = true; otpEl.focus(); }
+        btn.disabled = false; btn.textContent = 'Verify OTP & Sign In';
+        App.toast(data.message || 'OTP sent to your email', 'info');
+        return;
+      }
       App.setSession(data);
       App.toast('Welcome back, ' + data.user.fullName, 'success');
       window.location.hash = data.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview';

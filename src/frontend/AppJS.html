@@ -1,7 +1,7 @@
 <script>
 var App = {
   state: {
-    token: sessionStorage.getItem('vgt_token') || '',
+    token: localStorage.getItem('vgt_token') || '',
     user: null,
     permissions: [],
     client: null,
@@ -365,7 +365,7 @@ var App = {
     App.state.permissions = authData.permissions || [];
     App.state.client = authData.client || null;
     App.state.clientLogoUrl = authData.clientLogoUrl || '';
-    sessionStorage.setItem('vgt_token', authData.token);
+    localStorage.setItem('vgt_token', authData.token);
   },
 
   clearSession: function () {
@@ -379,7 +379,7 @@ var App = {
     App._prefetchedAdmin = false;
     App._prefetchedClient = false;
     try { sessionStorage.removeItem('vgt_api_cache_v1'); } catch (e) {}
-    sessionStorage.removeItem('vgt_token');
+    localStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
       App.state.pollTimer = null;

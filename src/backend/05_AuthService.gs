@@ -4,7 +4,7 @@
  */
 
 var AuthService = {
-  login: function (email, password, userAgent, requestId) {
+  login: function (email, password, userAgent, requestId, otpCode) {
     var cleanEmail = Utils.cleanString(email, 160).toLowerCase();
     if (!Utils.isValidEmail(cleanEmail) || !password) {
       throw new Error('VALIDATION_ERROR: Valid email and password are required.');
@@ -28,6 +28,46 @@ var AuthService = {
     }
 
     Security.clearLoginAttempts(cleanEmail);
+
+    // Require Email OTP verification if account has been inactive for > 30 days
+    var lastLoginMs = user.lastLoginAt ? Date.parse(user.lastLoginAt) : 0;
+    var inactiveMs = 30 * 24 * 60 * 60 * 1000;
+    if (lastLoginMs > 0 && (Date.now() - lastLoginMs) > inactiveMs) {
+      var otpKey = 'VGT_LOGIN_OTP_' + user.id;
+      var cleanOtp = Utils.cleanString(otpCode || '', 20).replace(/\s+/g, '');
+      if (!cleanOtp) {
+        var newOtp = String(Math.floor(100000 + Math.random() * 900000));
+        var otpPayload = JSON.stringify({ otpHash: Utils.sha256Hex(newOtp), expiresAt: Date.now() + 10 * 60 * 1000 });
+        CacheService.getScriptCache().put(otpKey, otpPayload, 600);
+        try { PropertiesService.getScriptProperties().setProperty(otpKey, otpPayload); } catch (e) {}
+        try {
+          MailApp.sendEmail({
+            to: user.email,
+            subject: Config.APP_NAME + ' — Security Verification OTP',
+            body: 'Hello ' + user.fullName + ',\n\nYour account was inactive for over 30 days. Enter this 6-digit OTP to sign in securely: ' + newOtp + '\nThis OTP is valid for 10 minutes.\n\nRegards,\n' + Config.APP_NAME
+          });
+        } catch (e) {}
+        var otpRes = {
+          requiresOtp: true,
+          email: user.email,
+          message: 'Inactive for 30+ days. Enter the 6-digit OTP sent to ' + user.email
+        };
+        if (typeof window !== 'undefined' && window.VGT_LOCAL_BRIDGE) otpRes.demoOtp = newOtp;
+        return otpRes;
+      }
+      var storedRaw = CacheService.getScriptCache().get(otpKey);
+      if (!storedRaw) {
+        try { storedRaw = PropertiesService.getScriptProperties().getProperty(otpKey) || ''; } catch (e) {}
+      }
+      if (!storedRaw) throw new Error('OTP_EXPIRED: Login OTP expired. Please click Sign In again for a new code.');
+      var stored = Utils.parseJsonSafe(storedRaw, {});
+      if (!stored.otpHash || stored.expiresAt < Date.now() || !Utils.constantTimeEqual(Utils.sha256Hex(cleanOtp), stored.otpHash)) {
+        throw new Error('INVALID_OTP: Incorrect 6-digit login OTP.');
+      }
+      CacheService.getScriptCache().remove(otpKey);
+      try { PropertiesService.getScriptProperties().deleteProperty(otpKey); } catch (e) {}
+    }
+
     var session = Security.createSession(user, userAgent);
     Repo.update('Users', user.id, { lastLoginAt: Utils.nowIso() }, user.id);
 

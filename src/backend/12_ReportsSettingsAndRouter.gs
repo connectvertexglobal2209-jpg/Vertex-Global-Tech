@@ -181,7 +181,7 @@ var SettingsService = {
       company: {
         name: map.company_name || Config.APP_NAME,
         tagline: map.company_tagline || Config.TAGLINE,
-        phone: map.company_phone || Config.CONTACT_PHONE,
+        phone: (map.company_phone && String(map.company_phone).indexOf('#') !== 0) ? map.company_phone : Config.CONTACT_PHONE,
         email: map.company_email || Config.CONTACT_EMAIL,
         website: map.company_website || Config.WEBSITE_URL,
         offerBanner: map.public_offer_banner || '',
@@ -395,7 +395,7 @@ function apiCall(action, payload, token) {
         data = SettingsService.getPublicConfig();
         break;
       case 'auth.login':
-        data = AuthService.login(payload.email, payload.password, payload.userAgent, requestId);
+        data = AuthService.login(payload.email, payload.password, payload.userAgent, requestId, payload.otpCode);
         break;
       case 'auth.logout':
         data = AuthService.logout(token, requestId);

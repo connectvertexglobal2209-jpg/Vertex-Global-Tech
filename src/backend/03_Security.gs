@@ -62,6 +62,13 @@ var Security = {
     if (!user || user.status !== 'Active') {
       return null;
     }
+    // Slide 30-day inactivity expiration forward when active (at most once per 12h)
+    try {
+      var updMs = Date.parse(session.updatedAt || session.createdAt || '');
+      if (isNaN(updMs) || (Date.now() - updMs) > 12 * 3600 * 1000) {
+        Repo.update('Sessions', session.id, { expiresAt: Utils.addHoursIso(Config.SESSION_TTL_HOURS) }, 'SYSTEM');
+      }
+    } catch (e) {}
     return {
       session: session,
       user: {

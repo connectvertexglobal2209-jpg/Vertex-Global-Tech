@@ -53,7 +53,7 @@ var PublicSite = {
         '<div class="flex-row text-muted">' +
           '<a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">vertexglobaltech.in</a>' +
           '<span>&bull;</span>' +
-          '<span>' + App.esc(cfg.company.phone || '+91 96645 23986') + '</span>' +
+          '<span>' + App.esc((cfg.company.phone && cfg.company.phone.indexOf('#') !== 0) ? cfg.company.phone : '+91 96645 23986') + '</span>' +
           '<span>&bull;</span>' +
           '<a href="mailto:' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '">' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</a>' +
           '<span>&bull;</span><a href="#/privacy">Privacy Policy</a>' +
@@ -219,7 +219,7 @@ var PublicSite = {
     return '<section class="pub-container"><div class="card" style="max-width:680px;margin:0 auto;">' +
       '<h1>Contact Vertex Global Tech</h1>' +
       '<p>Reach our team directly or register your business to start a dedicated project workspace.</p>' +
-      '<p><strong>Phone / WhatsApp:</strong> ' + App.esc(cfg.company.phone || '+91 96645 23986') + '</p>' +
+      '<p><strong>Phone / WhatsApp:</strong> ' + App.esc((cfg.company.phone && cfg.company.phone.indexOf('#') !== 0) ? cfg.company.phone : '+91 96645 23986') + '</p>' +
       '<p><strong>Email:</strong> ' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</p>' +
       '<p><strong>Official Website:</strong> <a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '</a></p>' +
       '<div class="flex-row" style="margin-top:16px;">' +
@@ -242,6 +242,11 @@ var PublicSite = {
       '<form onsubmit="PublicSite.submitLogin(event)">' +
         '<div class="form-group"><label class="form-label">Email Address</label><input class="form-control" type="email" id="login-email" required /></div>' +
         '<div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" id="login-password" required /></div>' +
+        '<div class="form-group hidden" id="login-otp-group">' +
+          '<label class="form-label">6-Digit Email Security OTP *</label>' +
+          '<input class="form-control" id="login-otp" placeholder="Enter 6-digit OTP sent to email" maxlength="6" />' +
+          '<div id="login-otp-hint" class="text-muted" style="margin-top:4px;"></div>' +
+        '</div>' +
         '<button class="btn btn-primary" style="width:100%;" type="submit" id="login-btn">Sign In</button>' +
       '</form>' +
       '<div class="flex-between" style="margin-top:14px;">' +
@@ -254,11 +259,24 @@ var PublicSite = {
     e.preventDefault();
     var btn = document.getElementById('login-btn');
     btn.disabled = true; btn.textContent = 'Signing in...';
+    var otpEl = document.getElementById('login-otp');
+    var otpGroup = document.getElementById('login-otp-group');
+    var otpCode = (otpGroup && !otpGroup.classList.contains('hidden') && otpEl) ? otpEl.value : '';
     App.api('auth.login', {
       email: document.getElementById('login-email').value,
       password: document.getElementById('login-password').value,
+      otpCode: otpCode,
       userAgent: navigator.userAgent
     }).then(function (data) {
+      if (data && data.requiresOtp) {
+        if (otpGroup) otpGroup.classList.remove('hidden');
+        var hint = document.getElementById('login-otp-hint');
+        if (hint) hint.textContent = (data.message || 'OTP sent to your email.') + (data.demoOtp ? ' [Preview OTP: ' + data.demoOtp + ']' : '');
+        if (otpEl) { otpEl.required = true; otpEl.focus(); }
+        btn.disabled = false; btn.textContent = 'Verify OTP & Sign In';
+        App.toast(data.message || 'OTP sent to your email', 'info');
+        return;
+      }
       App.setSession(data);
       App.toast('Welcome back, ' + data.user.fullName, 'success');
       window.location.hash = data.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview';
