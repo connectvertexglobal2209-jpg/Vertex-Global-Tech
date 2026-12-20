@@ -2804,6 +2804,28 @@ var ClientService = {
     var updated = Repo.update('Clients', clientId, allowed, user.id);
     Security.audit(user, 'CLIENT_ADMIN_UPDATED', 'Client', clientId, allowed, 'INFO', requestId);
     return updated;
+  },
+
+  deleteClient: function (user, clientId, requestId) {
+    if (!Security.isStaff(user)) throw new Error('FORBIDDEN: Staff access required.');
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+
+    if (client.userId) {
+      Security.revokeAllUserSessions(client.userId, user.id);
+      Repo.remove('Users', client.userId);
+    }
+    var profile = Repo.findOne('ClientProfiles', { clientId: clientId });
+    if (profile) Repo.remove('ClientProfiles', profile.id);
+    Repo.remove('Clients', clientId);
+
+    Security.audit(user, 'CLIENT_DELETED', 'Client', clientId, {
+      clientCode: client.clientCode,
+      companyName: client.companyName,
+      email: client.email
+    }, 'CRITICAL', requestId);
+    Security.logActivity(user, 'DELETE_CLIENT', 'Client', clientId, 'Deleted client ' + client.clientCode + ' (' + client.companyName + ')', requestId);
+    return { deleted: true, clientId: clientId };
   }
 };
 
@@ -4783,6 +4805,27 @@ var SettingsService = {
     return { id: updated.id, email: updated.email, fullName: updated.fullName, role: updated.role, status: updated.status };
   },
 
+  deleteStaffUser: function (user, targetUserId, requestId) {
+    if (targetUserId === user.id) {
+      throw new Error('VALIDATION_ERROR: You cannot delete your own active account.');
+    }
+    var target = Repo.findById('Users', targetUserId);
+    if (!target || target.role === Config.ROLES.CLIENT) {
+      throw new Error('NOT_FOUND: Staff user not found.');
+    }
+    if (target.role === Config.ROLES.SUPER_ADMIN) {
+      var supers = Repo.findAll('Users', { role: Config.ROLES.SUPER_ADMIN, status: 'Active' });
+      if (supers.length <= 1) {
+        throw new Error('VALIDATION_ERROR: Cannot delete the last active Super Admin.');
+      }
+    }
+    Security.revokeAllUserSessions(targetUserId, user.id);
+    Repo.remove('Users', targetUserId);
+    Security.audit(user, 'STAFF_USER_DELETED', 'User', targetUserId, { email: target.email, role: target.role }, 'CRITICAL', requestId);
+    Security.logActivity(user, 'DELETE_STAFF', 'User', targetUserId, 'Deleted staff user ' + target.email, requestId);
+    return { deleted: true };
+  },
+
   createBackup: function (user, requestId) {
     var snapshot = { exportedAt: Utils.nowIso(), exportedBy: user.email, tables: {} };
     var names = Object.keys(Config.SCHEMA);
@@ -4946,6 +4989,11 @@ function apiCall(action, payload, token) {
       case 'client.updateAdmin': {
         var uca = Security.requireAuth(token, 'clients.write');
         data = ClientService.updateClientAdmin(uca, payload.clientId, payload, requestId);
+        break;
+      }
+      case 'client.delete': {
+        var ucdel = Security.requireAuth(token, 'clients.write');
+        data = ClientService.deleteClient(ucdel, payload.clientId, requestId);
         break;
       }
       case 'service.list': {
@@ -5237,6 +5285,11 @@ function apiCall(action, payload, token) {
       case 'users.updateStaff': {
         var uus = Security.requireAuth(token, 'users.manage');
         data = SettingsService.updateStaffUser(uus, payload.userId, payload, requestId);
+        break;
+      }
+      case 'users.deleteStaff': {
+        var uds = Security.requireAuth(token, 'users.manage');
+        data = SettingsService.deleteStaffUser(uds, payload.userId, requestId);
         break;
       }
       case 'audit.list': {
@@ -6896,9 +6949,21 @@ var AdminStaff = {
               return '<option ' + (c.status === s ? 'selected' : '') + '>' + s + '</option>';
             }).join('') + '</select></div>' +
           '<div class="form-group"><label class="form-label">Internal CRM Notes</label><textarea class="form-control" id="ca-notes">' + App.esc(c.internalNotes) + '</textarea></div>' +
-          '<button class="btn btn-primary" type="submit">Update Client</button></form>'
+          '<div class="flex-between">' +
+            '<button class="btn btn-primary" type="submit">Update Client</button>' +
+            '<button class="btn btn-danger" type="button" onclick="AdminStaff.deleteClient(\'' + c.id + '\',\'' + App.esc(c.companyName) + '\')">Delete Client Account</button>' +
+          '</div></form>'
       );
     });
+  },
+
+  deleteClient: function (clientId, companyName) {
+    if (!confirm('Are you sure you want to permanently delete client account "' + companyName + '"? Active sessions will be revoked immediately.')) return;
+    App.api('client.delete', { clientId: clientId }).then(function () {
+      App.toast('Client account deleted securely.', 'success');
+      App.closeModal();
+      AdminStaff.secClients(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   saveClientAdmin: function (e, clientId) {
@@ -7405,11 +7470,22 @@ var AdminStaff = {
   secUsers: function (el) {
     App.api('users.listStaff', {}).then(function (users) {
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Staff & Role Management</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openStaffModal()">+ Add Staff User</button></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th><th>Action</th></tr></thead><tbody>' +
         users.map(function (u) {
-          return '<tr><td><strong>' + App.esc(u.fullName) + '</strong></td><td>' + App.esc(u.email) + '</td><td>' + App.esc(u.role) + '</td><td>' + App.badge(u.status) + '</td><td>' + App.date(u.lastLoginAt) + '</td></tr>';
+          var delBtn = (App.state.user && u.id !== App.state.user.id)
+            ? '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteStaff(\'' + u.id + '\',\'' + App.esc(u.email) + '\')">Delete</button>'
+            : '<span class="text-muted">Current</span>';
+          return '<tr><td><strong>' + App.esc(u.fullName) + '</strong></td><td>' + App.esc(u.email) + '</td><td>' + App.esc(u.role) + '</td><td>' + App.badge(u.status) + '</td><td>' + App.date(u.lastLoginAt) + '</td><td>' + delBtn + '</td></tr>';
         }).join('') + '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  deleteStaff: function (userId, email) {
+    if (!confirm('Delete staff account "' + email + '"? Their active sessions will be revoked immediately.')) return;
+    App.api('users.deleteStaff', { userId: userId }).then(function () {
+      App.toast('Staff account deleted.', 'success');
+      AdminStaff.secUsers(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   openStaffModal: function () {

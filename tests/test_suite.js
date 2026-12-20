@@ -242,11 +242,17 @@ function runAllTests() {
     assert(bkp.ok && bkp.data.uploadStatus === 'Verified', 'System backup to Drive failed');
   });
 
-  test('11. Session Logout & Revocation', function () {
+  test('11. Session Logout, Revocation & Secure Admin Account Delete', function () {
     var lo = apiCall('auth.logout', {}, client1Token);
     assert(lo.ok, 'Logout failed');
     var after = apiCall('client.detail', {}, client1Token);
     assert(!after.ok && after.error.indexOf('UNAUTHORIZED') === 0, 'Revoked session must fail');
+
+    // Admin deletes Client 2 account -> Client 2 session immediately fails
+    var del = apiCall('client.delete', { clientId: client2Id }, adminToken);
+    assert(del.ok && del.data.deleted === true, 'Admin client delete failed: ' + del.error);
+    var c2After = apiCall('client.detail', {}, client2Token);
+    assert(!c2After.ok && c2After.error.indexOf('UNAUTHORIZED') === 0, 'Deleted client session must be revoked');
   });
 
   return results;

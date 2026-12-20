@@ -276,6 +276,27 @@ var SettingsService = {
     return { id: updated.id, email: updated.email, fullName: updated.fullName, role: updated.role, status: updated.status };
   },
 
+  deleteStaffUser: function (user, targetUserId, requestId) {
+    if (targetUserId === user.id) {
+      throw new Error('VALIDATION_ERROR: You cannot delete your own active account.');
+    }
+    var target = Repo.findById('Users', targetUserId);
+    if (!target || target.role === Config.ROLES.CLIENT) {
+      throw new Error('NOT_FOUND: Staff user not found.');
+    }
+    if (target.role === Config.ROLES.SUPER_ADMIN) {
+      var supers = Repo.findAll('Users', { role: Config.ROLES.SUPER_ADMIN, status: 'Active' });
+      if (supers.length <= 1) {
+        throw new Error('VALIDATION_ERROR: Cannot delete the last active Super Admin.');
+      }
+    }
+    Security.revokeAllUserSessions(targetUserId, user.id);
+    Repo.remove('Users', targetUserId);
+    Security.audit(user, 'STAFF_USER_DELETED', 'User', targetUserId, { email: target.email, role: target.role }, 'CRITICAL', requestId);
+    Security.logActivity(user, 'DELETE_STAFF', 'User', targetUserId, 'Deleted staff user ' + target.email, requestId);
+    return { deleted: true };
+  },
+
   createBackup: function (user, requestId) {
     var snapshot = { exportedAt: Utils.nowIso(), exportedBy: user.email, tables: {} };
     var names = Object.keys(Config.SCHEMA);
@@ -439,6 +460,11 @@ function apiCall(action, payload, token) {
       case 'client.updateAdmin': {
         var uca = Security.requireAuth(token, 'clients.write');
         data = ClientService.updateClientAdmin(uca, payload.clientId, payload, requestId);
+        break;
+      }
+      case 'client.delete': {
+        var ucdel = Security.requireAuth(token, 'clients.write');
+        data = ClientService.deleteClient(ucdel, payload.clientId, requestId);
         break;
       }
       case 'service.list': {
@@ -730,6 +756,11 @@ function apiCall(action, payload, token) {
       case 'users.updateStaff': {
         var uus = Security.requireAuth(token, 'users.manage');
         data = SettingsService.updateStaffUser(uus, payload.userId, payload, requestId);
+        break;
+      }
+      case 'users.deleteStaff': {
+        var uds = Security.requireAuth(token, 'users.manage');
+        data = SettingsService.deleteStaffUser(uds, payload.userId, requestId);
         break;
       }
       case 'audit.list': {

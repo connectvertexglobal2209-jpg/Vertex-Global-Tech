@@ -263,6 +263,28 @@ var ClientService = {
     var updated = Repo.update('Clients', clientId, allowed, user.id);
     Security.audit(user, 'CLIENT_ADMIN_UPDATED', 'Client', clientId, allowed, 'INFO', requestId);
     return updated;
+  },
+
+  deleteClient: function (user, clientId, requestId) {
+    if (!Security.isStaff(user)) throw new Error('FORBIDDEN: Staff access required.');
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+
+    if (client.userId) {
+      Security.revokeAllUserSessions(client.userId, user.id);
+      Repo.remove('Users', client.userId);
+    }
+    var profile = Repo.findOne('ClientProfiles', { clientId: clientId });
+    if (profile) Repo.remove('ClientProfiles', profile.id);
+    Repo.remove('Clients', clientId);
+
+    Security.audit(user, 'CLIENT_DELETED', 'Client', clientId, {
+      clientCode: client.clientCode,
+      companyName: client.companyName,
+      email: client.email
+    }, 'CRITICAL', requestId);
+    Security.logActivity(user, 'DELETE_CLIENT', 'Client', clientId, 'Deleted client ' + client.clientCode + ' (' + client.companyName + ')', requestId);
+    return { deleted: true, clientId: clientId };
   }
 };
 
