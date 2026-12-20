@@ -8,9 +8,21 @@
 </head>
 <body>
   <div id="app-root">
-    <div class="loading-screen">
-      <div class="spinner"></div>
-      <p>Loading Vertex Global Tech...</p>
+    <div class="loading-screen loading-screen--full" role="status" aria-live="polite">
+      <div class="vgt-loader-orbit" aria-hidden="true">
+        <div class="vgt-loader-ring"></div>
+        <div class="vgt-loader-ring-inner"></div>
+        <div class="vgt-loader-emblem">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4.5 6.5L10.2 18L13.5 11.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M13.5 11.2L15.8 6.5H19.5" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="18.5" cy="16.5" r="2" fill="#38bdf8"/>
+          </svg>
+        </div>
+      </div>
+      <div class="vgt-loader-title">Vertex Global Tech</div>
+      <p class="vgt-loader-sub">Global Vision. Vertex Precision.</p>
+      <div class="vgt-loader-bar"><div class="vgt-loader-bar-fill"></div></div>
     </div>
   </div>
 
