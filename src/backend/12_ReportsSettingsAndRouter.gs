@@ -345,11 +345,13 @@ function runMaintenanceJobs() {
 }
 
 function _createIndexTemplate() {
-  try {
-    return HtmlService.createTemplateFromFile('frontend/Index');
-  } catch (e) {
-    return HtmlService.createTemplateFromFile('Index');
+  var candidates = ['frontend/Index', 'Index', 'index'];
+  for (var i = 0; i < candidates.length; i++) {
+    try {
+      return HtmlService.createTemplateFromFile(candidates[i]);
+    } catch (e) {}
   }
+  throw new Error('No HTML file named Index or index was found.');
 }
 
 function doGet(e) {
