@@ -33,7 +33,7 @@
     color: var(--text-primary);
     font-size: 14px;
     line-height: 1.5;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   a { color: var(--accent); text-decoration: none; }
@@ -109,8 +109,9 @@
   /* Public Navbar */
   .pub-nav {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(8px);
+    background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
   }
   .pub-nav-inner {
     max-width: 1200px; margin: 0 auto; padding: 12px 20px;
