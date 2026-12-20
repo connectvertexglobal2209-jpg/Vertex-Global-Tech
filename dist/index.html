@@ -135,9 +135,17 @@
     border: 1.5px solid var(--border-strong); flex-shrink: 0;
     box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
   }
-  .pub-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  .pub-links a { color: var(--text-secondary); font-weight: 500; font-size: 13.5px; }
+  .pub-links { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .pub-links a { color: var(--text-secondary); font-weight: 500; font-size: 13.5px; transition: color 0.15s; }
   .pub-links a:hover { color: var(--text-primary); text-decoration: none; }
+  .pub-links a.active-link { color: var(--accent); font-weight: 600; }
+  .nav-user-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 4px 12px 4px 5px; border-radius: 999px;
+    background: var(--accent); color: #ffffff !important; font-weight: 600; font-size: 13px;
+    border: 1px solid var(--accent); transition: background 0.15s;
+  }
+  .nav-user-pill:hover { background: var(--accent-hover); border-color: var(--accent-hover); text-decoration: none !important; }
   .pub-container { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
   .hero { padding: 48px 0 36px; text-align: center; max-width: 780px; margin: 0 auto; }
   .hero h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.15; margin-bottom: 14px; }
@@ -4983,17 +4991,24 @@ var PublicSite = {
   },
 
   navbar: function (cfg) {
+    var h = window.location.hash || '#/';
+    var dashHref = App.state.user ? (App.state.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview') : '';
+    var userAvatar = App.state.user
+      ? (App.state.user.role === 'Client'
+          ? App.clientLogoImg(26)
+          : '<span class="brand-mark" style="width:26px;height:26px;font-size:12px;border-radius:50%;background:rgba(255,255,255,0.2);">' + App.esc((App.state.user.fullName || 'U').charAt(0).toUpperCase()) + '</span>')
+      : '';
     var userBtn = App.state.user
-      ? '<a class="btn btn-primary btn-sm" href="' + (App.state.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview') + '">Open Dashboard</a>'
+      ? '<a class="nav-user-pill" href="' + dashHref + '">' + userAvatar + '<span>Open Dashboard</span></a>'
       : '<a class="btn btn-sm" href="#/login">Client Login</a> <a class="btn btn-primary btn-sm" href="#/register">Client Registration</a>';
     return '<header class="pub-nav"><div class="pub-nav-inner">' +
       '<a href="#/" class="brand-logo">' + App.logoImg(38) + '<span>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</span></a>' +
       '<nav class="pub-links">' +
-        '<a href="#/">Home</a>' +
-        '<a href="#/about">About</a>' +
-        '<a href="#/services">Services</a>' +
-        '<a href="#/pricing">Pricing</a>' +
-        '<a href="#/contact">Contact</a>' +
+        '<a href="#/" class="' + (h === '#/' || h === '' ? 'active-link' : '') + '">Home</a>' +
+        '<a href="#/about" class="' + (h === '#/about' ? 'active-link' : '') + '">About</a>' +
+        '<a href="#/services" class="' + (h === '#/services' ? 'active-link' : '') + '">Services</a>' +
+        '<a href="#/pricing" class="' + (h === '#/pricing' ? 'active-link' : '') + '">Pricing</a>' +
+        '<a href="#/contact" class="' + (h === '#/contact' ? 'active-link' : '') + '">Contact</a>' +
         userBtn +
       '</nav>' +
     '</div></header>';
@@ -5038,8 +5053,10 @@ var PublicSite = {
       '<h1 style="margin-top:12px;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</h1>' +
       '<p>End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation — unified with transparent client onboarding, live project tracking, and dedicated workspace portals.</p>' +
       '<div class="flex-row" style="justify-content:center;">' +
-        '<a class="btn btn-primary" href="#/register">Register as a Client</a>' +
-        '<a class="btn" href="#/services">Explore All Services</a>' +
+        (App.state.user
+          ? '<a class="btn btn-primary" href="' + (App.state.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview') + '">Go to My Dashboard</a>' +
+            (App.state.user.role === 'Client' ? '<a class="btn" href="#/portal/new-inquiry">New Service Inquiry</a>' : '<a class="btn" href="#/services">Explore All Services</a>')
+          : '<a class="btn btn-primary" href="#/register">Register as a Client</a><a class="btn" href="#/services">Explore All Services</a>') +
       '</div></div></section>' +
       '<section class="pub-container"><div class="flex-between"><h2>Core Services</h2><a href="#/services">View all ' + (cfg.services || []).length + ' services &rarr;</a></div>' +
       '<div class="grid grid-3" style="margin-top:16px;">' + featured + '</div></section>' +
