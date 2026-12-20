@@ -177,6 +177,12 @@ var App = {
             }
           })
           .catch(function (err) {
+            if (window.VGT_LOCAL_BRIDGE) {
+              try {
+                var fb = window.VGT_LOCAL_BRIDGE(action, payload || {}, token);
+                if (fb && fb.ok) { resolve(fb.data); return; }
+              } catch (e2) {}
+            }
             reject(new Error(err && err.message ? err.message : String(err)));
           });
         return;
