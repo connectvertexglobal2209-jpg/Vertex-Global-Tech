@@ -519,6 +519,7 @@ var Repo = {
         { key: 'company_tagline', val: Config.TAGLINE, cat: 'Company', sec: 'false', desc: 'Company tagline' },
         { key: 'company_phone', val: Config.CONTACT_PHONE, cat: 'Company', sec: 'false', desc: 'Primary contact phone' },
         { key: 'company_email', val: Config.CONTACT_EMAIL, cat: 'Company', sec: 'false', desc: 'Primary contact email' },
+        { key: 'company_website', val: Config.WEBSITE_URL, cat: 'Company', sec: 'false', desc: 'Official brand website' },
         { key: 'default_tax_rate', val: '18', cat: 'Finance', sec: 'false', desc: 'Default GST percentage' },
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
         { key: 'currency_symbol', val: '\u20B9', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },

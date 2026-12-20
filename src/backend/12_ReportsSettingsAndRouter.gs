@@ -183,6 +183,7 @@ var SettingsService = {
         tagline: map.company_tagline || Config.TAGLINE,
         phone: map.company_phone || Config.CONTACT_PHONE,
         email: map.company_email || Config.CONTACT_EMAIL,
+        website: map.company_website || Config.WEBSITE_URL,
         currencySymbol: map.currency_symbol || Config.CURRENCY_SYMBOL,
         chatPollIntervalMs: Utils.toNumber(map.chat_poll_interval_ms, 8000)
       },

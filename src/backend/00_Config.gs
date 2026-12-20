@@ -9,6 +9,7 @@ var Config = {
   TAGLINE: 'Global Vision. Vertex Precision.',
   CONTACT_PHONE: '+91 96645 23986',
   CONTACT_EMAIL: 'connectvertexglobal2209@gmail.com',
+  WEBSITE_URL: 'https://vertexglobaltech.in/',
   CURRENCY: 'INR',
   CURRENCY_SYMBOL: '\u20B9',
   SESSION_TTL_HOURS: 24,

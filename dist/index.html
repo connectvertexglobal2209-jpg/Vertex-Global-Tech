@@ -898,6 +898,7 @@ var Config = {
   TAGLINE: 'Global Vision. Vertex Precision.',
   CONTACT_PHONE: '+91 96645 23986',
   CONTACT_EMAIL: 'connectvertexglobal2209@gmail.com',
+  WEBSITE_URL: 'https://vertexglobaltech.in/',
   CURRENCY: 'INR',
   CURRENCY_SYMBOL: '\u20B9',
   SESSION_TTL_HOURS: 24,
@@ -1816,6 +1817,7 @@ var Repo = {
         { key: 'company_tagline', val: Config.TAGLINE, cat: 'Company', sec: 'false', desc: 'Company tagline' },
         { key: 'company_phone', val: Config.CONTACT_PHONE, cat: 'Company', sec: 'false', desc: 'Primary contact phone' },
         { key: 'company_email', val: Config.CONTACT_EMAIL, cat: 'Company', sec: 'false', desc: 'Primary contact email' },
+        { key: 'company_website', val: Config.WEBSITE_URL, cat: 'Company', sec: 'false', desc: 'Official brand website' },
         { key: 'default_tax_rate', val: '18', cat: 'Finance', sec: 'false', desc: 'Default GST percentage' },
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
         { key: 'currency_symbol', val: '\u20B9', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
@@ -4716,6 +4718,7 @@ var SettingsService = {
         tagline: map.company_tagline || Config.TAGLINE,
         phone: map.company_phone || Config.CONTACT_PHONE,
         email: map.company_email || Config.CONTACT_EMAIL,
+        website: map.company_website || Config.WEBSITE_URL,
         currencySymbol: map.currency_symbol || Config.CURRENCY_SYMBOL,
         chatPollIntervalMs: Utils.toNumber(map.chat_poll_interval_ms, 8000)
       },
@@ -5814,6 +5817,8 @@ var PublicSite = {
       '<div class="pub-container flex-between">' +
         '<div class="flex-row">' + App.logoImg(34) + '<div><strong>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</strong><p class="text-muted" style="margin:2px 0 0;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</p></div></div>' +
         '<div class="flex-row text-muted">' +
+          '<a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">vertexglobaltech.in</a>' +
+          '<span>&bull;</span>' +
           '<span>' + App.esc(cfg.company.phone || '+91 96645 23986') + '</span>' +
           '<span>&bull;</span>' +
           '<a href="mailto:' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '">' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</a>' +
@@ -5972,6 +5977,7 @@ var PublicSite = {
       '<p>Reach our team directly or register your business to start a dedicated project workspace.</p>' +
       '<p><strong>Phone / WhatsApp:</strong> ' + App.esc(cfg.company.phone || '+91 96645 23986') + '</p>' +
       '<p><strong>Email:</strong> ' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</p>' +
+      '<p><strong>Official Website:</strong> <a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '</a></p>' +
       '<div class="flex-row" style="margin-top:16px;">' +
         '<a class="btn btn-primary" href="#/register">Register as a Client</a>' +
         '<a class="btn" href="#/login">Sign In to Portal</a>' +

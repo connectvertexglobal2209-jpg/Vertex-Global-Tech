@@ -51,6 +51,8 @@ var PublicSite = {
       '<div class="pub-container flex-between">' +
         '<div class="flex-row">' + App.logoImg(34) + '<div><strong>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</strong><p class="text-muted" style="margin:2px 0 0;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</p></div></div>' +
         '<div class="flex-row text-muted">' +
+          '<a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">vertexglobaltech.in</a>' +
+          '<span>&bull;</span>' +
           '<span>' + App.esc(cfg.company.phone || '+91 96645 23986') + '</span>' +
           '<span>&bull;</span>' +
           '<a href="mailto:' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '">' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</a>' +
@@ -209,6 +211,7 @@ var PublicSite = {
       '<p>Reach our team directly or register your business to start a dedicated project workspace.</p>' +
       '<p><strong>Phone / WhatsApp:</strong> ' + App.esc(cfg.company.phone || '+91 96645 23986') + '</p>' +
       '<p><strong>Email:</strong> ' + App.esc(cfg.company.email || 'connectvertexglobal2209@gmail.com') + '</p>' +
+      '<p><strong>Official Website:</strong> <a href="' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '" target="_blank" rel="noopener noreferrer">' + App.esc(cfg.company.website || 'https://vertexglobaltech.in/') + '</a></p>' +
       '<div class="flex-row" style="margin-top:16px;">' +
         '<a class="btn btn-primary" href="#/register">Register as a Client</a>' +
         '<a class="btn" href="#/login">Sign In to Portal</a>' +
