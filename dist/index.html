@@ -306,11 +306,20 @@ var I18n = {
   _observer: null,
 
   DICT: {
+    // Brand & Hero
+    'Enterprise Digital & Growth Operating Partner': { hi: 'एंटरप्राइज़ डिजिटल और ग्रोथ ऑपरेटिंग पार्टनर', gu: 'એન્ટરપ્રાઇઝ ડિજિટલ અને ગ્રોથ ઓપરેટિંગ પાર્ટનર' },
+    'Global Vision. Vertex Precision.': { hi: 'ग्लोबल विज़न. वर्टेक्स प्रिसिज़न.', gu: 'ગ્લોબલ વિઝન. વર્ટેક્સ પ્રિસિઝન.' },
+    'End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation — unified with transparent client onboarding, live project tracking, and dedicated workspace portals.': {
+      hi: 'एंड-टू-एंड इंजीनियरिंग, ERP सिस्टम, UI/UX, परफॉर्मेंस मार्केटिंग, VerifyBoost और WhatsApp API ऑटोमेशन — पारदर्शी क्लाइंट ऑनबोर्डिंग, लाइव प्रोजेक्ट ट्रैकिंग और समर्पित पोर्टल के साथ।',
+      gu: 'એન્ડ-ટુ-એન્ડ એન્જિનિયરિંગ, ERP સિસ્ટમ્સ, UI/UX, પરફોર્મન્સ માર્કેટિંગ, VerifyBoost અને WhatsApp API ઓટોમેશન — પારદર્શક ક્લાયન્ટ ઓનબોર્ડિંગ, લાઇવ પ્રોજેક્ટ ટ્રેકિંગ અને ડેડિકેટેડ પોર્ટલ સાથે.'
+    },
+
+    // Navigation & Auth
     'Home': { hi: 'होम', gu: 'હોમ' },
     'About': { hi: 'हमारे बारे में', gu: 'અમારા વિશે' },
     'Services': { hi: 'सेवाएं', gu: 'સેવાઓ' },
-    'Pricing': { hi: 'मूल्य निर्धारण', gu: 'કિંમત અને પ્લાન' },
-    'Contact': { hi: 'संपर्क करें', gu: 'સંપર્ક કરો' },
+    'Pricing': { hi: 'मूल्य निर्धारण', gu: 'કિંમત' },
+    'Contact': { hi: 'संपर्क करें', gu: 'સંપર્ક' },
     'Client Login': { hi: 'क्लाइंट लॉगिन', gu: 'ક્લાયન્ટ લૉગિન' },
     'Client Registration': { hi: 'क्लाइंट रजिस्ट्रेशन', gu: 'ક્લાયન્ટ રજીસ્ટ્રેશન' },
     'Open Dashboard': { hi: 'डैशबोर्ड खोलें', gu: 'ડેશબોર્ડ ખોલો' },
@@ -324,6 +333,10 @@ var I18n = {
     'Explore': { hi: 'देखें', gu: 'જુઓ' },
     'View Details': { hi: 'विवरण देखें', gu: 'વિગત જુઓ' },
     'Details': { hi: 'विवरण', gu: 'વિગત' },
+    'Available Plans': { hi: 'उपलब्ध प्लान', gu: 'ઉપલબ્ધ પ્લાન' },
+    'Key Features': { hi: 'मुख्य विशेषताएं', gu: 'મુખ્ય વિશેષતાઓ' },
+    'Deliverables': { hi: 'डिलिवरेबल्स', gu: 'ડિલિવરેબલ્સ' },
+    'Select Plan': { hi: 'प्लान चुनें', gu: 'પ્લાન પસંદ કરો' },
     'Privacy Policy': { hi: 'गोपनीयता नीति', gu: 'ગોપનીયતા નીતિ' },
     'Terms & Conditions': { hi: 'नियम और शर्तें', gu: 'નિયમો અને શરતો' },
     'Public Site': { hi: 'पब्लिक वेबसाइट', gu: 'પબ્લિક વેબસાઇટ' },
@@ -333,6 +346,42 @@ var I18n = {
     'Password': { hi: 'पासवर्ड', gu: 'પાસવર્ડ' },
     'Forgot password?': { hi: 'पासवर्ड भूल गए?', gu: 'પાસવર્ડ ભૂલી ગયા?' },
     'New client? Register': { hi: 'नए क्लाइंट हैं? रजिस्टर करें', gu: 'નવા ક્લાયન્ટ છો? રજીસ્ટર કરો' },
+
+    // Public Pages
+    'About Vertex Global Tech': { hi: 'Vertex Global Tech के बारे में', gu: 'Vertex Global Tech વિશે' },
+    'One-Time Onboarding': { hi: 'एक बार की ऑनबोर्डिंग', gu: 'વન-ટાઇમ ઓનબોર્ડિંગ' },
+    'Unified Client Portal': { hi: 'एकीकृत क्लाइंट पोर्टल', gu: 'યુનિફાઇડ ક્લાયન્ટ પોર્ટલ' },
+    'Verified Document Vault': { hi: 'सत्यापित दस्तावेज़ वॉल्ट', gu: 'વેરિફાઇડ ડોક્યુમેન્ટ વૉલ્ટ' },
+    'Contact Vertex Global Tech': { hi: 'Vertex Global Tech से संपर्क करें', gu: 'Vertex Global Tech નો સંપર્ક કરો' },
+    'Sign In to Portal': { hi: 'पोर्टल में साइन इन करें', gu: 'પોર્ટલમાં સાઇન ઇન કરો' },
+    'Explore our complete suite of engineering, growth, and automation services.': { hi: 'हमारी सभी इंजीनियरिंग, ग्रोथ और ऑटोमेशन सेवाओं को देखें।', gu: 'અમારી તમામ એન્જિનિયરિંગ, ગ્રોથ અને ઓટોમેશન સેવાઓ જુઓ.' },
+    'Transparent one-time and retainer pricing across all Vertex Global Tech services.': { hi: 'सभी Vertex Global Tech सेवाओं के लिए पारदर्शी मूल्य निर्धारण।', gu: 'તમામ Vertex Global Tech સેવાઓ માટે પારદર્શક કિંમતો.' },
+
+    // Service Names & Categories
+    'Website Development': { hi: 'वेबसाइट डेवलपमेंट', gu: 'વેબસાઇટ ડેવલપમેન્ટ' },
+    'Application Development': { hi: 'एप्लिकेशन डेवलपमेंट', gu: 'એપ્લિકેશન ડેવલપમેન્ટ' },
+    'UI/UX Development': { hi: 'UI/UX डिज़ाइन और डेवलपमेंट', gu: 'UI/UX ડિઝાઇન અને ડેવલપમેન્ટ' },
+    'ERP Development': { hi: 'ERP डेवलपमेंट', gu: 'ERP ડેવલપમેન્ટ' },
+    'Social Media Management': { hi: 'सोशल मीडिया मैनेजमेंट', gu: 'સોશિયલ મીડિયા મેનેજમેન્ટ' },
+    'Meta Ads': { hi: 'मेटा विज्ञापन (Meta Ads)', gu: 'મેટા એડ્સ (Meta Ads)' },
+    'Google Ads': { hi: 'गूगल विज्ञापन (Google Ads)', gu: 'ગૂગલ એડ્સ (Google Ads)' },
+    'Marketplace and Product Listing Management': { hi: 'मार्केटप्लेस और प्रोडक्ट लिस्टिंग प्रबंधन', gu: 'માર્કેટપ્લેસ અને પ્રોડક્ટ લિસ્ટિંગ મેનેજમેન્ટ' },
+    'VerifyBoost': { hi: 'VerifyBoost (ब्रांड वेरिफिकेशन)', gu: 'VerifyBoost (બ્રાન્ડ વેરિફિકેશન)' },
+    'WhatsApp API Integration': { hi: 'WhatsApp API इंटीग्रेशन', gu: 'WhatsApp API ઇન્ટિગ્રેશન' },
+    'Custom Business Solutions': { hi: 'कस्टम बिज़नेस सॉल्यूशंस', gu: 'કસ્ટમ બિઝનેસ સોલ્યુશન્સ' },
+    'SEO, AEO & GEO Services': { hi: 'SEO, AEO और GEO सेवाएं', gu: 'SEO, AEO અને GEO સેવાઓ' },
+    'Engineering': { hi: 'इंजीनियरिंग', gu: 'એન્જિનિયરિંગ' },
+    'Design': { hi: 'डिज़ाइन', gu: 'ડિઝાઇન' },
+    'Enterprise': { hi: 'एंटरप्राइज़', gu: 'એન્ટરપ્રાઇઝ' },
+    'Growth': { hi: 'ग्रोथ', gu: 'ગ્રોથ' },
+    'Performance': { hi: 'परफॉर्मेंस मार्केटिंग', gu: 'પરફોર્મન્સ માર્કેટિંગ' },
+    'Commerce': { hi: 'ई-कॉमर्स', gu: 'ઈ-કોમર્સ' },
+    'Trust & Growth': { hi: 'ट्रस्ट और ग्रोथ', gu: 'ટ્રસ્ટ અને ગ્રોથ' },
+    'Automation': { hi: 'ऑटोमेशन', gu: 'ઓટોમેશન' },
+    'Consulting': { hi: 'कंसल्टिंग', gu: 'કન્સલ્ટિંગ' },
+    'Search & AI Growth': { hi: 'सर्च और AI ग्रोथ', gu: 'સર્ચ અને AI ગ્રોથ' },
+
+    // Registration Form
     'One-Time Client Registration': { hi: 'एक बार का क्लाइंट रजिस्ट्रेशन', gu: 'વન-ટાઇમ ક્લાયન્ટ રજીસ્ટ્રેશન' },
     'Full Name *': { hi: 'पूरा नाम *', gu: 'પૂરું નામ *' },
     'Company Name *': { hi: 'कंपनी का नाम *', gu: 'કંપનીનું નામ *' },
@@ -388,8 +437,52 @@ var I18n = {
     'Open Support Tickets': { hi: 'खुले सपोर्ट टिकट', gu: 'ચાલુ સપોર્ટ ટિકિટ' },
     'Recent Projects': { hi: 'हाल के प्रोजेक्ट्स', gu: 'તાજેતરના પ્રોજેક્ટ્સ' },
     'Recent Invoices': { hi: 'हाल के इनवॉइस', gu: 'તાજેતરના ઇન્વોઇસ' },
+    'No projects yet. Submit an inquiry to get started.': { hi: 'अभी कोई प्रोजेक्ट नहीं है। शुरू करने के लिए नई पूछताछ भेजें।', gu: 'હજુ સુધી કોઈ પ્રોજેક્ટ નથી. શરૂ કરવા માટે નવી પૂછપરછ મોકલો.' },
+    'No invoices issued yet.': { hi: 'अभी कोई इनवॉइस जारी नहीं हुआ है।', gu: 'હજુ સુધી કોઈ ઇન્વોઇસ બન્યું નથી.' },
 
-    // Profile, Agreement & Signature
+    // Table Headers, Actions & Statuses
+    'Service': { hi: 'सेवा', gu: 'સેવા' },
+    'Category': { hi: 'श्रेणी', gu: 'કેટેગરી' },
+    'Timeline': { hi: 'समय सीमा', gu: 'સમયમર્યાદા' },
+    'Plans & Prices': { hi: 'प्लान और मूल्य', gu: 'પ્લાન અને કિંમત' },
+    'Status': { hi: 'स्थिति', gu: 'સ્થિતિ' },
+    'Actions': { hi: 'कार्रवाई', gu: 'કાર્યવાહી' },
+    'Action': { hi: 'कार्रवाई', gu: 'કાર્યવાહી' },
+    'Code': { hi: 'कोड', gu: 'કોડ' },
+    'Title': { hi: 'शीर्षक', gu: 'શીર્ષક' },
+    'Total': { hi: 'कुल राशि', gu: 'કુલ રકમ' },
+    'Paid': { hi: 'भुगतान किया', gu: 'ચૂકવેલ' },
+    'Balance': { hi: 'बकाया', gu: 'બાકી' },
+    'Due Date': { hi: 'नियत तारीख', gu: 'છેલ્લી તારીખ' },
+    'Valid Until': { hi: 'वैधता तिथि', gu: 'માન્યતા તારીખ' },
+    'Date': { hi: 'तारीख', gu: 'તારીખ' },
+    'Progress': { hi: 'प्रगति', gu: 'પ્રગતિ' },
+    'Delivery': { hi: 'डिलीवरी', gu: 'ડિલિવરી' },
+    'Priority': { hi: 'प्राथमिकता', gu: 'પ્રાથમિકતા' },
+    'Subject': { hi: 'विषय', gu: 'વિષય' },
+    'File Name': { hi: 'फ़ाइल नाम', gu: 'ફાઇલનું નામ' },
+    'Uploaded': { hi: 'अपलोड तिथि', gu: 'અપલોડ તારીખ' },
+    'View': { hi: 'देखें', gu: 'જુઓ' },
+    'Edit': { hi: 'संपादित करें', gu: 'સુધારો' },
+    'Edit Prices': { hi: 'मूल्य बदलें', gu: 'કિંમત બદલો' },
+    'Delete': { hi: 'हटाएं', gu: 'કાઢી નાખો' },
+    'Update': { hi: 'अपडेट करें', gu: 'અપડેટ કરો' },
+    'Download': { hi: 'डाउनलोड', gu: 'ડાઉનલોડ' },
+    'Manage': { hi: 'प्रबंधित करें', gu: 'મેનેજ કરો' },
+    'Open': { hi: 'खोलें', gu: 'ખોલો' },
+    'Active': { hi: 'सक्रिय', gu: 'સક્રિય' },
+    'Inactive': { hi: 'निष्क्रिय', gu: 'નિષ્ક્રિય' },
+    'Pending': { hi: 'लंबित', gu: 'બાકી' },
+    'Accepted': { hi: 'स्वीकृत', gu: 'મંજૂર' },
+    'Completed': { hi: 'पूर्ण', gu: 'પૂર્ણ' },
+    'Verified': { hi: 'सत्यापित', gu: 'વેરિફાઇડ' },
+    'In Progress': { hi: 'प्रगति पर', gu: 'ચાલુ છે' },
+    'Planning': { hi: 'योजना में', gu: 'પ્લાનિંગ' },
+    'New': { hi: 'नया', gu: 'નવું' },
+    'Sent': { hi: 'भेजा गया', gu: 'મોકલેલ' },
+    'Rejected': { hi: 'अस्वीकृत', gu: 'નામંજૂર' },
+
+    // Profile, Agreement & Forms
     'My Business Profile': { hi: 'मेरी व्यावसायिक प्रोफ़ाइल', gu: 'મારી બિઝનેસ પ્રોફાઇલ' },
     'Primary Contact Name': { hi: 'मुख्य संपर्क नाम', gu: 'મુખ્ય સંપર્ક નામ' },
     'Company Name': { hi: 'कंपनी का नाम', gu: 'કંપનીનું નામ' },
@@ -409,10 +502,12 @@ var I18n = {
     'Submit Feedback': { hi: 'फ़ीडबैक भेजें', gu: 'ફીડબેક મોકલો' },
     'Update Password': { hi: 'पासवर्ड अपडेट करें', gu: 'પાસવર્ડ બદલો' },
     'Send': { hi: 'भेजें', gu: 'મોકલો' },
+    'Request Service': { hi: 'सेवा का अनुरोध करें', gu: 'સેવા માટે પૂછો' },
 
-    // Admin Sidebar
+    // Admin Sidebar & Headings
     'Clients CRM': { hi: 'क्लाइंट CRM', gu: 'ક્લાયન્ટ CRM' },
     'Services & Pricing': { hi: 'सेवाएं और मूल्य', gu: 'સેવાઓ અને કિંમત' },
+    'Services & Pricing Catalogue': { hi: 'सेवाएं और मूल्य सूची', gu: 'સેવાઓ અને કિંમત યાદી' },
     'Inquiries': { hi: 'पूछताछ', gu: 'પૂછપરછ' },
     'Projects': { hi: 'प्रोजेक्ट्स', gu: 'પ્રોજેક્ટ્સ' },
     'Tasks': { hi: 'टास्क', gu: 'ટાસ્ક' },
@@ -425,7 +520,15 @@ var I18n = {
     'Staff & Roles': { hi: 'स्टाफ और भूमिकाएं', gu: 'સ્ટાફ અને રોલ્સ' },
     'Audit & Activity Logs': { hi: 'ऑडिट और गतिविधि लॉग', gu: 'ઓડિટ અને એક્ટિવિટી લૉગ' },
     'System Settings': { hi: 'सिस्टम सेटिंग्स', gu: 'સિસ્ટમ સેટિંગ્સ' },
-    'Executive Dashboard': { hi: 'एक्ज़ीक्यूटिव डैशबोर्ड', gu: 'એક્ઝિક્યુટિવ ડેશબોર્ડ' }
+    'Executive Dashboard': { hi: 'एक्ज़ीक्यूटिव डैशबोर्ड', gu: 'એક્ઝિક્યુટિવ ડેશબોર્ડ' },
+    '+ Add Service': { hi: '+ नई सेवा जोड़ें', gu: '+ નવી સેવા ઉમેરો' },
+    '+ New Ticket': { hi: '+ नया टिकट', gu: '+ નવી ટિકિટ' },
+    '+ New Task': { hi: '+ नया टास्क', gu: '+ નવું ટાસ્ક' },
+    '+ Create Invoice': { hi: '+ नया इनवॉइस बनाएं', gu: '+ નવું ઇન્વોઇસ બનાવો' },
+    '+ Add Staff User': { hi: '+ नया स्टाफ जोड़ें', gu: '+ નવો સ્ટાફ ઉમેરો' },
+    'Export CSV': { hi: 'CSV एक्सपोर्ट करें', gu: 'CSV એક્સપોર્ટ કરો' },
+    'Create Drive Backup': { hi: 'Drive बैकअप बनाएं', gu: 'Drive બેકઅપ બનાવો' },
+    'Save Settings': { hi: 'सेटिंग्स सेव करें', gu: 'સેટિંગ્સ સેવ કરો' }
   },
 
   selectorHtml: function () {
@@ -475,6 +578,16 @@ var I18n = {
         node.nodeValue = translated;
       }
     }
+    root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(function (el) {
+      if (!I18n._origPlaceholder.has(el)) {
+        I18n._origPlaceholder.set(el, el.getAttribute('placeholder') || '');
+      }
+      var origPh = I18n._origPlaceholder.get(el);
+      var trPh = I18n.lang === 'en' ? origPh : I18n.t(origPh);
+      if (el.getAttribute('placeholder') !== trPh) {
+        el.setAttribute('placeholder', trPh);
+      }
+    });
   },
 
   initObserver: function () {
