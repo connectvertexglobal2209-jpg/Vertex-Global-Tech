@@ -340,7 +340,17 @@ var Repo = {
     }, 'SYSTEM');
   },
 
-  seedInitialData: function () {
+  _seeded: false,
+  seedInitialData: function (force) {
+    if (!force && Repo._seeded) return { seeded: true, cached: true };
+    if (!force) {
+      try {
+        if (PropertiesService.getScriptProperties().getProperty('VGT_SEEDED_V2') === '1') {
+          Repo._seeded = true;
+          return { seeded: true, cached: true };
+        }
+      } catch (e) {}
+    }
     Repo.ensureSchema();
 
     // 1. Seed Roles & Permissions
@@ -601,6 +611,10 @@ var Repo = {
       }, 'SYSTEM');
     }
 
+    try {
+      PropertiesService.getScriptProperties().setProperty('VGT_SEEDED_V2', '1');
+    } catch (e) {}
+    Repo._seeded = true;
     return { seeded: true };
   }
 };

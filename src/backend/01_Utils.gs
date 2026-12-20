@@ -149,15 +149,26 @@ var Utils = {
     };
   },
 
+  _lockDepth: 0,
   withLock: function (fn, timeoutMs) {
+    if (Utils._lockDepth > 0) {
+      Utils._lockDepth++;
+      try {
+        return fn();
+      } finally {
+        Utils._lockDepth--;
+      }
+    }
     var lock = LockService.getScriptLock();
-    var acquired = lock.tryLock(timeoutMs || 15000);
+    var acquired = lock.tryLock(timeoutMs || 25000);
     if (!acquired) {
       throw new Error('SERVER_BUSY: Could not acquire write lock. Please retry.');
     }
+    Utils._lockDepth = 1;
     try {
       return fn();
     } finally {
+      Utils._lockDepth = 0;
       try {
         lock.releaseLock();
       } catch (e) {
