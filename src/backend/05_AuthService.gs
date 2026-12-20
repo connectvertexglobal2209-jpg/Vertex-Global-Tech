@@ -36,6 +36,7 @@ var AuthService = {
 
     var permissions = Security.getRolePermissions(user.role);
     var client = user.clientId ? Repo.findById('Clients', user.clientId) : null;
+    var profile = user.clientId ? Repo.findOne('ClientProfiles', { clientId: user.clientId }) : null;
 
     return {
       token: session.token,
@@ -49,7 +50,8 @@ var AuthService = {
         phone: user.phone || ''
       },
       permissions: permissions,
-      client: client
+      client: client,
+      clientLogoUrl: profile ? (profile.logoDataUrl || '') : ''
     };
   },
 
@@ -66,11 +68,13 @@ var AuthService = {
     var ctx = Security.validateSession(token);
     if (!ctx) return { authenticated: false };
     var client = ctx.user.clientId ? Repo.findById('Clients', ctx.user.clientId) : null;
+    var profile = ctx.user.clientId ? Repo.findOne('ClientProfiles', { clientId: ctx.user.clientId }) : null;
     return {
       authenticated: true,
       user: ctx.user,
       permissions: Security.getRolePermissions(ctx.user.role),
-      client: client
+      client: client,
+      clientLogoUrl: profile ? (profile.logoDataUrl || '') : ''
     };
   },
 

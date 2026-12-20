@@ -642,7 +642,7 @@ var Config = {
     Permissions: ['id', 'roleName', 'permissionKey', 'allowed', 'createdAt', 'updatedAt', 'createdBy'],
     Sessions: ['id', 'userId', 'tokenHash', 'role', 'clientId', 'expiresAt', 'revoked', 'userAgent', 'createdAt', 'updatedAt', 'createdBy'],
     Clients: ['id', 'clientCode', 'userId', 'companyName', 'primaryContactName', 'email', 'mobile', 'whatsapp', 'assignedStaffId', 'agreementId', 'agreementStatus', 'status', 'internalNotes', 'createdAt', 'updatedAt', 'createdBy'],
-    ClientProfiles: ['id', 'clientId', 'businessType', 'address', 'city', 'state', 'country', 'gstNumber', 'website', 'businessRequirements', 'createdAt', 'updatedAt', 'createdBy'],
+    ClientProfiles: ['id', 'clientId', 'businessType', 'address', 'city', 'state', 'country', 'gstNumber', 'website', 'businessRequirements', 'logoDataUrl', 'createdAt', 'updatedAt', 'createdBy'],
     Agreements: ['id', 'clientId', 'versionId', 'versionNumber', 'signerName', 'signerEmail', 'acceptedAt', 'documentHash', 'auditEvidenceJson', 'driveFileId', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     AgreementVersions: ['id', 'versionNumber', 'title', 'contentHtml', 'contentHash', 'effectiveDate', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     Services: ['id', 'name', 'slug', 'category', 'summary', 'description', 'featuresJson', 'deliverablesJson', 'addonsJson', 'imageUrl', 'deliveryTimeline', 'duration', 'isFeatured', 'status', 'createdAt', 'updatedAt', 'createdBy'],
@@ -1927,6 +1927,7 @@ var AuthService = {
 
     var permissions = Security.getRolePermissions(user.role);
     var client = user.clientId ? Repo.findById('Clients', user.clientId) : null;
+    var profile = user.clientId ? Repo.findOne('ClientProfiles', { clientId: user.clientId }) : null;
 
     return {
       token: session.token,
@@ -1940,7 +1941,8 @@ var AuthService = {
         phone: user.phone || ''
       },
       permissions: permissions,
-      client: client
+      client: client,
+      clientLogoUrl: profile ? (profile.logoDataUrl || '') : ''
     };
   },
 
@@ -1957,11 +1959,13 @@ var AuthService = {
     var ctx = Security.validateSession(token);
     if (!ctx) return { authenticated: false };
     var client = ctx.user.clientId ? Repo.findById('Clients', ctx.user.clientId) : null;
+    var profile = ctx.user.clientId ? Repo.findOne('ClientProfiles', { clientId: ctx.user.clientId }) : null;
     return {
       authenticated: true,
       user: ctx.user,
       permissions: Security.getRolePermissions(ctx.user.role),
-      client: client
+      client: client,
+      clientLogoUrl: profile ? (profile.logoDataUrl || '') : ''
     };
   },
 
@@ -2119,6 +2123,11 @@ var ClientService = {
         internalNotes: ''
       }, userId);
 
+      var logoDataUrl = Utils.cleanString(payload.logoDataUrl || '', 45000);
+      if (logoDataUrl && logoDataUrl.indexOf('data:image/') !== 0) {
+        logoDataUrl = '';
+      }
+
       var profile = Repo.insert('ClientProfiles', {
         clientId: clientId,
         businessType: businessType,
@@ -2128,7 +2137,8 @@ var ClientService = {
         country: country,
         gstNumber: gstNumber,
         website: website,
-        businessRequirements: businessRequirements
+        businessRequirements: businessRequirements,
+        logoDataUrl: logoDataUrl
       }, userId);
 
       // Initialize Drive folder tree for client (non-blocking if Drive temporarily unavailable)
@@ -2182,6 +2192,7 @@ var ClientService = {
         },
         permissions: Security.getRolePermissions(user.role),
         client: client,
+        clientLogoUrl: logoDataUrl,
         profile: profile,
         documents: uploadedDocs,
         activeAgreement: AgreementService.getActiveVersion()
@@ -2271,6 +2282,10 @@ var ClientService = {
       if (patch[f] !== undefined) {
         profPatch[f] = Utils.cleanString(patch[f], f === 'businessRequirements' ? 2000 : 300);
       }
+    }
+    if (patch.logoDataUrl !== undefined) {
+      var cleanLogo = Utils.cleanString(patch.logoDataUrl, 45000);
+      profPatch.logoDataUrl = (cleanLogo === '' || cleanLogo.indexOf('data:image/') === 0) ? cleanLogo : '';
     }
     if (profile && Object.keys(profPatch).length > 0) {
       Repo.update('ClientProfiles', profile.id, profPatch, user.id);
@@ -4598,6 +4613,7 @@ var App = {
     user: null,
     permissions: [],
     client: null,
+    clientLogoUrl: '',
     publicConfig: null,
     route: '',
     sidebarCollapsed: false,
@@ -4638,6 +4654,7 @@ var App = {
             App.state.user = sess.user;
             App.state.permissions = sess.permissions || [];
             App.state.client = sess.client || null;
+            App.state.clientLogoUrl = sess.clientLogoUrl || '';
           } else {
             App.clearSession();
           }
@@ -4697,6 +4714,7 @@ var App = {
     App.state.user = authData.user;
     App.state.permissions = authData.permissions || [];
     App.state.client = authData.client || null;
+    App.state.clientLogoUrl = authData.clientLogoUrl || '';
     sessionStorage.setItem('vgt_token', authData.token);
   },
 
@@ -4705,6 +4723,7 @@ var App = {
     App.state.user = null;
     App.state.permissions = [];
     App.state.client = null;
+    App.state.clientLogoUrl = '';
     sessionStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
@@ -4756,6 +4775,41 @@ var App = {
       return '<img src="' + window.VGT_LOGO_URL + '" alt="Vertex Global Tech" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
     }
     return '<span class="brand-mark">V</span>';
+  },
+
+  clientLogoImg: function (size) {
+    var s = size || 34;
+    if (App.state.clientLogoUrl) {
+      return '<img src="' + App.esc(App.state.clientLogoUrl) + '" alt="Brand Logo" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
+    }
+    var name = (App.state.client && App.state.client.companyName) || (App.state.user && App.state.user.fullName) || 'C';
+    var initial = String(name).trim().charAt(0).toUpperCase() || 'C';
+    return '<span class="brand-mark" style="width:' + s + 'px;height:' + s + 'px;">' + App.esc(initial) + '</span>';
+  },
+
+  resizeImageToDataUrl: function (file, maxPx) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var limit = maxPx || 160;
+          var w = img.width, h = img.height;
+          if (w > limit || h > limit) {
+            if (w >= h) { h = Math.round(h * limit / w); w = limit; }
+            else { w = Math.round(w * limit / h); h = limit; }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = function () { reject(new Error('Invalid image file')); };
+        img.src = reader.result;
+      };
+      reader.onerror = function () { reject(new Error('Failed to read image')); };
+      reader.readAsDataURL(file);
+    });
   },
 
   esc: function (str) {
@@ -5130,6 +5184,7 @@ var PublicSite = {
         '</div>' +
         '<div class="form-group"><label class="form-label">Business Requirements</label><textarea class="form-control" id="reg-req"></textarea></div>' +
         '<div class="grid grid-2">' +
+          '<div class="form-group"><label class="form-label">Your Brand Logo (Optional)</label><input class="form-control" type="file" id="reg-logo" accept="image/*" /></div>' +
           '<div class="form-group"><label class="form-label">Relevant Documents (Optional PDF/Image)</label><input class="form-control" type="file" id="reg-files" multiple /></div>' +
           '<div class="form-group"><label class="form-label">Account Password (8+ chars) *</label><input class="form-control" type="password" minlength="8" id="reg-password" required /></div>' +
         '</div>' +
@@ -5148,7 +5203,12 @@ var PublicSite = {
         filePromises.push(App.readFileBase64(filesInput.files[i]));
       }
     }
-    Promise.all(filePromises).then(function (docs) {
+    var logoInput = document.getElementById('reg-logo');
+    var logoPromise = (logoInput && logoInput.files && logoInput.files[0])
+      ? App.resizeImageToDataUrl(logoInput.files[0], 160)
+      : Promise.resolve('');
+    Promise.all([Promise.all(filePromises), logoPromise]).then(function (allRes) {
+      var docs = allRes[0], logoDataUrl = allRes[1];
       return App.api('client.register', {
         fullName: document.getElementById('reg-name').value,
         companyName: document.getElementById('reg-company').value,
@@ -5163,6 +5223,7 @@ var PublicSite = {
         gstNumber: document.getElementById('reg-gst').value,
         website: document.getElementById('reg-website').value,
         businessRequirements: document.getElementById('reg-req').value,
+        logoDataUrl: logoDataUrl,
         password: document.getElementById('reg-password').value,
         documents: docs,
         userAgent: navigator.userAgent
@@ -5209,10 +5270,11 @@ var ClientPortal = {
         '<span class="nav-label">' + App.esc(it.label) + '</span></button>';
     }).join('');
 
+    var brandName = (App.state.client && App.state.client.companyName) || App.state.user.fullName || 'My Workspace';
     root.innerHTML = '<div class="app-shell">' +
       '<aside id="app-sidebar" class="sidebar ' + (App.state.sidebarCollapsed ? 'collapsed' : '') + '">' +
         '<div class="sidebar-header">' +
-          '<div class="brand-logo">' + App.logoImg(32) + '<span class="brand-text">Client Portal</span></div>' +
+          '<div class="brand-logo" style="min-width:0;">' + App.clientLogoImg(32) + '<span class="brand-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + App.esc(brandName) + '</span></div>' +
           '<button type="button" class="btn-icon" onclick="ClientPortal.toggleSidebar()" title="Collapse">&laquo;</button>' +
         '</div>' +
         '<nav class="sidebar-nav">' + navHtml + '</nav>' +
@@ -5292,7 +5354,13 @@ var ClientPortal = {
     App.api('client.detail', {}).then(function (d) {
       var c = d.client, p = d.profile || {};
       el.innerHTML = '<div class="card" style="max-width:760px;"><h2>My Business Profile</h2>' +
-        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> • Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
+        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> &bull; Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
+        '<div class="flex-row" style="margin:12px 0 18px;padding:12px;background:var(--bg-subtle);border-radius:8px;">' +
+          App.clientLogoImg(48) +
+          '<div style="flex:1;"><div class="form-label" style="margin-bottom:4px;">Your Brand Logo (Optional)</div>' +
+          '<input class="form-control" type="file" id="cp-logo" accept="image/*" /></div>' +
+          (p.logoDataUrl ? '<button type="button" class="btn btn-sm" onclick="ClientPortal.removeLogo()">Remove Logo</button>' : '') +
+        '</div>' +
         '<form onsubmit="ClientPortal.saveProfile(event)">' +
           '<div class="grid grid-2">' +
             '<div class="form-group"><label class="form-label">Primary Contact Name</label><input class="form-control" id="cp-name" value="' + App.esc(c.primaryContactName) + '" required /></div>' +
@@ -5313,20 +5381,41 @@ var ClientPortal = {
 
   saveProfile: function (e) {
     e.preventDefault();
-    App.api('client.updateProfile', {
-      primaryContactName: document.getElementById('cp-name').value,
-      companyName: document.getElementById('cp-company').value,
-      whatsapp: document.getElementById('cp-wa').value,
-      businessType: document.getElementById('cp-type').value,
-      address: document.getElementById('cp-addr').value,
-      city: document.getElementById('cp-city').value,
-      state: document.getElementById('cp-state').value,
-      country: document.getElementById('cp-country').value,
-      gstNumber: document.getElementById('cp-gst').value,
-      website: document.getElementById('cp-web').value
+    var logoInput = document.getElementById('cp-logo');
+    var logoPromise = (logoInput && logoInput.files && logoInput.files[0])
+      ? App.resizeImageToDataUrl(logoInput.files[0], 160)
+      : Promise.resolve(undefined);
+    logoPromise.then(function (logoDataUrl) {
+      var payload = {
+        primaryContactName: document.getElementById('cp-name').value,
+        companyName: document.getElementById('cp-company').value,
+        whatsapp: document.getElementById('cp-wa').value,
+        businessType: document.getElementById('cp-type').value,
+        address: document.getElementById('cp-addr').value,
+        city: document.getElementById('cp-city').value,
+        state: document.getElementById('cp-state').value,
+        country: document.getElementById('cp-country').value,
+        gstNumber: document.getElementById('cp-gst').value,
+        website: document.getElementById('cp-web').value
+      };
+      if (logoDataUrl !== undefined) payload.logoDataUrl = logoDataUrl;
+      return App.api('client.updateProfile', payload);
     }).then(function (res) {
       App.state.client = res.client;
+      if (res.profile && res.profile.logoDataUrl !== undefined) {
+        App.state.clientLogoUrl = res.profile.logoDataUrl || '';
+      }
       App.toast('Profile updated', 'success');
+      ClientPortal.render('profile');
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  removeLogo: function () {
+    App.api('client.updateProfile', { logoDataUrl: '' }).then(function (res) {
+      App.state.client = res.client;
+      App.state.clientLogoUrl = '';
+      App.toast('Brand logo removed', 'success');
+      ClientPortal.render('profile');
     }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 

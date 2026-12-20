@@ -5,6 +5,7 @@ var App = {
     user: null,
     permissions: [],
     client: null,
+    clientLogoUrl: '',
     publicConfig: null,
     route: '',
     sidebarCollapsed: false,
@@ -45,6 +46,7 @@ var App = {
             App.state.user = sess.user;
             App.state.permissions = sess.permissions || [];
             App.state.client = sess.client || null;
+            App.state.clientLogoUrl = sess.clientLogoUrl || '';
           } else {
             App.clearSession();
           }
@@ -104,6 +106,7 @@ var App = {
     App.state.user = authData.user;
     App.state.permissions = authData.permissions || [];
     App.state.client = authData.client || null;
+    App.state.clientLogoUrl = authData.clientLogoUrl || '';
     sessionStorage.setItem('vgt_token', authData.token);
   },
 
@@ -112,6 +115,7 @@ var App = {
     App.state.user = null;
     App.state.permissions = [];
     App.state.client = null;
+    App.state.clientLogoUrl = '';
     sessionStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
@@ -163,6 +167,41 @@ var App = {
       return '<img src="' + window.VGT_LOGO_URL + '" alt="Vertex Global Tech" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
     }
     return '<span class="brand-mark">V</span>';
+  },
+
+  clientLogoImg: function (size) {
+    var s = size || 34;
+    if (App.state.clientLogoUrl) {
+      return '<img src="' + App.esc(App.state.clientLogoUrl) + '" alt="Brand Logo" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
+    }
+    var name = (App.state.client && App.state.client.companyName) || (App.state.user && App.state.user.fullName) || 'C';
+    var initial = String(name).trim().charAt(0).toUpperCase() || 'C';
+    return '<span class="brand-mark" style="width:' + s + 'px;height:' + s + 'px;">' + App.esc(initial) + '</span>';
+  },
+
+  resizeImageToDataUrl: function (file, maxPx) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var limit = maxPx || 160;
+          var w = img.width, h = img.height;
+          if (w > limit || h > limit) {
+            if (w >= h) { h = Math.round(h * limit / w); w = limit; }
+            else { w = Math.round(w * limit / h); h = limit; }
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/png'));
+        };
+        img.onerror = function () { reject(new Error('Invalid image file')); };
+        img.src = reader.result;
+      };
+      reader.onerror = function () { reject(new Error('Failed to read image')); };
+      reader.readAsDataURL(file);
+    });
   },
 
   esc: function (str) {

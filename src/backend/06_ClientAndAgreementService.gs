@@ -81,6 +81,11 @@ var ClientService = {
         internalNotes: ''
       }, userId);
 
+      var logoDataUrl = Utils.cleanString(payload.logoDataUrl || '', 45000);
+      if (logoDataUrl && logoDataUrl.indexOf('data:image/') !== 0) {
+        logoDataUrl = '';
+      }
+
       var profile = Repo.insert('ClientProfiles', {
         clientId: clientId,
         businessType: businessType,
@@ -90,7 +95,8 @@ var ClientService = {
         country: country,
         gstNumber: gstNumber,
         website: website,
-        businessRequirements: businessRequirements
+        businessRequirements: businessRequirements,
+        logoDataUrl: logoDataUrl
       }, userId);
 
       // Initialize Drive folder tree for client (non-blocking if Drive temporarily unavailable)
@@ -144,6 +150,7 @@ var ClientService = {
         },
         permissions: Security.getRolePermissions(user.role),
         client: client,
+        clientLogoUrl: logoDataUrl,
         profile: profile,
         documents: uploadedDocs,
         activeAgreement: AgreementService.getActiveVersion()
@@ -233,6 +240,10 @@ var ClientService = {
       if (patch[f] !== undefined) {
         profPatch[f] = Utils.cleanString(patch[f], f === 'businessRequirements' ? 2000 : 300);
       }
+    }
+    if (patch.logoDataUrl !== undefined) {
+      var cleanLogo = Utils.cleanString(patch.logoDataUrl, 45000);
+      profPatch.logoDataUrl = (cleanLogo === '' || cleanLogo.indexOf('data:image/') === 0) ? cleanLogo : '';
     }
     if (profile && Object.keys(profPatch).length > 0) {
       Repo.update('ClientProfiles', profile.id, profPatch, user.id);

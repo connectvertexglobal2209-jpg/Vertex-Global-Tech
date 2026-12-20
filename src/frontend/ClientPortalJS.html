@@ -28,10 +28,11 @@ var ClientPortal = {
         '<span class="nav-label">' + App.esc(it.label) + '</span></button>';
     }).join('');
 
+    var brandName = (App.state.client && App.state.client.companyName) || App.state.user.fullName || 'My Workspace';
     root.innerHTML = '<div class="app-shell">' +
       '<aside id="app-sidebar" class="sidebar ' + (App.state.sidebarCollapsed ? 'collapsed' : '') + '">' +
         '<div class="sidebar-header">' +
-          '<div class="brand-logo">' + App.logoImg(32) + '<span class="brand-text">Client Portal</span></div>' +
+          '<div class="brand-logo" style="min-width:0;">' + App.clientLogoImg(32) + '<span class="brand-text" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + App.esc(brandName) + '</span></div>' +
           '<button type="button" class="btn-icon" onclick="ClientPortal.toggleSidebar()" title="Collapse">&laquo;</button>' +
         '</div>' +
         '<nav class="sidebar-nav">' + navHtml + '</nav>' +
@@ -111,7 +112,13 @@ var ClientPortal = {
     App.api('client.detail', {}).then(function (d) {
       var c = d.client, p = d.profile || {};
       el.innerHTML = '<div class="card" style="max-width:760px;"><h2>My Business Profile</h2>' +
-        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> • Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
+        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> &bull; Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
+        '<div class="flex-row" style="margin:12px 0 18px;padding:12px;background:var(--bg-subtle);border-radius:8px;">' +
+          App.clientLogoImg(48) +
+          '<div style="flex:1;"><div class="form-label" style="margin-bottom:4px;">Your Brand Logo (Optional)</div>' +
+          '<input class="form-control" type="file" id="cp-logo" accept="image/*" /></div>' +
+          (p.logoDataUrl ? '<button type="button" class="btn btn-sm" onclick="ClientPortal.removeLogo()">Remove Logo</button>' : '') +
+        '</div>' +
         '<form onsubmit="ClientPortal.saveProfile(event)">' +
           '<div class="grid grid-2">' +
             '<div class="form-group"><label class="form-label">Primary Contact Name</label><input class="form-control" id="cp-name" value="' + App.esc(c.primaryContactName) + '" required /></div>' +
@@ -132,20 +139,41 @@ var ClientPortal = {
 
   saveProfile: function (e) {
     e.preventDefault();
-    App.api('client.updateProfile', {
-      primaryContactName: document.getElementById('cp-name').value,
-      companyName: document.getElementById('cp-company').value,
-      whatsapp: document.getElementById('cp-wa').value,
-      businessType: document.getElementById('cp-type').value,
-      address: document.getElementById('cp-addr').value,
-      city: document.getElementById('cp-city').value,
-      state: document.getElementById('cp-state').value,
-      country: document.getElementById('cp-country').value,
-      gstNumber: document.getElementById('cp-gst').value,
-      website: document.getElementById('cp-web').value
+    var logoInput = document.getElementById('cp-logo');
+    var logoPromise = (logoInput && logoInput.files && logoInput.files[0])
+      ? App.resizeImageToDataUrl(logoInput.files[0], 160)
+      : Promise.resolve(undefined);
+    logoPromise.then(function (logoDataUrl) {
+      var payload = {
+        primaryContactName: document.getElementById('cp-name').value,
+        companyName: document.getElementById('cp-company').value,
+        whatsapp: document.getElementById('cp-wa').value,
+        businessType: document.getElementById('cp-type').value,
+        address: document.getElementById('cp-addr').value,
+        city: document.getElementById('cp-city').value,
+        state: document.getElementById('cp-state').value,
+        country: document.getElementById('cp-country').value,
+        gstNumber: document.getElementById('cp-gst').value,
+        website: document.getElementById('cp-web').value
+      };
+      if (logoDataUrl !== undefined) payload.logoDataUrl = logoDataUrl;
+      return App.api('client.updateProfile', payload);
     }).then(function (res) {
       App.state.client = res.client;
+      if (res.profile && res.profile.logoDataUrl !== undefined) {
+        App.state.clientLogoUrl = res.profile.logoDataUrl || '';
+      }
       App.toast('Profile updated', 'success');
+      ClientPortal.render('profile');
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  removeLogo: function () {
+    App.api('client.updateProfile', { logoDataUrl: '' }).then(function (res) {
+      App.state.client = res.client;
+      App.state.clientLogoUrl = '';
+      App.toast('Brand logo removed', 'success');
+      ClientPortal.render('profile');
     }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 

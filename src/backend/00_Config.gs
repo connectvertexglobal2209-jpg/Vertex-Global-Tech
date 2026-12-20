@@ -180,7 +180,7 @@ var Config = {
     Permissions: ['id', 'roleName', 'permissionKey', 'allowed', 'createdAt', 'updatedAt', 'createdBy'],
     Sessions: ['id', 'userId', 'tokenHash', 'role', 'clientId', 'expiresAt', 'revoked', 'userAgent', 'createdAt', 'updatedAt', 'createdBy'],
     Clients: ['id', 'clientCode', 'userId', 'companyName', 'primaryContactName', 'email', 'mobile', 'whatsapp', 'assignedStaffId', 'agreementId', 'agreementStatus', 'status', 'internalNotes', 'createdAt', 'updatedAt', 'createdBy'],
-    ClientProfiles: ['id', 'clientId', 'businessType', 'address', 'city', 'state', 'country', 'gstNumber', 'website', 'businessRequirements', 'createdAt', 'updatedAt', 'createdBy'],
+    ClientProfiles: ['id', 'clientId', 'businessType', 'address', 'city', 'state', 'country', 'gstNumber', 'website', 'businessRequirements', 'logoDataUrl', 'createdAt', 'updatedAt', 'createdBy'],
     Agreements: ['id', 'clientId', 'versionId', 'versionNumber', 'signerName', 'signerEmail', 'acceptedAt', 'documentHash', 'auditEvidenceJson', 'driveFileId', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     AgreementVersions: ['id', 'versionNumber', 'title', 'contentHtml', 'contentHash', 'effectiveDate', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     Services: ['id', 'name', 'slug', 'category', 'summary', 'description', 'featuresJson', 'deliverablesJson', 'addonsJson', 'imageUrl', 'deliveryTimeline', 'duration', 'isFeatured', 'status', 'createdAt', 'updatedAt', 'createdBy'],
