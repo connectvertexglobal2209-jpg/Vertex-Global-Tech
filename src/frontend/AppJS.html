@@ -38,6 +38,29 @@ var App = {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
+  openGettingStarted: function (isAuto) {
+    if (isAuto) localStorage.setItem('vgt_tour_done', '1');
+    var steps = [
+      { n: '1', icon: 'profile', title: 'Register Once', desc: 'Fill your business details and optional Brand Logo one time to get your permanent Client ID.' },
+      { n: '2', icon: 'agreement', title: 'Verify Email OTP & Sign', desc: 'Confirm your 6-digit Email OTP and sign the Service Agreement once on the Signature Pad.' },
+      { n: '3', icon: 'new-inquiry', title: 'Select Service & Inquire', desc: 'Choose any of our 12 services. Your profile and agreement auto-link with zero re-entry.' },
+      { n: '4', icon: 'projects', title: 'Approve Quote & Track Live', desc: 'Accept your quotation to auto-launch your project, tasks, invoice, and live team chat.' }
+    ];
+    var html = '<p class="text-muted" style="margin-bottom:14px;">Welcome to <strong>Vertex Global Tech</strong>. Here is how your workspace works in 4 simple steps:</p>' +
+      '<div class="grid grid-2" style="margin-bottom:16px;">' +
+      steps.map(function (st) {
+        return '<div class="card" style="padding:14px;background:var(--bg-canvas);">' +
+          '<div class="flex-row" style="margin-bottom:6px;"><span class="qa-icon" style="width:30px;height:30px;">' + App.icon(st.icon) + '</span><strong>Step ' + st.n + ': ' + st.title + '</strong></div>' +
+          '<p class="text-muted" style="margin:0;font-size:12.5px;">' + st.desc + '</p></div>';
+      }).join('') +
+      '</div>' +
+      '<div class="flex-between">' +
+        '<button type="button" class="btn" onclick="localStorage.setItem(\'vgt_tour_done\',\'1\');App.closeModal();">Got It, Explore Site</button>' +
+        '<a class="btn btn-primary" href="#/register" onclick="localStorage.setItem(\'vgt_tour_done\',\'1\');App.closeModal();">Start Client Registration</a>' +
+      '</div>';
+    App.openModal('Getting Started — How It Works', html);
+  },
+
   bootstrap: function () {
     App.api('public.getConfig', {}).then(function (cfg) {
       App.state.publicConfig = cfg;
@@ -58,6 +81,9 @@ var App = {
         window.location.hash = '#/';
       } else {
         App.handleRoute();
+      }
+      if (!App.state.user && localStorage.getItem('vgt_tour_done') !== '1') {
+        setTimeout(function () { App.openGettingStarted(true); }, 450);
       }
     }).catch(function (err) {
       App.toast(err.message || 'Failed to initialize application', 'error');
