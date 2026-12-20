@@ -90,11 +90,11 @@ var App = {
       '<div class="grid grid-2" style="margin-bottom:16px;">' +
       steps.map(function (st) {
         return '<div class="card" style="padding:14px;background:var(--bg-canvas);">' +
-          '<div class="flex-row" style="margin-bottom:6px;"><span class="qa-icon" style="width:30px;height:30px;">' + App.icon(st.icon) + '</span><strong>Step ' + st.n + ': ' + st.title + '</strong></div>' +
+          '<div class="flex-row" style="margin-bottom:6px;flex-wrap:nowrap;"><span class="qa-icon" style="width:30px;height:30px;">' + App.icon(st.icon) + '</span><strong>Step ' + st.n + ': ' + st.title + '</strong></div>' +
           '<p class="text-muted" style="margin:0;font-size:12.5px;">' + st.desc + '</p></div>';
       }).join('') +
       '</div>' +
-      '<div class="flex-between">' +
+      '<div class="modal-footer-actions">' +
         '<button type="button" class="btn" onclick="localStorage.setItem(\'vgt_tour_done\',\'1\');App.closeModal();">Got It, Explore Site</button>' +
         '<a class="btn btn-primary" href="#/register" onclick="localStorage.setItem(\'vgt_tour_done\',\'1\');App.closeModal();">Start Client Registration</a>' +
       '</div>';
@@ -114,14 +114,37 @@ var App = {
     };
 
     var cachedCfg = null;
+    var cachedSess = null;
     try { cachedCfg = JSON.parse(localStorage.getItem('vgt_public_cfg_v1') || 'null'); } catch (e) {}
-    if (cachedCfg && !App.state.token) {
+    try { cachedSess = JSON.parse(localStorage.getItem('vgt_session_v1') || 'null'); } catch (e) {}
+
+    if (cachedCfg && (!App.state.token || (cachedSess && cachedSess.user))) {
       App.state.publicConfig = cachedCfg;
+      if (App.state.token && cachedSess && cachedSess.user) {
+        App.state.user = cachedSess.user;
+        App.state.permissions = cachedSess.permissions || [];
+        App.state.client = cachedSess.client || null;
+        App.state.clientLogoUrl = cachedSess.clientLogoUrl || '';
+      }
       finishRoute();
       App.api('public.getConfig', {}).then(function (cfg) {
         App.state.publicConfig = cfg;
         try { localStorage.setItem('vgt_public_cfg_v1', JSON.stringify(cfg)); } catch (e) {}
       }).catch(function () {});
+      if (App.state.token) {
+        App.api('auth.getSession', {}).then(function (sess) {
+          if (sess && sess.authenticated) {
+            App.state.user = sess.user;
+            App.state.permissions = sess.permissions || [];
+            App.state.client = sess.client || null;
+            App.state.clientLogoUrl = sess.clientLogoUrl || '';
+            try { localStorage.setItem('vgt_session_v1', JSON.stringify(sess)); } catch (e) {}
+          } else {
+            App.clearSession();
+            window.location.hash = '#/login';
+          }
+        }).catch(function () {});
+      }
       return;
     }
 
@@ -139,6 +162,7 @@ var App = {
             App.state.permissions = sess.permissions || [];
             App.state.client = sess.client || null;
             App.state.clientLogoUrl = sess.clientLogoUrl || '';
+            try { localStorage.setItem('vgt_session_v1', JSON.stringify(sess)); } catch (e) {}
           } else {
             App.clearSession();
           }
@@ -185,6 +209,7 @@ var App = {
     'users.list': true,
     'audit.list': true,
     'reports.overview': true,
+    'settings.get': true,
     'settings.getAll': true,
     'drive.list': true,
     'chat.listConversations': true,
@@ -355,6 +380,7 @@ var App = {
     return App._rawApi(action, cleanPayload).then(function (data) {
       App._apiCache = {};
       try { sessionStorage.removeItem('vgt_api_cache_v1'); } catch (e) {}
+    try { localStorage.removeItem('vgt_session_v1'); } catch (e) {}
       return data;
     });
   },
@@ -379,6 +405,7 @@ var App = {
     App._prefetchedAdmin = false;
     App._prefetchedClient = false;
     try { sessionStorage.removeItem('vgt_api_cache_v1'); } catch (e) {}
+    try { localStorage.removeItem('vgt_session_v1'); } catch (e) {}
     localStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
@@ -568,16 +595,37 @@ var App = {
     }, 4200);
   },
 
+  toggleMobileSidebar: function () {
+    var sb = document.getElementById('app-sidebar');
+    var bd = document.getElementById('sidebar-backdrop');
+    if (!sb) return;
+    var open = sb.classList.toggle('mobile-open');
+    if (bd) bd.classList.toggle('open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
+  },
+
+  closeMobileSidebar: function () {
+    var sb = document.getElementById('app-sidebar');
+    var bd = document.getElementById('sidebar-backdrop');
+    if (sb) sb.classList.remove('mobile-open');
+    if (bd) bd.classList.remove('open');
+    if (document.getElementById('modal-backdrop') && document.getElementById('modal-backdrop').classList.contains('hidden')) {
+      document.body.style.overflow = '';
+    }
+  },
+
   openModal: function (title, html) {
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-body').innerHTML = html;
     document.getElementById('modal-backdrop').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
   },
 
   closeModal: function () {
     if (App._stopMeetingMedia) App._stopMeetingMedia();
     document.getElementById('modal-backdrop').classList.add('hidden');
     document.getElementById('modal-body').innerHTML = '';
+    document.body.style.overflow = '';
   },
 
   readFileBase64: function (file) {

@@ -18,6 +18,44 @@ var PublicSite = {
     else bodyHtml = PublicSite.viewHome(cfg);
 
     root.innerHTML = '<div class="pub-page">' + PublicSite.navbar(cfg) + '<main class="pub-main">' + bodyHtml + '</main>' + PublicSite.footer(cfg) + '</div>';
+    PublicSite.bindMobileMenuEvents();
+  },
+
+  toggleMobileMenu: function () {
+    var nav = document.getElementById('pub-nav-links');
+    var btn = document.getElementById('pub-menu-toggle');
+    if (!nav || !btn) return;
+    var isOpen = nav.classList.toggle('open');
+    btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    btn.innerHTML = isOpen
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+  },
+
+  closeMobileMenu: function () {
+    var nav = document.getElementById('pub-nav-links');
+    var btn = document.getElementById('pub-menu-toggle');
+    if (nav) nav.classList.remove('open');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>';
+    }
+  },
+
+  bindMobileMenuEvents: function () {
+    if (PublicSite._menuBound) return;
+    PublicSite._menuBound = true;
+    document.addEventListener('click', function (ev) {
+      var header = document.querySelector('.pub-nav');
+      var nav = document.getElementById('pub-nav-links');
+      if (!nav || !nav.classList.contains('open')) return;
+      if (header && !header.contains(ev.target)) {
+        PublicSite.closeMobileMenu();
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') PublicSite.closeMobileMenu();
+    });
   },
 
   navbar: function (cfg) {
@@ -29,19 +67,24 @@ var PublicSite = {
           : '<span class="brand-mark" style="width:26px;height:26px;font-size:12px;border-radius:50%;background:rgba(255,255,255,0.2);">' + App.esc((App.state.user.fullName || 'U').charAt(0).toUpperCase()) + '</span>')
       : '';
     var userBtn = App.state.user
-      ? '<a class="nav-user-pill" href="' + dashHref + '">' + userAvatar + '<span>Open Dashboard</span></a>'
-      : '<a class="btn btn-sm" href="#/login">Client Login</a> <a class="btn btn-primary btn-sm" href="#/register">Client Registration</a>';
+      ? '<a class="nav-user-pill" href="' + dashHref + '" onclick="PublicSite.closeMobileMenu()">' + userAvatar + '<span>Open Dashboard</span></a>'
+      : '<a class="btn btn-sm" href="#/login" onclick="PublicSite.closeMobileMenu()">Client Login</a> <a class="btn btn-primary btn-sm" href="#/register" onclick="PublicSite.closeMobileMenu()">Client Registration</a>';
     return '<header class="pub-nav"><div class="pub-nav-inner">' +
-      '<a href="#/" class="brand-logo">' + App.logoImg(38) + '<span>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</span></a>' +
-      '<nav class="pub-links">' +
-        '<a href="#/" class="' + (h === '#/' || h === '' ? 'active-link' : '') + '">Home</a>' +
-        '<a href="#/about" class="' + (h === '#/about' ? 'active-link' : '') + '">About</a>' +
-        '<a href="#/services" class="' + (h === '#/services' ? 'active-link' : '') + '">Services</a>' +
-        '<a href="#/catalog" class="' + (h === '#/catalog' ? 'active-link' : '') + '">Catalog</a>' +
-        '<a href="#/pricing" class="' + (h === '#/pricing' ? 'active-link' : '') + '">Pricing</a>' +
-        '<a href="#/contact" class="' + (h === '#/contact' ? 'active-link' : '') + '">Contact</a>' +
-        (window.I18n ? I18n.selectorHtml() : '') +
-        userBtn +
+      '<a href="#/" class="brand-logo" onclick="PublicSite.closeMobileMenu()">' + App.logoImg(36) + '<span>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</span></a>' +
+      '<button type="button" id="pub-menu-toggle" class="pub-menu-toggle" onclick="PublicSite.toggleMobileMenu()" aria-label="Toggle navigation" aria-expanded="false">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>' +
+      '</button>' +
+      '<nav id="pub-nav-links" class="pub-links">' +
+        '<a href="#/" class="' + (h === '#/' || h === '' ? 'active-link' : '') + '" onclick="PublicSite.closeMobileMenu()">Home</a>' +
+        '<a href="#/about" class="' + (h === '#/about' ? 'active-link' : '') + '" onclick="PublicSite.closeMobileMenu()">About</a>' +
+        '<a href="#/services" class="' + (h === '#/services' ? 'active-link' : '') + '" onclick="PublicSite.closeMobileMenu()">Services</a>' +
+        '<a href="#/catalog" class="' + (h === '#/catalog' ? 'active-link' : '') + '" onclick="PublicSite.closeMobileMenu()">Catalog</a>' +
+        '<a href="#/pricing" class="' + (h === '#/pricing' ? 'active-link' : '') + '" onclick="PublicSite.closeMobileMenu()">Pricing</a>' +
+        '<a href="#/contact" class="' + (h === '#/contact' ? 'active-link' : '') + '" onclick="PublicSite.closeMobileMenu()">Contact</a>' +
+        '<div class="pub-nav-actions">' +
+          (window.I18n ? I18n.selectorHtml() : '') +
+          userBtn +
+        '</div>' +
       '</nav>' +
     '</div></header>';
   },
