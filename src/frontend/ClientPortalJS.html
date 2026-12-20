@@ -89,7 +89,7 @@ var ClientPortal = {
   secOverview: function (el) {
     App.api('dashboard.client', {}).then(function (d) {
       var k = d.kpis;
-      el.innerHTML = '<div class="flex-between" style="margin-bottom:16px;"><div><h2>Welcome, ' + App.esc(App.state.user.fullName) + '</h2><p class="text-muted" style="margin:0;">Everything for your business in one simple place.</p></div><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">+ New Service Inquiry</a></div>' +
+      el.innerHTML = '<div style="margin-bottom:16px;"><h2>Welcome, ' + App.esc(App.state.user.fullName) + '</h2><p class="text-muted" style="margin:0;">Everything for your business in one simple place.</p></div>' +
         '<div class="grid grid-4" style="margin-bottom:18px;">' +
           '<a class="quick-action-card" href="#/portal/new-inquiry"><span class="qa-icon">' + App.icon('new-inquiry') + '</span><div><strong>Request Service</strong><div class="text-muted">Start a new project</div></div></a>' +
           '<a class="quick-action-card" href="#/portal/quotations"><span class="qa-icon">' + App.icon('quotations') + '</span><div><strong>Quotations</strong><div class="text-muted">Review &amp; approve</div></div></a>' +
