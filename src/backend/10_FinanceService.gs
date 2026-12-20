@@ -65,18 +65,28 @@ var InvoiceService = {
       Repo.insert('InvoiceItems', Object.assign({ invoiceId: invoice.id }, computedItems[j]), user.id);
     }
 
-    // Generate PDF Invoice and store in 06_INVOICES
+    // Generate PDF Invoice (Tax Invoice with CGST/SGST or IGST when GST applies, or Bill of Supply)
     try {
+      var compGstinRec = Repo.findOne('SystemSettings', { settingKey: 'company_gstin' });
+      var compGstin = compGstinRec ? compGstinRec.settingValue : '';
+      var isIntraState = String(profile.state || '').toLowerCase() === 'gujarat';
+      var taxBreakdown = (taxRate > 0 && (invoice.gstNumber || compGstin))
+        ? (isIntraState
+            ? 'CGST (' + (taxRate / 2) + '%): \u20B9' + Utils.roundMoney(taxAmount / 2) + ' | SGST (' + (taxRate / 2) + '%): \u20B9' + Utils.roundMoney(taxAmount / 2)
+            : 'IGST (' + taxRate + '%): \u20B9' + taxAmount)
+        : 'Tax (' + taxRate + '%): \u20B9' + taxAmount;
+      var docHeading = (invoice.gstNumber || compGstin || taxRate > 0) ? 'TAX INVOICE' : 'BILL OF SUPPLY';
       var rowsHtml = computedItems.map(function (it) {
         return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>₹' + it.unitPrice + '</td><td>₹' + it.lineTotal + '</td></tr>';
       }).join('');
       var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-        '<h2>' + Config.APP_NAME + ' — TAX INVOICE ' + invoiceNumber + '</h2>' +
+        '<h2>' + Config.APP_NAME + ' &mdash; ' + docHeading + ' ' + invoiceNumber + '</h2>' +
+        (compGstin ? '<p><strong>Supplier GSTIN:</strong> ' + Utils.escapeHtml(compGstin) + '</p>' : '') +
         '<p><strong>Bill To:</strong> ' + Utils.escapeHtml(invoice.billingName) + ' (' + client.clientCode + ')<br>' +
-        Utils.escapeHtml(invoice.billingAddress) + (invoice.gstNumber ? '<br>GSTIN: ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
+        Utils.escapeHtml(invoice.billingAddress) + (invoice.gstNumber ? '<br><strong>Client GSTIN:</strong> ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
         '<table border="1" cellpadding="8" cellspacing="0" width="100%"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>' +
         rowsHtml + '</tbody></table>' +
-        '<p><strong>Subtotal:</strong> ₹' + subtotal + ' | <strong>Discount:</strong> ₹' + discountAmount + ' | <strong>Tax (' + taxRate + '%):</strong> ₹' + taxAmount + '</p>' +
+        '<p><strong>Subtotal:</strong> ₹' + subtotal + ' | <strong>Discount:</strong> ₹' + discountAmount + ' | <strong>' + taxBreakdown + '</strong></p>' +
         '<h3>Total Due: ₹' + totalAmount + '</h3>' +
         '<p><strong>Due Date:</strong> ' + invoice.dueDate.substring(0, 10) + ' | <strong>Terms:</strong> ' + Utils.escapeHtml(invoice.paymentTerms) + '</p>' +
         '</body></html>';
@@ -228,18 +238,20 @@ var PaymentService = {
         status: newStatus
       }, user.id);
 
-      // Generate Payment Receipt PDF in 07_PAYMENT_RECEIPTS
+      // Generate Payment Receipt + Final Paid Bill PDF in 07_PAYMENT_RECEIPTS & email copy to Client + Admin
       try {
         var client = Repo.findById('Clients', invoice.clientId);
         var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-          '<h2>' + Config.APP_NAME + ' — PAYMENT RECEIPT ' + receiptNumber + '</h2>' +
-          '<p><strong>Received From:</strong> ' + Utils.escapeHtml(client ? client.companyName : invoice.billingName) + '</p>' +
-          '<p><strong>Invoice Number:</strong> ' + Utils.escapeHtml(invoice.invoiceNumber) + '</p>' +
-          '<p><strong>Amount Paid:</strong> ₹' + amount + '</p>' +
-          '<p><strong>Method:</strong> ' + Utils.escapeHtml(payment.paymentMethod) + ' | <strong>Ref:</strong> ' + Utils.escapeHtml(payment.transactionRef) + '</p>' +
-          '<p><strong>Remaining Balance:</strong> ₹' + newBalance + '</p>' +
+          '<h2>' + Config.APP_NAME + ' &mdash; PAYMENT RECEIPT &amp; PAID BILL (' + receiptNumber + ')</h2>' +
+          '<p><strong>Received From:</strong> ' + Utils.escapeHtml(client ? client.companyName : invoice.billingName) +
+          (invoice.gstNumber ? ' | <strong>GSTIN:</strong> ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
+          '<p><strong>Invoice Number:</strong> ' + Utils.escapeHtml(invoice.invoiceNumber) + ' | <strong>Status:</strong> ' + Utils.escapeHtml(newStatus) + '</p>' +
+          '<p><strong>Amount Paid:</strong> \u20B9' + amount + ' | <strong>Total Invoice:</strong> \u20B9' + invoice.totalAmount + '</p>' +
+          '<p><strong>Method:</strong> ' + Utils.escapeHtml(payment.paymentMethod) + ' | <strong>Ref / UTR:</strong> ' + Utils.escapeHtml(payment.transactionRef) + '</p>' +
+          '<p><strong>Remaining Balance:</strong> \u20B9' + newBalance + '</p>' +
           '</body></html>';
         var blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
+        blob.setName(receiptNumber + '_' + invoice.invoiceNumber + '.pdf');
         var up = DriveService.queueUpload({
           clientId: invoice.clientId,
           entityType: 'Payment',
@@ -251,6 +263,24 @@ var PaymentService = {
         }, user.id);
         if (up.document && up.document.driveFileId) {
           payment = Repo.update('Payments', payment.id, { driveFileId: up.document.driveFileId }, user.id);
+        }
+        if (newStatus === 'Paid') {
+          try {
+            if (client && client.email && Utils.isValidEmail(client.email)) {
+              MailApp.sendEmail({
+                to: client.email,
+                subject: '[' + Config.APP_NAME + '] Final Paid Bill & Receipt: ' + invoice.invoiceNumber,
+                body: 'Dear ' + client.primaryContactName + ',\n\nThank you! Full payment for Invoice ' + invoice.invoiceNumber + ' is received and verified. Please find your official Paid Bill & Receipt (' + receiptNumber + ') attached.\n\nRegards,\n' + Config.APP_NAME,
+                attachments: [blob]
+              });
+            }
+            MailApp.sendEmail({
+              to: Config.CONTACT_EMAIL,
+              subject: '[ADMIN COPY] Paid Bill & Receipt: ' + invoice.invoiceNumber + ' (' + (client ? client.companyName : '') + ')',
+              body: 'Admin copy of Paid Bill & Receipt ' + receiptNumber + ' for Invoice ' + invoice.invoiceNumber + ' (Amount: \u20B9' + invoice.totalAmount + ').',
+              attachments: [blob]
+            });
+          } catch (mailErr) {}
         }
       } catch (e) {
         Utils.logError('PaymentService.recordPayment.pdf', e, requestId);

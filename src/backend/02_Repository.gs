@@ -524,6 +524,7 @@ var Repo = {
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
         { key: 'currency_symbol', val: '\u20B9', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
         { key: 'company_upi_id', val: '', cat: 'Finance', sec: 'false', desc: 'Merchant UPI ID (VPA) for dynamic QR payments' },
+        { key: 'company_gstin', val: '', cat: 'Finance', sec: 'false', desc: 'Vertex Global Tech GSTIN (optional)' },
         { key: 'drive_root_folder_name', val: Config.DRIVE_ROOT_NAME, cat: 'Drive', sec: 'false', desc: 'Root Google Drive folder name' },
         { key: 'shared_drive_id', val: '', cat: 'Drive', sec: 'false', desc: 'Optional Google Shared Drive ID' },
         { key: 'chat_poll_interval_ms', val: '8000', cat: 'Chat', sec: 'false', desc: 'Client polling interval in milliseconds' },
@@ -550,6 +551,15 @@ var Repo = {
           category: 'Finance',
           isSecret: 'false',
           description: 'Merchant UPI ID (VPA) for dynamic QR payments'
+        }, 'SYSTEM');
+      }
+      if (!Repo.findOne('SystemSettings', { settingKey: 'company_gstin' })) {
+        Repo.insert('SystemSettings', {
+          settingKey: 'company_gstin',
+          settingValue: '',
+          category: 'Finance',
+          isSecret: 'false',
+          description: 'Vertex Global Tech GSTIN (optional)'
         }, 'SYSTEM');
       }
     }

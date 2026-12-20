@@ -108,6 +108,12 @@ var Utils = {
     return digits.length >= 8 && digits.length <= 15;
   },
 
+  isValidGstin: function (gst) {
+    if (!gst) return true; // optional
+    var clean = String(gst).trim().toUpperCase();
+    return /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(clean);
+  },
+
   parseJsonSafe: function (str, fallback) {
     if (str === null || str === undefined || str === '') return fallback;
     if (typeof str === 'object') return str;

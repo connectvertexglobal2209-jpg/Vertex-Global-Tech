@@ -463,7 +463,7 @@ var ClientPortal = {
         (invs.length ? invs.map(function (i) {
           var isPaid = i.status === 'Paid' || Number(i.balanceAmount) <= 0;
           var act = isPaid
-            ? '<span class="badge badge-success">Paid &bull; Receipt Ready</span>'
+            ? '<span class="badge badge-success">Paid &bull; Receipt Ready</span> <a class="btn btn-sm" href="#/portal/documents">Download Bill</a>'
             : (upiId
                 ? '<button class="btn btn-primary btn-sm" onclick="ClientPortal.openUpiQrModal(\'' + i.id + '\',\'' + App.esc(i.invoiceNumber) + '\',' + i.balanceAmount + ',\'' + App.esc(i.paymentTerms) + '\')">Pay via UPI QR</button>'
                 : '<span class="text-muted">Awaiting UPI setup</span>');

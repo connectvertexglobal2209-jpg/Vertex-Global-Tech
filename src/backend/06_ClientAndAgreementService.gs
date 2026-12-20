@@ -15,7 +15,10 @@ var ClientService = {
     var city = Utils.cleanString(payload.city, 80);
     var state = Utils.cleanString(payload.state, 80);
     var country = Utils.cleanString(payload.country, 80);
-    var gstNumber = Utils.cleanString(payload.gstNumber, 30);
+    var gstNumber = Utils.cleanString(payload.gstNumber, 30).toUpperCase();
+    if (gstNumber && !Utils.isValidGstin(gstNumber)) {
+      throw new Error('VALIDATION_ERROR: Invalid GSTIN format. Expected 15-character GSTIN (e.g. 24AAAAA0000A1Z5) or leave blank.');
+    }
     var website = Utils.cleanString(payload.website, 200);
     var businessRequirements = Utils.cleanString(payload.businessRequirements, 2000);
     var password = String(payload.password || '');
@@ -238,7 +241,14 @@ var ClientService = {
     for (var i = 0; i < allowedProfileFields.length; i++) {
       var f = allowedProfileFields[i];
       if (patch[f] !== undefined) {
-        profPatch[f] = Utils.cleanString(patch[f], f === 'businessRequirements' ? 2000 : 300);
+        var val = Utils.cleanString(patch[f], f === 'businessRequirements' ? 2000 : 300);
+        if (f === 'gstNumber') {
+          val = val.toUpperCase();
+          if (val && !Utils.isValidGstin(val)) {
+            throw new Error('VALIDATION_ERROR: Invalid 15-character GSTIN format.');
+          }
+        }
+        profPatch[f] = val;
       }
     }
     if (patch.logoDataUrl !== undefined) {
