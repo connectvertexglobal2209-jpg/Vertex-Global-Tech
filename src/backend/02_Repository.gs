@@ -7,6 +7,7 @@
 
 var Repo = {
   _ss: null,
+  _sheets: {},
   _memoryCache: {},
 
   getSpreadsheet: function () {
@@ -34,6 +35,7 @@ var Repo = {
     if (!cols) {
       throw new Error('UNKNOWN_TABLE: ' + tableName);
     }
+    if (Repo._sheets[tableName]) return Repo._sheets[tableName];
     var ss = Repo.getSpreadsheet();
     var sheet = ss.getSheetByName(tableName);
     if (!sheet) {
@@ -41,6 +43,7 @@ var Repo = {
       sheet.getRange(1, 1, 1, cols.length).setValues([cols]);
       sheet.setFrozenRows(1);
     }
+    Repo._sheets[tableName] = sheet;
     return sheet;
   },
 
@@ -232,7 +235,6 @@ var Repo = {
         rowValues.push(val === undefined || val === null ? '' : val);
       }
       sheet.appendRow(rowValues);
-      try { SpreadsheetApp.flush(); } catch (e) {}
       Repo.clearCache(tableName);
       return item;
     });
@@ -283,7 +285,6 @@ var Repo = {
         updatedArr.push(v === undefined || v === null ? '' : v);
       }
       sheet.getRange(targetRow, 1, 1, headers.length).setValues([updatedArr]);
-      try { SpreadsheetApp.flush(); } catch (e) {}
       Repo.clearCache(tableName);
       return obj;
     });

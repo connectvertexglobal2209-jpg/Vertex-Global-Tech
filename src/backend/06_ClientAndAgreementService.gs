@@ -102,11 +102,14 @@ var ClientService = {
         logoDataUrl: logoDataUrl
       }, userId);
 
-      // Initialize Drive folder tree for client (non-blocking if Drive temporarily unavailable)
-      try {
-        DriveService.ensureClientFolders(clientCode, clientId, userId);
-      } catch (e) {
-        Utils.logError('ClientService.registerClient.driveInit', e, requestId);
+      // Initialize Drive folder tree during registration only if documents are attached;
+      // otherwise Drive folders are created lazily on agreement signing / first upload for fast signup.
+      if (payload.documents && payload.documents.length) {
+        try {
+          DriveService.ensureClientFolders(clientCode, clientId, userId);
+        } catch (e) {
+          Utils.logError('ClientService.registerClient.driveInit', e, requestId);
+        }
       }
 
       // Queue any uploaded onboarding documents
