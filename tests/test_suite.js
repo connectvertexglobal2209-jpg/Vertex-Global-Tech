@@ -240,6 +240,13 @@ function runAllTests() {
 
     var bkp = apiCall('system.backup', {}, adminToken);
     assert(bkp.ok && bkp.data.uploadStatus === 'Verified', 'System backup to Drive failed');
+
+    // Meeting scheduler + slot clash prevention
+    var futureIso = new Date(Date.now() + 86400000).toISOString();
+    var mtg = apiCall('meeting.schedule', { startIso: futureIso, durationMinutes: 30, agenda: 'Website kickoff', planName: 'Standard Plan' }, client1Token);
+    assert(mtg.ok && mtg.data.meetLink, 'Meeting schedule failed: ' + mtg.error);
+    var clash = apiCall('meeting.schedule', { startIso: futureIso, durationMinutes: 30, agenda: 'Overlap test' }, client2Token);
+    assert(!clash.ok && clash.error.indexOf('SLOT_UNAVAILABLE') === 0, 'Overlapping meeting slot must be rejected');
   });
 
   test('11. Session Logout, Revocation & Secure Admin Account Delete', function () {

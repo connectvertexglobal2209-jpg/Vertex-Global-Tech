@@ -213,6 +213,7 @@ var Config = {
     DriveFolders: ['id', 'folderKey', 'clientId', 'folderName', 'parentFolderId', 'driveFolderId', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     UploadJobs: ['id', 'documentId', 'clientId', 'targetFolderKey', 'fileName', 'mimeType', 'base64Payload', 'checksumSha256', 'retryCount', 'nextRetryAt', 'lastError', 'driveFileId', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     SystemSettings: ['id', 'settingKey', 'settingValue', 'category', 'isSecret', 'description', 'createdAt', 'updatedAt', 'createdBy'],
-    IdempotencyKeys: ['id', 'key', 'action', 'responseJson', 'expiresAt', 'createdAt', 'updatedAt', 'createdBy']
+    IdempotencyKeys: ['id', 'key', 'action', 'responseJson', 'expiresAt', 'createdAt', 'updatedAt', 'createdBy'],
+    Meetings: ['id', 'meetingCode', 'clientId', 'clientName', 'companyName', 'clientEmail', 'serviceId', 'serviceName', 'planName', 'agenda', 'startIso', 'endIso', 'durationMinutes', 'meetLink', 'calendarEventId', 'status', 'createdAt', 'updatedAt', 'createdBy']
   }
 };

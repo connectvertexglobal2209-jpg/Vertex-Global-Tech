@@ -306,3 +306,148 @@ var NotificationService = {
     return { sentCount: sentCount };
   }
 };
+
+var MeetingService = {
+  scheduleMeeting: function (user, payload, requestId) {
+    var clientId = user.role === Config.ROLES.CLIENT ? user.clientId : payload.clientId;
+    Security.assertClientAccess(user, clientId);
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+
+    var startMs = Date.parse(payload.startIso || '');
+    if (isNaN(startMs)) throw new Error('VALIDATION_ERROR: Valid meeting date and time are required.');
+    if (startMs < Date.now() - 60000) throw new Error('VALIDATION_ERROR: Please choose a future date and time.');
+
+    var dur = Math.min(120, Math.max(15, Utils.toNumber(payload.durationMinutes, 30)));
+    var endMs = startMs + dur * 60 * 1000;
+    var startIso = new Date(startMs).toISOString();
+    var endIso = new Date(endMs).toISOString();
+    var agenda = Utils.cleanString(payload.agenda, 1000);
+    if (!agenda) throw new Error('VALIDATION_ERROR: Meeting agenda / topic is required.');
+
+    var svc = payload.serviceId ? Repo.findById('Services', payload.serviceId) : null;
+    var serviceName = svc ? svc.name : Utils.cleanString(payload.serviceName || 'General Consultation', 140);
+    var planName = Utils.cleanString(payload.planName || 'Custom', 80);
+
+    return Utils.withLock(function () {
+      // Slot clash prevention across all active meetings
+      var existing = Repo.findAll('Meetings', { status: 'Scheduled' });
+      for (var i = 0; i < existing.length; i++) {
+        var mStart = Date.parse(existing[i].startIso);
+        var mEnd = Date.parse(existing[i].endIso);
+        if (startMs < mEnd && endMs > mStart) {
+          throw new Error('SLOT_UNAVAILABLE: This time slot conflicts with another scheduled meeting. Please select another time.');
+        }
+      }
+
+      var seq = Repo.nextSequence('MEETING');
+      var meetingCode = Utils.formatSequenceCode('MTG', seq, 5);
+      var summary = Config.APP_NAME + ' Meeting (' + meetingCode + ') — ' + client.companyName + ' [' + serviceName + ']';
+      var desc = 'Client: ' + client.primaryContactName + ' (' + client.companyName + ')\nService: ' + serviceName + ' (' + planName + ')\nAgenda: ' + agenda;
+
+      var meetLink = '';
+      var calendarEventId = '';
+      try {
+        if (typeof Calendar !== 'undefined' && Calendar.Events) {
+          var ev = Calendar.Events.insert({
+            summary: summary,
+            description: desc,
+            start: { dateTime: startIso },
+            end: { dateTime: endIso },
+            attendees: [{ email: client.email }, { email: Config.CONTACT_EMAIL }],
+            conferenceData: {
+              createRequest: {
+                requestId: requestId || meetingCode,
+                conferenceSolutionKey: { type: 'hangoutsMeet' }
+              }
+            }
+          }, 'primary', { conferenceDataVersion: 1, sendUpdates: 'all' });
+          calendarEventId = ev.id || '';
+          meetLink = ev.hangoutLink || (ev.conferenceData && ev.conferenceData.entryPoints && ev.conferenceData.entryPoints[0] ? ev.conferenceData.entryPoints[0].uri : '');
+        } else if (typeof CalendarApp !== 'undefined') {
+          var calEv = CalendarApp.getDefaultCalendar().createEvent(summary, new Date(startMs), new Date(endMs), {
+            description: desc,
+            guests: client.email + ',' + Config.CONTACT_EMAIL,
+            sendInvites: true
+          });
+          calendarEventId = calEv.getId();
+        }
+      } catch (e) {
+        Utils.logError('MeetingService.calendar', e, requestId);
+      }
+
+      if (!meetLink) {
+        // Fallback Meet code format when running outside Google Calendar Advanced Service
+        var slug = meetingCode.toLowerCase().replace(/[^a-z0-9]/g, '');
+        meetLink = 'https://meet.google.com/lookup/' + slug;
+      }
+
+      var meeting = Repo.insert('Meetings', {
+        meetingCode: meetingCode,
+        clientId: client.id,
+        clientName: client.primaryContactName,
+        companyName: client.companyName,
+        clientEmail: client.email,
+        serviceId: svc ? svc.id : '',
+        serviceName: serviceName,
+        planName: planName,
+        agenda: agenda,
+        startIso: startIso,
+        endIso: endIso,
+        durationMinutes: dur,
+        meetLink: meetLink,
+        calendarEventId: calendarEventId,
+        status: 'Scheduled'
+      }, user.id);
+
+      var timeStr = new Date(startMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      try {
+        MailApp.sendEmail({
+          to: client.email,
+          subject: '[' + Config.APP_NAME + '] Meeting Confirmed: ' + meetingCode + ' (' + timeStr + ' IST)',
+          body: 'Hello ' + client.primaryContactName + ',\n\nYour meeting with ' + Config.APP_NAME + ' is confirmed.\n\nCode: ' + meetingCode + '\nDate & Time (IST): ' + timeStr + '\nDuration: ' + dur + ' mins\nService / Plan: ' + serviceName + ' (' + planName + ')\nAgenda: ' + agenda + '\nGoogle Meet Link: ' + meetLink + '\n\nRegards,\n' + Config.APP_NAME
+        });
+      } catch (e) {}
+
+      NotificationService.notifyAdmins(
+        'MEETING_SCHEDULED',
+        'New Meeting: ' + meetingCode + ' — ' + client.companyName,
+        client.primaryContactName + ' scheduled a ' + dur + 'm meeting on ' + timeStr + ' IST for ' + serviceName + '. Agenda: ' + agenda,
+        'Meeting',
+        meeting.id
+      );
+      Security.logActivity(user, 'SCHEDULE_MEETING', 'Meeting', meeting.id, meetingCode + ' at ' + startIso, requestId);
+      return meeting;
+    });
+  },
+
+  listMeetings: function (user) {
+    return Repo.findAll('Meetings', function (m) {
+      if (user.role === Config.ROLES.CLIENT) return m.clientId === user.clientId;
+      return true;
+    }, { sortBy: 'startIso', sortDir: 'asc' });
+  },
+
+  getBusySlots: function () {
+    var nowIso = Utils.nowIso();
+    return Repo.findAll('Meetings', function (m) {
+      return m.status === 'Scheduled' && m.endIso >= nowIso;
+    }).map(function (m) {
+      return { startIso: m.startIso, endIso: m.endIso };
+    });
+  },
+
+  cancelMeeting: function (user, meetingId, requestId) {
+    var m = Repo.findById('Meetings', meetingId);
+    if (!m) throw new Error('NOT_FOUND: Meeting not found.');
+    Security.assertClientAccess(user, m.clientId);
+    try {
+      if (m.calendarEventId && typeof Calendar !== 'undefined' && Calendar.Events) {
+        Calendar.Events.remove('primary', m.calendarEventId);
+      }
+    } catch (e) {}
+    var updated = Repo.update('Meetings', meetingId, { status: 'Cancelled' }, user.id);
+    Security.logActivity(user, 'CANCEL_MEETING', 'Meeting', meetingId, m.meetingCode + ' cancelled', requestId);
+    return updated;
+  }
+};

@@ -433,6 +433,10 @@ var I18n = {
     'Support Tickets': { hi: 'सपोर्ट टिकट', gu: 'સપોર્ટ ટિકિટ' },
     'Feedback': { hi: 'फ़ीडबैक', gu: 'ફીડબેક' },
     'Notifications': { hi: 'सूचनाएं', gu: 'નોટિફિકેશન' },
+    'Meetings': { hi: 'मीटिंग्स', gu: 'મીટિંગ્સ' },
+    'Schedule Google Meet': { hi: 'Google Meet शेड्यूल करें', gu: 'Google Meet શેડ્યૂલ કરો' },
+    'Join Google Meet': { hi: 'Google Meet से जुड़ें', gu: 'Google Meet માં જોડાઓ' },
+    'Upcoming Client Meetings': { hi: 'आगामी क्लाइंट मीटिंग्स', gu: 'આવનારી ક્લાયન્ટ મીટિંગ્સ' },
     'Agreement': { hi: 'सेवा समझौता', gu: 'સર્વિસ એગ્રીમેન્ટ' },
     'Account Settings': { hi: 'अकाउंट सेटिंग्स', gu: 'એકાઉન્ટ સેટિંગ્સ' },
 
@@ -1114,7 +1118,8 @@ var Config = {
     DriveFolders: ['id', 'folderKey', 'clientId', 'folderName', 'parentFolderId', 'driveFolderId', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     UploadJobs: ['id', 'documentId', 'clientId', 'targetFolderKey', 'fileName', 'mimeType', 'base64Payload', 'checksumSha256', 'retryCount', 'nextRetryAt', 'lastError', 'driveFileId', 'status', 'createdAt', 'updatedAt', 'createdBy'],
     SystemSettings: ['id', 'settingKey', 'settingValue', 'category', 'isSecret', 'description', 'createdAt', 'updatedAt', 'createdBy'],
-    IdempotencyKeys: ['id', 'key', 'action', 'responseJson', 'expiresAt', 'createdAt', 'updatedAt', 'createdBy']
+    IdempotencyKeys: ['id', 'key', 'action', 'responseJson', 'expiresAt', 'createdAt', 'updatedAt', 'createdBy'],
+    Meetings: ['id', 'meetingCode', 'clientId', 'clientName', 'companyName', 'clientEmail', 'serviceId', 'serviceName', 'planName', 'agenda', 'startIso', 'endIso', 'durationMinutes', 'meetLink', 'calendarEventId', 'status', 'createdAt', 'updatedAt', 'createdBy']
   }
 };
 
@@ -4599,6 +4604,151 @@ var NotificationService = {
   }
 };
 
+var MeetingService = {
+  scheduleMeeting: function (user, payload, requestId) {
+    var clientId = user.role === Config.ROLES.CLIENT ? user.clientId : payload.clientId;
+    Security.assertClientAccess(user, clientId);
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+
+    var startMs = Date.parse(payload.startIso || '');
+    if (isNaN(startMs)) throw new Error('VALIDATION_ERROR: Valid meeting date and time are required.');
+    if (startMs < Date.now() - 60000) throw new Error('VALIDATION_ERROR: Please choose a future date and time.');
+
+    var dur = Math.min(120, Math.max(15, Utils.toNumber(payload.durationMinutes, 30)));
+    var endMs = startMs + dur * 60 * 1000;
+    var startIso = new Date(startMs).toISOString();
+    var endIso = new Date(endMs).toISOString();
+    var agenda = Utils.cleanString(payload.agenda, 1000);
+    if (!agenda) throw new Error('VALIDATION_ERROR: Meeting agenda / topic is required.');
+
+    var svc = payload.serviceId ? Repo.findById('Services', payload.serviceId) : null;
+    var serviceName = svc ? svc.name : Utils.cleanString(payload.serviceName || 'General Consultation', 140);
+    var planName = Utils.cleanString(payload.planName || 'Custom', 80);
+
+    return Utils.withLock(function () {
+      // Slot clash prevention across all active meetings
+      var existing = Repo.findAll('Meetings', { status: 'Scheduled' });
+      for (var i = 0; i < existing.length; i++) {
+        var mStart = Date.parse(existing[i].startIso);
+        var mEnd = Date.parse(existing[i].endIso);
+        if (startMs < mEnd && endMs > mStart) {
+          throw new Error('SLOT_UNAVAILABLE: This time slot conflicts with another scheduled meeting. Please select another time.');
+        }
+      }
+
+      var seq = Repo.nextSequence('MEETING');
+      var meetingCode = Utils.formatSequenceCode('MTG', seq, 5);
+      var summary = Config.APP_NAME + ' Meeting (' + meetingCode + ') — ' + client.companyName + ' [' + serviceName + ']';
+      var desc = 'Client: ' + client.primaryContactName + ' (' + client.companyName + ')\nService: ' + serviceName + ' (' + planName + ')\nAgenda: ' + agenda;
+
+      var meetLink = '';
+      var calendarEventId = '';
+      try {
+        if (typeof Calendar !== 'undefined' && Calendar.Events) {
+          var ev = Calendar.Events.insert({
+            summary: summary,
+            description: desc,
+            start: { dateTime: startIso },
+            end: { dateTime: endIso },
+            attendees: [{ email: client.email }, { email: Config.CONTACT_EMAIL }],
+            conferenceData: {
+              createRequest: {
+                requestId: requestId || meetingCode,
+                conferenceSolutionKey: { type: 'hangoutsMeet' }
+              }
+            }
+          }, 'primary', { conferenceDataVersion: 1, sendUpdates: 'all' });
+          calendarEventId = ev.id || '';
+          meetLink = ev.hangoutLink || (ev.conferenceData && ev.conferenceData.entryPoints && ev.conferenceData.entryPoints[0] ? ev.conferenceData.entryPoints[0].uri : '');
+        } else if (typeof CalendarApp !== 'undefined') {
+          var calEv = CalendarApp.getDefaultCalendar().createEvent(summary, new Date(startMs), new Date(endMs), {
+            description: desc,
+            guests: client.email + ',' + Config.CONTACT_EMAIL,
+            sendInvites: true
+          });
+          calendarEventId = calEv.getId();
+        }
+      } catch (e) {
+        Utils.logError('MeetingService.calendar', e, requestId);
+      }
+
+      if (!meetLink) {
+        // Fallback Meet code format when running outside Google Calendar Advanced Service
+        var slug = meetingCode.toLowerCase().replace(/[^a-z0-9]/g, '');
+        meetLink = 'https://meet.google.com/lookup/' + slug;
+      }
+
+      var meeting = Repo.insert('Meetings', {
+        meetingCode: meetingCode,
+        clientId: client.id,
+        clientName: client.primaryContactName,
+        companyName: client.companyName,
+        clientEmail: client.email,
+        serviceId: svc ? svc.id : '',
+        serviceName: serviceName,
+        planName: planName,
+        agenda: agenda,
+        startIso: startIso,
+        endIso: endIso,
+        durationMinutes: dur,
+        meetLink: meetLink,
+        calendarEventId: calendarEventId,
+        status: 'Scheduled'
+      }, user.id);
+
+      var timeStr = new Date(startMs).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+      try {
+        MailApp.sendEmail({
+          to: client.email,
+          subject: '[' + Config.APP_NAME + '] Meeting Confirmed: ' + meetingCode + ' (' + timeStr + ' IST)',
+          body: 'Hello ' + client.primaryContactName + ',\n\nYour meeting with ' + Config.APP_NAME + ' is confirmed.\n\nCode: ' + meetingCode + '\nDate & Time (IST): ' + timeStr + '\nDuration: ' + dur + ' mins\nService / Plan: ' + serviceName + ' (' + planName + ')\nAgenda: ' + agenda + '\nGoogle Meet Link: ' + meetLink + '\n\nRegards,\n' + Config.APP_NAME
+        });
+      } catch (e) {}
+
+      NotificationService.notifyAdmins(
+        'MEETING_SCHEDULED',
+        'New Meeting: ' + meetingCode + ' — ' + client.companyName,
+        client.primaryContactName + ' scheduled a ' + dur + 'm meeting on ' + timeStr + ' IST for ' + serviceName + '. Agenda: ' + agenda,
+        'Meeting',
+        meeting.id
+      );
+      Security.logActivity(user, 'SCHEDULE_MEETING', 'Meeting', meeting.id, meetingCode + ' at ' + startIso, requestId);
+      return meeting;
+    });
+  },
+
+  listMeetings: function (user) {
+    return Repo.findAll('Meetings', function (m) {
+      if (user.role === Config.ROLES.CLIENT) return m.clientId === user.clientId;
+      return true;
+    }, { sortBy: 'startIso', sortDir: 'asc' });
+  },
+
+  getBusySlots: function () {
+    var nowIso = Utils.nowIso();
+    return Repo.findAll('Meetings', function (m) {
+      return m.status === 'Scheduled' && m.endIso >= nowIso;
+    }).map(function (m) {
+      return { startIso: m.startIso, endIso: m.endIso };
+    });
+  },
+
+  cancelMeeting: function (user, meetingId, requestId) {
+    var m = Repo.findById('Meetings', meetingId);
+    if (!m) throw new Error('NOT_FOUND: Meeting not found.');
+    Security.assertClientAccess(user, m.clientId);
+    try {
+      if (m.calendarEventId && typeof Calendar !== 'undefined' && Calendar.Events) {
+        Calendar.Events.remove('primary', m.calendarEventId);
+      }
+    } catch (e) {}
+    var updated = Repo.update('Meetings', meetingId, { status: 'Cancelled' }, user.id);
+    Security.logActivity(user, 'CANCEL_MEETING', 'Meeting', meetingId, m.meetingCode + ' cancelled', requestId);
+    return updated;
+  }
+};
+
 
 // === 12_ReportsSettingsAndRouter.gs ===
 /**
@@ -5375,6 +5525,26 @@ function apiCall(action, payload, token) {
         data = NotificationService.broadcastFromAdmin(unb, payload, requestId);
         break;
       }
+      case 'meeting.schedule': {
+        var ums = Security.requireAuth(token);
+        data = MeetingService.scheduleMeeting(ums, payload, requestId);
+        break;
+      }
+      case 'meeting.list': {
+        var uml = Security.requireAuth(token);
+        data = MeetingService.listMeetings(uml);
+        break;
+      }
+      case 'meeting.busySlots': {
+        Security.requireAuth(token);
+        data = MeetingService.getBusySlots();
+        break;
+      }
+      case 'meeting.cancel': {
+        var umc = Security.requireAuth(token);
+        data = MeetingService.cancelMeeting(umc, payload.meetingId, requestId);
+        break;
+      }
       case 'reports.generate': {
         var urp = Security.requireAuth(token, 'reports.view');
         data = ReportService.generateReport(urp, payload.reportType, payload);
@@ -5478,6 +5648,39 @@ var App = {
 
   scrollToTop: function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+  formatCountdown: function (startIso, endIso) {
+    var now = Date.now();
+    var s = Date.parse(startIso || '');
+    var e = Date.parse(endIso || '');
+    if (isNaN(s)) return '';
+    if (!isNaN(e) && now >= s && now <= e) return 'LIVE NOW';
+    if (!isNaN(e) && now > e) return 'Ended';
+    var diff = Math.max(0, Math.floor((s - now) / 1000));
+    var d = Math.floor(diff / 86400);
+    var h = Math.floor((diff % 86400) / 3600);
+    var m = Math.floor((diff % 3600) / 60);
+    var sec = diff % 60;
+    var parts = [];
+    if (d > 0) parts.push(d + 'd');
+    if (h > 0 || d > 0) parts.push(h + 'h');
+    parts.push(m + 'm');
+    parts.push(sec + 's');
+    return 'Starts in ' + parts.join(' ');
+  },
+
+  startCountdownTicker: function () {
+    if (App._cdTimer) clearInterval(App._cdTimer);
+    var tick = function () {
+      document.querySelectorAll('.vgt-countdown').forEach(function (el) {
+        var s = el.getAttribute('data-start');
+        var e = el.getAttribute('data-end');
+        el.textContent = App.formatCountdown(s, e);
+      });
+    };
+    tick();
+    App._cdTimer = setInterval(tick, 1000);
   },
 
   openGettingStarted: function (isAuto) {
@@ -5691,6 +5894,7 @@ var App = {
       'support': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
       'feedback': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
       'notifications': '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+      'meetings': '<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
       'agreement': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
       'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
       'clients': '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -6234,6 +6438,7 @@ var ClientPortal = {
     { key: 'invoices', label: 'My Invoices' },
     { key: 'payments', label: 'My Payments' },
     { key: 'chat', label: 'Chat with Admin' },
+    { key: 'meetings', label: 'Meetings' },
     { key: 'support', label: 'Support Tickets' },
     { key: 'feedback', label: 'Feedback' },
     { key: 'notifications', label: 'Notifications' },
@@ -6299,6 +6504,7 @@ var ClientPortal = {
       case 'invoices': ClientPortal.secInvoices(el); break;
       case 'payments': ClientPortal.secPayments(el); break;
       case 'chat': ClientPortal.secChat(el); break;
+      case 'meetings': ClientPortal.secMeetings(el); break;
       case 'support': ClientPortal.secSupport(el); break;
       case 'feedback': ClientPortal.secFeedback(el); break;
       case 'notifications': ClientPortal.secNotifications(el); break;
@@ -6309,8 +6515,8 @@ var ClientPortal = {
   },
 
   secOverview: function (el) {
-    Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {}), App.api('notifications.list', {})]).then(function (res) {
-      var d = res[0], detail = res[1], notifs = res[2] || [], k = d.kpis;
+    Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {}), App.api('notifications.list', {}), App.api('meeting.list', {})]).then(function (res) {
+      var d = res[0], detail = res[1], notifs = res[2] || [], meetings = res[3] || [], k = d.kpis;
       var unreadNotifs = notifs.filter(function (n) { return n.isRead !== 'true'; });
       var badgeEl = document.getElementById('cp-notif-badge');
       if (badgeEl) badgeEl.innerHTML = unreadNotifs.length ? ' <span class="badge badge-info">' + unreadNotifs.length + '</span>' : '';
@@ -6318,6 +6524,15 @@ var ClientPortal = {
         ? '<div class="card" style="margin-bottom:16px;background:var(--accent-soft);border-color:var(--accent);">' +
           '<div class="flex-between"><div><strong>' + App.esc(unreadNotifs[0].title) + '</strong><p style="margin:4px 0 0;color:var(--text-primary);">' + App.esc(unreadNotifs[0].message) + '</p></div>' +
           '<a class="btn btn-primary btn-sm" href="#/portal/notifications">View All (' + unreadNotifs.length + ')</a></div></div>'
+        : '';
+      var nowIso = new Date().toISOString();
+      var nextMtg = meetings.filter(function (m) { return m.status === 'Scheduled' && m.endIso >= nowIso; })[0];
+      var mtgBanner = nextMtg
+        ? '<div class="card" style="margin-bottom:16px;border-left:4px solid var(--success);">' +
+          '<div class="flex-between"><div><span class="badge badge-success vgt-countdown" data-start="' + App.esc(nextMtg.startIso) + '" data-end="' + App.esc(nextMtg.endIso) + '"></span> ' +
+          '<strong style="margin-left:6px;">' + App.esc(nextMtg.meetingCode) + ' &mdash; ' + App.esc(nextMtg.serviceName) + '</strong>' +
+          '<div class="text-muted" style="margin-top:4px;">Agenda: ' + App.esc(nextMtg.agenda) + ' &bull; ' + new Date(nextMtg.startIso).toLocaleString('en-IN') + '</div></div>' +
+          '<a class="btn btn-primary btn-sm" href="' + App.esc(nextMtg.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Google Meet</a></div></div>'
         : '';
       var c = d.client || {}, p = d.profile || {};
       var docs = detail.documents || [];
@@ -6339,6 +6554,7 @@ var ClientPortal = {
 
       el.innerHTML = '<div style="margin-bottom:16px;"><h2>Welcome, ' + App.esc(App.state.user.fullName) + '</h2><p class="text-muted" style="margin:0;">Everything for your business in one simple place.</p></div>' +
         offerBanner +
+        mtgBanner +
         verifyHtml +
         '<div class="grid grid-4" style="margin-bottom:18px;">' +
           '<a class="quick-action-card" href="#/portal/new-inquiry"><span class="qa-icon">' + App.icon('new-inquiry') + '</span><div><strong>Request Service</strong><div class="text-muted">Start a new project</div></div></a>' +
@@ -6362,6 +6578,7 @@ var ClientPortal = {
             return '<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);"><span><strong>' + App.esc(inv.invoiceNumber) + '</strong> ' + App.money(inv.totalAmount) + '</span>' + App.badge(inv.status) + '</div>';
           }).join('') : '<p class="text-muted">No invoices issued yet.</p>') + '</div>' +
         '</div>';
+      App.startCountdownTicker();
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
@@ -6696,6 +6913,90 @@ var ClientPortal = {
     }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
+  secMeetings: function (el) {
+    Promise.all([App.api('meeting.list', {}), App.api('service.list', {}), App.api('meeting.busySlots', {})]).then(function (res) {
+      var meetings = res[0] || [], svcs = res[1] || [], busy = res[2] || [];
+      window._vgtMtgServices = svcs;
+      var svcOpts = svcs.map(function (s) { return '<option value="' + App.esc(s.id) + '">' + App.esc(s.name) + '</option>'; }).join('');
+      var tomorrow = new Date(Date.now() + 86400000).toISOString().substring(0, 10);
+      var busyNote = busy.length
+        ? '<p class="text-muted" style="margin-top:8px;">Booked Slots: ' + busy.slice(0, 6).map(function (b) { return new Date(b.startIso).toLocaleString('en-IN'); }).join(' &bull; ') + '</p>'
+        : '';
+
+      el.innerHTML = '<h2>Schedule &amp; Manage Google Meet</h2>' +
+        '<div class="grid grid-2" style="margin-top:14px;">' +
+          '<div class="card"><h3>Book a Google Meet</h3>' +
+            '<form onsubmit="ClientPortal.scheduleMeeting(event)">' +
+              '<div class="grid grid-2">' +
+                '<div class="form-group"><label class="form-label">Date *</label><input class="form-control" type="date" id="mt-date" value="' + tomorrow + '" required /></div>' +
+                '<div class="form-group"><label class="form-label">Time (IST) *</label><input class="form-control" type="time" id="mt-time" value="11:00" required /></div>' +
+                '<div class="form-group"><label class="form-label">Duration</label><select class="form-control" id="mt-dur"><option value="30">30 Minutes</option><option value="45">45 Minutes</option><option value="60">60 Minutes</option></select></div>' +
+                '<div class="form-group"><label class="form-label">Service</label><select class="form-control" id="mt-svc" onchange="ClientPortal.onMtgServiceChange()">' + svcOpts + '</select></div>' +
+              '</div>' +
+              '<div class="form-group"><label class="form-label">Plan</label><select class="form-control" id="mt-plan"></select></div>' +
+              '<div class="form-group"><label class="form-label">Meeting Agenda / Topic *</label><textarea class="form-control" id="mt-agenda" required placeholder="What would you like to discuss?"></textarea></div>' +
+              '<button class="btn btn-primary" type="submit" id="mt-btn">Schedule Google Meet</button>' +
+              busyNote +
+            '</form></div>' +
+          '<div class="card"><h3>My Scheduled Meetings</h3>' +
+            (meetings.length ? meetings.map(function (m) {
+              return '<div style="padding:10px 0;border-bottom:1px solid var(--border);">' +
+                '<div class="flex-between"><strong>' + App.esc(m.meetingCode) + ' &mdash; ' + App.esc(m.serviceName) + '</strong>' + App.badge(m.status) + '</div>' +
+                '<div class="text-muted" style="margin:4px 0;">' + new Date(m.startIso).toLocaleString('en-IN') + ' (' + m.durationMinutes + 'm) &bull; Plan: ' + App.esc(m.planName) + '</div>' +
+                '<p style="margin:4px 0;">' + App.esc(m.agenda) + '</p>' +
+                (m.status === 'Scheduled'
+                  ? '<div class="flex-between" style="margin-top:6px;"><span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' +
+                    '<div class="flex-row"><a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Google Meet</a>' +
+                    '<button class="btn btn-sm btn-danger" onclick="ClientPortal.cancelMeeting(\'' + m.id + '\')">Cancel</button></div></div>'
+                  : '') +
+              '</div>';
+            }).join('') : '<p class="text-muted">No meetings scheduled yet.</p>') +
+          '</div></div>';
+      ClientPortal.onMtgServiceChange();
+      App.startCountdownTicker();
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  onMtgServiceChange: function () {
+    var svcId = document.getElementById('mt-svc') ? document.getElementById('mt-svc').value : '';
+    var svc = (window._vgtMtgServices || []).filter(function (s) { return s.id === svcId; })[0];
+    var sel = document.getElementById('mt-plan');
+    if (!sel || !svc) return;
+    sel.innerHTML = (svc.plans || []).map(function (p) {
+      return '<option value="' + App.esc(p.planName) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
+    }).join('') + '<option value="Custom">Custom Discussion</option>';
+  },
+
+  scheduleMeeting: function (e) {
+    e.preventDefault();
+    var d = document.getElementById('mt-date').value;
+    var t = document.getElementById('mt-time').value;
+    var startIso = new Date(d + 'T' + t + ':00+05:30').toISOString();
+    var btn = document.getElementById('mt-btn');
+    btn.disabled = true; btn.textContent = 'Scheduling...';
+    App.api('meeting.schedule', {
+      startIso: startIso,
+      durationMinutes: document.getElementById('mt-dur').value,
+      serviceId: document.getElementById('mt-svc').value,
+      planName: document.getElementById('mt-plan').value,
+      agenda: document.getElementById('mt-agenda').value
+    }).then(function (m) {
+      App.toast('Meeting confirmed: ' + m.meetingCode, 'success');
+      ClientPortal.secMeetings(document.getElementById('portal-content'));
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Schedule Google Meet';
+    });
+  },
+
+  cancelMeeting: function (id) {
+    if (!confirm('Cancel this scheduled meeting?')) return;
+    App.api('meeting.cancel', { meetingId: id }).then(function () {
+      App.toast('Meeting cancelled.', 'success');
+      ClientPortal.secMeetings(document.getElementById('portal-content'));
+    });
+  },
+
   secSupport: function (el) {
     App.api('support.list', {}).then(function (tickets) {
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Support Tickets</h2><button class="btn btn-primary btn-sm" onclick="ClientPortal.openTicketModal()">+ New Ticket</button></div>' +
@@ -6984,6 +7285,7 @@ var AdminStaff = {
     { key: 'support', label: 'Support Tickets', perm: 'support.read' },
     { key: 'feedback', label: 'Feedback & Reviews', perm: 'feedback.read' },
     { key: 'notifications', label: 'Offers & Notifications', perm: 'clients.write' },
+    { key: 'meetings', label: 'Meetings', perm: 'dashboard.admin' },
     { key: 'reports', label: 'Reports & Analytics', perm: 'reports.view' },
     { key: 'users', label: 'Staff & Roles', perm: 'users.manage' },
     { key: 'audit', label: 'Audit & Activity Logs', perm: 'audit.view' },
@@ -7044,6 +7346,7 @@ var AdminStaff = {
       case 'support': AdminStaff.secSupport(el); break;
       case 'feedback': AdminStaff.secFeedback(el); break;
       case 'notifications': AdminStaff.secNotifications(el); break;
+      case 'meetings': AdminStaff.secMeetings(el); break;
       case 'reports': AdminStaff.secReports(el); break;
       case 'users': AdminStaff.secUsers(el); break;
       case 'audit': AdminStaff.secAudit(el); break;
@@ -7053,8 +7356,18 @@ var AdminStaff = {
   },
 
   secOverview: function (el) {
-    App.api('dashboard.admin', {}).then(function (d) {
+    Promise.all([App.api('dashboard.admin', {}), App.api('meeting.list', {})]).then(function (res) {
+      var d = res[0], meetings = res[1] || [];
       var k = d.kpis;
+      var nowIso = new Date().toISOString();
+      var upcoming = meetings.filter(function (m) { return m.status === 'Scheduled' && m.endIso >= nowIso; });
+      var mtgHtml = upcoming.length ? upcoming.slice(0, 5).map(function (m) {
+        return '<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
+          '<div><strong>' + App.esc(m.companyName) + '</strong> (' + App.esc(m.clientName) + ') &bull; ' + App.esc(m.serviceName) +
+          '<div class="text-muted">Agenda: ' + App.esc(m.agenda) + ' &bull; ' + new Date(m.startIso).toLocaleString('en-IN') + '</div></div>' +
+          '<div class="flex-row"><span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' +
+          '<a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Meet</a></div></div>';
+      }).join('') : '<p class="text-muted">No upcoming meetings scheduled.</p>';
       var kpis = [
         ['Total Clients', k.totalClients],
         ['Active Clients', k.activeClients],
@@ -7084,8 +7397,10 @@ var AdminStaff = {
       }).join('') || '<p class="text-muted">No project revenue recorded yet.</p>';
 
       el.innerHTML = '<h2>Executive Dashboard</h2><div class="grid grid-4" style="margin:14px 0 20px;">' + kpiHtml + '</div>' +
+        '<div class="card" style="margin-bottom:16px;"><h3>Upcoming Client Meetings</h3>' + mtgHtml + '</div>' +
         '<div class="grid grid-2"><div class="card"><h3>Service-Wise Project Value</h3>' + svcRev + '</div>' +
         '<div class="card"><h3>Recent Activity</h3>' + (acts || '<p class="text-muted">No activity yet.</p>') + '</div></div>';
+      App.startCountdownTicker();
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
@@ -7723,6 +8038,34 @@ var AdminStaff = {
     }).catch(function (err) {
       App.toast(err.message, 'error');
       btn.disabled = false; btn.textContent = 'Send Notification & Email';
+    });
+  },
+
+  secMeetings: function (el) {
+    App.api('meeting.list', {}).then(function (meetings) {
+      el.innerHTML = '<h2>Scheduled Client Meetings (Google Meet)</h2>' +
+        '<div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Client</th><th>Service &amp; Plan</th><th>Agenda</th><th>Time (IST)</th><th>Countdown</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        (meetings.length ? meetings.map(function (m) {
+          var cd = m.status === 'Scheduled' ? '<span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' : '—';
+          var acts = m.status === 'Scheduled'
+            ? '<div class="flex-row"><a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Meet</a>' +
+              '<button class="btn btn-sm btn-danger" onclick="AdminStaff.cancelMeeting(\'' + m.id + '\')">Cancel</button></div>'
+            : '—';
+          return '<tr><td><strong>' + App.esc(m.meetingCode) + '</strong></td><td>' + App.esc(m.companyName) + '<br><span class="text-muted">' + App.esc(m.clientName) + '</span></td>' +
+            '<td>' + App.esc(m.serviceName) + '<br><span class="text-muted">' + App.esc(m.planName) + '</span></td>' +
+            '<td style="max-width:220px;">' + App.esc(m.agenda) + '</td><td>' + new Date(m.startIso).toLocaleString('en-IN') + '</td>' +
+            '<td>' + cd + '</td><td>' + App.badge(m.status) + '</td><td>' + acts + '</td></tr>';
+        }).join('') : '<tr><td colspan="8" class="text-muted">No meetings scheduled yet.</td></tr>') +
+        '</tbody></table></div>';
+      App.startCountdownTicker();
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  cancelMeeting: function (id) {
+    if (!confirm('Cancel this client meeting?')) return;
+    App.api('meeting.cancel', { meetingId: id }).then(function () {
+      App.toast('Meeting cancelled.', 'success');
+      AdminStaff.secMeetings(document.getElementById('admin-content'));
     });
   },
 

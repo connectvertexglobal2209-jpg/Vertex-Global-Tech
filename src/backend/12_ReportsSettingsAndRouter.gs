@@ -772,6 +772,26 @@ function apiCall(action, payload, token) {
         data = NotificationService.broadcastFromAdmin(unb, payload, requestId);
         break;
       }
+      case 'meeting.schedule': {
+        var ums = Security.requireAuth(token);
+        data = MeetingService.scheduleMeeting(ums, payload, requestId);
+        break;
+      }
+      case 'meeting.list': {
+        var uml = Security.requireAuth(token);
+        data = MeetingService.listMeetings(uml);
+        break;
+      }
+      case 'meeting.busySlots': {
+        Security.requireAuth(token);
+        data = MeetingService.getBusySlots();
+        break;
+      }
+      case 'meeting.cancel': {
+        var umc = Security.requireAuth(token);
+        data = MeetingService.cancelMeeting(umc, payload.meetingId, requestId);
+        break;
+      }
       case 'reports.generate': {
         var urp = Security.requireAuth(token, 'reports.view');
         data = ReportService.generateReport(urp, payload.reportType, payload);

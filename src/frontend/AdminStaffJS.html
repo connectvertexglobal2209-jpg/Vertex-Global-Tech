@@ -15,6 +15,7 @@ var AdminStaff = {
     { key: 'support', label: 'Support Tickets', perm: 'support.read' },
     { key: 'feedback', label: 'Feedback & Reviews', perm: 'feedback.read' },
     { key: 'notifications', label: 'Offers & Notifications', perm: 'clients.write' },
+    { key: 'meetings', label: 'Meetings', perm: 'dashboard.admin' },
     { key: 'reports', label: 'Reports & Analytics', perm: 'reports.view' },
     { key: 'users', label: 'Staff & Roles', perm: 'users.manage' },
     { key: 'audit', label: 'Audit & Activity Logs', perm: 'audit.view' },
@@ -75,6 +76,7 @@ var AdminStaff = {
       case 'support': AdminStaff.secSupport(el); break;
       case 'feedback': AdminStaff.secFeedback(el); break;
       case 'notifications': AdminStaff.secNotifications(el); break;
+      case 'meetings': AdminStaff.secMeetings(el); break;
       case 'reports': AdminStaff.secReports(el); break;
       case 'users': AdminStaff.secUsers(el); break;
       case 'audit': AdminStaff.secAudit(el); break;
@@ -84,8 +86,18 @@ var AdminStaff = {
   },
 
   secOverview: function (el) {
-    App.api('dashboard.admin', {}).then(function (d) {
+    Promise.all([App.api('dashboard.admin', {}), App.api('meeting.list', {})]).then(function (res) {
+      var d = res[0], meetings = res[1] || [];
       var k = d.kpis;
+      var nowIso = new Date().toISOString();
+      var upcoming = meetings.filter(function (m) { return m.status === 'Scheduled' && m.endIso >= nowIso; });
+      var mtgHtml = upcoming.length ? upcoming.slice(0, 5).map(function (m) {
+        return '<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
+          '<div><strong>' + App.esc(m.companyName) + '</strong> (' + App.esc(m.clientName) + ') &bull; ' + App.esc(m.serviceName) +
+          '<div class="text-muted">Agenda: ' + App.esc(m.agenda) + ' &bull; ' + new Date(m.startIso).toLocaleString('en-IN') + '</div></div>' +
+          '<div class="flex-row"><span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' +
+          '<a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Meet</a></div></div>';
+      }).join('') : '<p class="text-muted">No upcoming meetings scheduled.</p>';
       var kpis = [
         ['Total Clients', k.totalClients],
         ['Active Clients', k.activeClients],
@@ -115,8 +127,10 @@ var AdminStaff = {
       }).join('') || '<p class="text-muted">No project revenue recorded yet.</p>';
 
       el.innerHTML = '<h2>Executive Dashboard</h2><div class="grid grid-4" style="margin:14px 0 20px;">' + kpiHtml + '</div>' +
+        '<div class="card" style="margin-bottom:16px;"><h3>Upcoming Client Meetings</h3>' + mtgHtml + '</div>' +
         '<div class="grid grid-2"><div class="card"><h3>Service-Wise Project Value</h3>' + svcRev + '</div>' +
         '<div class="card"><h3>Recent Activity</h3>' + (acts || '<p class="text-muted">No activity yet.</p>') + '</div></div>';
+      App.startCountdownTicker();
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
@@ -754,6 +768,34 @@ var AdminStaff = {
     }).catch(function (err) {
       App.toast(err.message, 'error');
       btn.disabled = false; btn.textContent = 'Send Notification & Email';
+    });
+  },
+
+  secMeetings: function (el) {
+    App.api('meeting.list', {}).then(function (meetings) {
+      el.innerHTML = '<h2>Scheduled Client Meetings (Google Meet)</h2>' +
+        '<div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Client</th><th>Service &amp; Plan</th><th>Agenda</th><th>Time (IST)</th><th>Countdown</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        (meetings.length ? meetings.map(function (m) {
+          var cd = m.status === 'Scheduled' ? '<span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' : '—';
+          var acts = m.status === 'Scheduled'
+            ? '<div class="flex-row"><a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Meet</a>' +
+              '<button class="btn btn-sm btn-danger" onclick="AdminStaff.cancelMeeting(\'' + m.id + '\')">Cancel</button></div>'
+            : '—';
+          return '<tr><td><strong>' + App.esc(m.meetingCode) + '</strong></td><td>' + App.esc(m.companyName) + '<br><span class="text-muted">' + App.esc(m.clientName) + '</span></td>' +
+            '<td>' + App.esc(m.serviceName) + '<br><span class="text-muted">' + App.esc(m.planName) + '</span></td>' +
+            '<td style="max-width:220px;">' + App.esc(m.agenda) + '</td><td>' + new Date(m.startIso).toLocaleString('en-IN') + '</td>' +
+            '<td>' + cd + '</td><td>' + App.badge(m.status) + '</td><td>' + acts + '</td></tr>';
+        }).join('') : '<tr><td colspan="8" class="text-muted">No meetings scheduled yet.</td></tr>') +
+        '</tbody></table></div>';
+      App.startCountdownTicker();
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  cancelMeeting: function (id) {
+    if (!confirm('Cancel this client meeting?')) return;
+    App.api('meeting.cancel', { meetingId: id }).then(function () {
+      App.toast('Meeting cancelled.', 'success');
+      AdminStaff.secMeetings(document.getElementById('admin-content'));
     });
   },
 
