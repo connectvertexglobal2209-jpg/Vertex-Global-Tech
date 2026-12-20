@@ -13,11 +13,7 @@
         <div class="vgt-loader-ring"></div>
         <div class="vgt-loader-ring-inner"></div>
         <div class="vgt-loader-emblem">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M4.5 6.5L10.2 18L13.5 11.2" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M13.5 11.2L15.8 6.5H19.5" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="18.5" cy="16.5" r="2" fill="#38bdf8"/>
-          </svg>
+          <img id="vgt-loader-logo" alt="Vertex Global Tech" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />
         </div>
       </div>
       <div class="vgt-loader-title">Vertex Global Tech</div>
@@ -40,6 +36,12 @@
   <button type="button" id="back-to-top" class="back-to-top hidden" onclick="App.scrollToTop()" aria-label="Back to top" title="Back to top">&#8593;</button>
 
   <?!= include('frontend/LogoJS'); ?>
+  <script>
+    (function () {
+      var img = document.getElementById('vgt-loader-logo');
+      if (img && window.VGT_LOGO_URL) img.src = window.VGT_LOGO_URL;
+    })();
+  </script>
   <?!= include('frontend/I18nJS'); ?>
   <?!= include('frontend/AppJS'); ?>
   <?!= include('frontend/PublicSiteJS'); ?>
