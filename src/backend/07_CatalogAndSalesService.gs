@@ -196,6 +196,27 @@ var InquiryService = {
     var updated = Repo.update('Inquiries', inquiryId, patch, user.id);
     Security.logActivity(user, 'UPDATE_INQUIRY', 'Inquiry', inquiryId, 'Status: ' + updated.status, requestId);
     return updated;
+  },
+
+  updateSeoTargets: function (user, inquiryId, targetLocations, requestId) {
+    var inq = Repo.findById('Inquiries', inquiryId);
+    if (!inq) throw new Error('NOT_FOUND: Inquiry not found.');
+    Security.assertClientAccess(user, inq.clientId);
+    var cleanTargets = Utils.cleanString(targetLocations, 1000);
+    if (!cleanTargets) throw new Error('VALIDATION_ERROR: Please enter at least one target city or country.');
+
+    var baseReq = String(inq.requirements || '').replace(/\n?\[SEO Target Locations:[\s\S]*?\]/g, '').trim();
+    var newReq = (baseReq ? baseReq + '\n' : '') + '[SEO Target Locations: ' + cleanTargets + ']';
+    var updated = Repo.update('Inquiries', inquiryId, { requirements: newReq }, user.id);
+    Security.logActivity(user, 'UPDATE_SEO_TARGETS', 'Inquiry', inquiryId, 'Targets: ' + cleanTargets, requestId);
+    NotificationService.notifyAdmins(
+      'SEO_TARGETS_UPDATED',
+      'SEO Target Locations Updated: ' + inq.inquiryCode,
+      'Client updated target locations: ' + cleanTargets,
+      'Inquiry',
+      inquiryId
+    );
+    return updated;
   }
 };
 

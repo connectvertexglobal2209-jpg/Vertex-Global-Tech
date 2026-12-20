@@ -551,6 +551,11 @@ function apiCall(action, payload, token) {
         data = InquiryService.updateInquiry(uiu, payload.inquiryId, payload, requestId);
         break;
       }
+      case 'inquiry.updateSeoTargets': {
+        var uist = Security.requireAuth(token);
+        data = InquiryService.updateSeoTargets(uist, payload.inquiryId, payload.targetLocations, requestId);
+        break;
+      }
       case 'quotation.create': {
         var uqc = Security.requireAuth(token, 'quotations.write');
         data = QuotationService.createQuotation(uqc, payload, requestId);

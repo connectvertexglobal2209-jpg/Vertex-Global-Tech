@@ -3264,6 +3264,27 @@ var InquiryService = {
     var updated = Repo.update('Inquiries', inquiryId, patch, user.id);
     Security.logActivity(user, 'UPDATE_INQUIRY', 'Inquiry', inquiryId, 'Status: ' + updated.status, requestId);
     return updated;
+  },
+
+  updateSeoTargets: function (user, inquiryId, targetLocations, requestId) {
+    var inq = Repo.findById('Inquiries', inquiryId);
+    if (!inq) throw new Error('NOT_FOUND: Inquiry not found.');
+    Security.assertClientAccess(user, inq.clientId);
+    var cleanTargets = Utils.cleanString(targetLocations, 1000);
+    if (!cleanTargets) throw new Error('VALIDATION_ERROR: Please enter at least one target city or country.');
+
+    var baseReq = String(inq.requirements || '').replace(/\n?\[SEO Target Locations:[\s\S]*?\]/g, '').trim();
+    var newReq = (baseReq ? baseReq + '\n' : '') + '[SEO Target Locations: ' + cleanTargets + ']';
+    var updated = Repo.update('Inquiries', inquiryId, { requirements: newReq }, user.id);
+    Security.logActivity(user, 'UPDATE_SEO_TARGETS', 'Inquiry', inquiryId, 'Targets: ' + cleanTargets, requestId);
+    NotificationService.notifyAdmins(
+      'SEO_TARGETS_UPDATED',
+      'SEO Target Locations Updated: ' + inq.inquiryCode,
+      'Client updated target locations: ' + cleanTargets,
+      'Inquiry',
+      inquiryId
+    );
+    return updated;
   }
 };
 
@@ -5304,6 +5325,11 @@ function apiCall(action, payload, token) {
         data = InquiryService.updateInquiry(uiu, payload.inquiryId, payload, requestId);
         break;
       }
+      case 'inquiry.updateSeoTargets': {
+        var uist = Security.requireAuth(token);
+        data = InquiryService.updateSeoTargets(uist, payload.inquiryId, payload.targetLocations, requestId);
+        break;
+      }
       case 'quotation.create': {
         var uqc = Security.requireAuth(token, 'quotations.write');
         data = QuotationService.createQuotation(uqc, payload, requestId);
@@ -6654,12 +6680,28 @@ var ClientPortal = {
   secMyServices: function (el) {
     App.api('inquiry.list', {}).then(function (inqs) {
       el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>My Service Inquiries</h2><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">+ New Inquiry</a></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Service</th><th>Plan</th><th>Billing</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Service</th><th>Plan</th><th>Details / Targets</th><th>Status</th><th>Date</th><th>Action</th></tr></thead><tbody>' +
         (inqs.length ? inqs.map(function (i) {
-          return '<tr><td><strong>' + App.esc(i.inquiryCode) + '</strong></td><td>' + App.esc(i.serviceName) + '</td><td>' + App.esc(i.planName) + '</td><td>' + App.esc(i.billingCycle) + '</td><td>' + App.badge(i.status) + '</td><td>' + App.date(i.createdAt) + '</td></tr>';
-        }).join('') : '<tr><td colspan="6" class="text-muted">No inquiries yet.</td></tr>') +
+          var isSeo = /seo/i.test(i.serviceName || '');
+          var editBtn = isSeo
+            ? '<button class="btn btn-sm" onclick="ClientPortal.editSeoTargets(\'' + i.id + '\',\'' + App.esc(i.planName) + '\')">Add Cities / Countries</button>'
+            : '—';
+          return '<tr><td><strong>' + App.esc(i.inquiryCode) + '</strong></td><td>' + App.esc(i.serviceName) + '</td><td>' + App.esc(i.planName) + '</td>' +
+            '<td style="max-width:260px;">' + App.esc(String(i.requirements || '').substring(0, 140)) + '</td><td>' + App.badge(i.status) + '</td><td>' + App.date(i.createdAt) + '</td><td>' + editBtn + '</td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-muted">No inquiries yet.</td></tr>') +
         '</tbody></table></div>';
     });
+  },
+
+  editSeoTargets: function (inquiryId, planName) {
+    var isIntl = /international/i.test(planName || '');
+    var label = isIntl ? 'Add / Update Target Countries (International)' : 'Add / Update Target Cities (Domestic)';
+    var val = prompt(label + ' (comma-separated, e.g. ' + (isIntl ? 'USA, UK, UAE' : 'Ahmedabad, Surat, Mumbai') + '):');
+    if (!val || !val.trim()) return;
+    App.api('inquiry.updateSeoTargets', { inquiryId: inquiryId, targetLocations: val.trim() }).then(function () {
+      App.toast('Target locations updated!', 'success');
+      ClientPortal.secMyServices(document.getElementById('portal-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   secExploreServices: function (el, showTable) {
@@ -6691,10 +6733,11 @@ var ClientPortal = {
         '<form onsubmit="ClientPortal.submitInquiry(event)">' +
           '<div class="grid grid-2">' +
             '<div class="form-group"><label class="form-label">Select Service *</label><select class="form-control" id="inq-svc" onchange="ClientPortal.onServiceChange()">' + svcOpts + '</select></div>' +
-            '<div class="form-group"><label class="form-label">Select Plan</label><select class="form-control" id="inq-plan"></select></div>' +
+            '<div class="form-group"><label class="form-label">Select Plan</label><select class="form-control" id="inq-plan" onchange="ClientPortal.onPlanChange()"></select></div>' +
             '<div class="form-group"><label class="form-label">Billing Cycle</label><select class="form-control" id="inq-cycle"><option value="oneTime">One-Time</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></div>' +
             '<div class="form-group"><label class="form-label">Attachments (Optional)</label><input class="form-control" type="file" id="inq-files" multiple /></div>' +
           '</div>' +
+          '<div id="inq-seo-targets" class="hidden" style="background:var(--bg-subtle);border:1px solid var(--border);padding:12px;border-radius:8px;margin-bottom:14px;"></div>' +
           '<div class="form-group"><label class="form-label">Project Requirements *</label><textarea class="form-control" id="inq-req" required placeholder="Describe your goals, timeline, and scope..."></textarea></div>' +
           '<button class="btn btn-primary" type="submit" id="inq-btn">Submit Inquiry</button>' +
         '</form></div>';
@@ -6708,14 +6751,60 @@ var ClientPortal = {
     var planSel = document.getElementById('inq-plan');
     if (!svc || !planSel) return;
     planSel.innerHTML = (svc.plans || []).map(function (p) {
-      return '<option value="' + App.esc(p.id) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
-    }).join('') + '<option value="">Custom Plan</option>';
+      return '<option value="' + App.esc(p.id) + '" data-tier="' + App.esc(p.planTier) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
+    }).join('') + '<option value="" data-tier="Custom">Custom Plan</option>';
+    ClientPortal.onPlanChange();
+  },
+
+  onPlanChange: function () {
+    var svcId = document.getElementById('inq-svc') ? document.getElementById('inq-svc').value : '';
+    var svc = (window._vgtServices || []).filter(function (s) { return s.id === svcId; })[0];
+    var planSel = document.getElementById('inq-plan');
+    var box = document.getElementById('inq-seo-targets');
+    if (!box || !svc) return;
+    var isSeo = svc.slug === 'seo-aeo-geo' || /seo/i.test(svc.name || '');
+    if (!isSeo) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+    var opt = planSel && planSel.options[planSel.selectedIndex];
+    var tier = opt ? (opt.getAttribute('data-tier') || '') : '';
+    var cycleSel = document.getElementById('inq-cycle');
+    if (cycleSel) cycleSel.value = 'yearly';
+    box.classList.remove('hidden');
+
+    if (/international/i.test(tier)) {
+      var countries = ['USA', 'UK', 'UAE', 'Canada', 'Australia', 'Singapore', 'Germany', 'Europe'];
+      box.innerHTML = '<div class="form-label">Target Countries (International SEO, AEO &amp; GEO — 100% Advance Yearly) *</div>' +
+        '<div class="flex-row" style="margin:6px 0 10px;">' +
+        countries.map(function (c) { return '<label style="font-size:13px;"><input type="checkbox" class="seo-country-cb" value="' + c + '" /> ' + c + '</label>'; }).join('') +
+        '</div>' +
+        '<input class="form-control" id="seo-extra-loc" placeholder="Other countries (comma-separated, optional)" />' +
+        '<div class="text-muted" style="margin-top:6px;">Note: You can add or update target countries anytime later from My Services.</div>';
+    } else {
+      box.innerHTML = '<div class="form-label">Starting Target Cities (Domestic SEO, AEO &amp; GEO — 100% Advance Yearly) *</div>' +
+        '<input class="form-control" id="seo-extra-loc" placeholder="e.g. Ahmedabad, Surat, Vadodara, Mumbai" required />' +
+        '<div class="text-muted" style="margin-top:6px;">Note: Enter your starting cities now. You can add more cities anytime later from My Services.</div>';
+    }
   },
 
   submitInquiry: function (e) {
     e.preventDefault();
     var btn = document.getElementById('inq-btn');
     btn.disabled = true; btn.textContent = 'Submitting...';
+    var seoBox = document.getElementById('inq-seo-targets');
+    var reqText = document.getElementById('inq-req').value;
+    if (seoBox && !seoBox.classList.contains('hidden')) {
+      var locs = [];
+      seoBox.querySelectorAll('.seo-country-cb:checked').forEach(function (cb) { locs.push(cb.value); });
+      var extra = document.getElementById('seo-extra-loc') ? document.getElementById('seo-extra-loc').value.trim() : '';
+      if (extra) locs.push(extra);
+      var locStr = locs.join(', ');
+      if (!locStr) {
+        App.toast('Please select or enter at least one target city/country for SEO, AEO & GEO.', 'error');
+        btn.disabled = false; btn.textContent = 'Submit Inquiry';
+        return;
+      }
+      reqText = reqText.trim() + '\n[SEO Target Locations: ' + locStr + ']';
+    }
     var filesInput = document.getElementById('inq-files');
     var fp = [];
     if (filesInput && filesInput.files) {
@@ -6726,7 +6815,7 @@ var ClientPortal = {
         serviceId: document.getElementById('inq-svc').value,
         planId: document.getElementById('inq-plan').value,
         billingCycle: document.getElementById('inq-cycle').value,
-        requirements: document.getElementById('inq-req').value,
+        requirements: reqText,
         attachments: atts
       });
     }).then(function (inq) {
