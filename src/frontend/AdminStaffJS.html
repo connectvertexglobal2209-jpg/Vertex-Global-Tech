@@ -680,8 +680,9 @@ var AdminStaff = {
     tb.innerHTML = invs.length ? invs.map(function (i) {
       var btns = Number(i.balanceAmount) > 0
         ? '<div class="flex-row"><button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' +
+          '<button class="btn btn-sm" onclick="ClientPortal.openUpiQrModal(\'' + i.id + '\',\'' + App.esc(i.invoiceNumber) + '\',' + i.balanceAmount + ',\'' + App.esc(i.paymentTerms) + '\')">Show UPI QR</button>' +
           '<button class="btn btn-sm" onclick="AdminStaff.sendReminder(\'' + i.id + '\')">Polite Reminder</button></div>'
-        : '<span class="badge badge-success">Cleared</span>';
+        : '<span class="badge badge-success">Cleared &bull; QR Closed</span>';
       return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + btns + '</td></tr>';
     }).join('') : '<tr><td colspan="7" class="text-muted">No invoices found.</td></tr>';
   },
@@ -933,6 +934,9 @@ var AdminStaff = {
       updates[inp.getAttribute('data-key')] = inp.value;
     });
     App.api('settings.update', { updates: updates }).then(function () {
+      if (App.state.publicConfig && App.state.publicConfig.company && updates.company_upi_id !== undefined) {
+        App.state.publicConfig.company.upiId = updates.company_upi_id;
+      }
       App.toast('Settings saved', 'success');
     });
   },

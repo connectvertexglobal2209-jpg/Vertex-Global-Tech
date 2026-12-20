@@ -1907,12 +1907,54 @@ var ClientPortal = {
 
   secInvoices: function (el) {
     App.api('invoice.list', {}).then(function (invs) {
-      el.innerHTML = '<h2>My Invoices</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Invoice #</th><th>Total</th><th>Paid</th><th>Balance</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+      var upiId = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.upiId) || '';
+      el.innerHTML = '<h2>My Invoices</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Invoice #</th><th>Terms</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Payment / Receipt</th></tr></thead><tbody>' +
         (invs.length ? invs.map(function (i) {
-          return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.date(i.dueDate) + '</td><td>' + App.badge(i.status) + '</td></tr>';
-        }).join('') : '<tr><td colspan="6" class="text-muted">No invoices yet.</td></tr>') +
+          var isPaid = i.status === 'Paid' || Number(i.balanceAmount) <= 0;
+          var act = isPaid
+            ? '<span class="badge badge-success">Paid &bull; Receipt Ready</span>'
+            : (upiId
+                ? '<button class="btn btn-primary btn-sm" onclick="ClientPortal.openUpiQrModal(\'' + i.id + '\',\'' + App.esc(i.invoiceNumber) + '\',' + i.balanceAmount + ',\'' + App.esc(i.paymentTerms) + '\')">Pay via UPI QR</button>'
+                : '<span class="text-muted">Awaiting UPI setup</span>');
+          return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td class="text-muted">' + App.esc(i.paymentTerms) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + act + '</td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-muted">No invoices yet.</td></tr>') +
         '</tbody></table></div>';
     });
+  },
+
+  openUpiQrModal: function (invoiceId, invoiceNumber, amount, terms) {
+    var upiId = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.upiId) || '';
+    if (!upiId || Number(amount) <= 0) { App.toast('No pending balance or UPI ID not configured.', 'error'); return; }
+    var upiUri = 'upi://pay?pa=' + encodeURIComponent(upiId) +
+      '&pn=' + encodeURIComponent('Vertex Global Tech') +
+      '&tr=' + encodeURIComponent(invoiceNumber) +
+      '&tn=' + encodeURIComponent(invoiceNumber + ' Payment') +
+      '&am=' + Number(amount).toFixed(2) + '&cu=INR';
+    var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(upiUri);
+    App.openModal('Pay ' + invoiceNumber + ' via UPI QR',
+      '<div style="text-align:center;">' +
+        '<p><strong>Payable Amount: ' + App.money(amount) + '</strong> <span class="text-muted">(' + App.esc(terms) + ')</span></p>' +
+        '<img src="' + qrUrl + '" alt="UPI QR Code" style="width:220px;height:220px;border:1px solid var(--border);border-radius:10px;padding:8px;background:#fff;margin:8px auto;" />' +
+        '<p class="text-muted" style="margin:6px 0;">UPI ID: <strong>' + App.esc(upiId) + '</strong></p>' +
+        '<a class="btn btn-sm" href="' + App.esc(upiUri) + '">Open in UPI App</a>' +
+      '</div>' +
+      '<hr style="margin:14px 0;border:none;border-top:1px solid var(--border);">' +
+      '<form onsubmit="ClientPortal.submitUpiRef(event,\'' + invoiceId + '\')">' +
+        '<div class="form-group"><label class="form-label">After paying, enter UPI UTR / Transaction Reference *</label><input class="form-control" id="utr-ref" placeholder="e.g. 412345678901" required /></div>' +
+        '<button class="btn btn-primary" type="submit" style="width:100%;">Submit Payment Reference for Verification</button>' +
+      '</form>'
+    );
+  },
+
+  submitUpiRef: function (e, invoiceId) {
+    e.preventDefault();
+    App.api('invoice.submitUpiRef', {
+      invoiceId: invoiceId,
+      transactionRef: document.getElementById('utr-ref').value
+    }).then(function () {
+      App.toast('UTR submitted! Admin will verify and issue your receipt.', 'success');
+      App.closeModal();
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   secPayments: function (el) {
@@ -3038,8 +3080,9 @@ var AdminStaff = {
     tb.innerHTML = invs.length ? invs.map(function (i) {
       var btns = Number(i.balanceAmount) > 0
         ? '<div class="flex-row"><button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' +
+          '<button class="btn btn-sm" onclick="ClientPortal.openUpiQrModal(\'' + i.id + '\',\'' + App.esc(i.invoiceNumber) + '\',' + i.balanceAmount + ',\'' + App.esc(i.paymentTerms) + '\')">Show UPI QR</button>' +
           '<button class="btn btn-sm" onclick="AdminStaff.sendReminder(\'' + i.id + '\')">Polite Reminder</button></div>'
-        : '<span class="badge badge-success">Cleared</span>';
+        : '<span class="badge badge-success">Cleared &bull; QR Closed</span>';
       return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + btns + '</td></tr>';
     }).join('') : '<tr><td colspan="7" class="text-muted">No invoices found.</td></tr>';
   },
@@ -3291,6 +3334,9 @@ var AdminStaff = {
       updates[inp.getAttribute('data-key')] = inp.value;
     });
     App.api('settings.update', { updates: updates }).then(function () {
+      if (App.state.publicConfig && App.state.publicConfig.company && updates.company_upi_id !== undefined) {
+        App.state.publicConfig.company.upiId = updates.company_upi_id;
+      }
       App.toast('Settings saved', 'success');
     });
   },

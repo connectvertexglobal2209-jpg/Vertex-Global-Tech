@@ -185,6 +185,7 @@ var SettingsService = {
         email: map.company_email || Config.CONTACT_EMAIL,
         website: map.company_website || Config.WEBSITE_URL,
         offerBanner: map.public_offer_banner || '',
+        upiId: map.company_upi_id || '',
         currencySymbol: map.currency_symbol || Config.CURRENCY_SYMBOL,
         chatPollIntervalMs: Utils.toNumber(map.chat_poll_interval_ms, 8000)
       },
@@ -721,6 +722,24 @@ function apiCall(action, payload, token) {
       case 'invoice.sendAllPendingReminders': {
         var uisra = Security.requireAuth(token, 'invoices.write');
         data = InvoiceService.sendAllPendingReminders(uisra, requestId, false);
+        break;
+      }
+      case 'invoice.submitUpiRef': {
+        var uisur = Security.requireAuth(token);
+        var invR = Repo.findById('Invoices', payload.invoiceId);
+        if (!invR) throw new Error('NOT_FOUND: Invoice not found.');
+        Security.assertClientAccess(uisur, invR.clientId);
+        var utr = Utils.cleanString(payload.transactionRef, 80);
+        if (!utr) throw new Error('VALIDATION_ERROR: UPI UTR / Transaction Reference is required.');
+        NotificationService.notifyAdmins(
+          'UPI_UTR_SUBMITTED',
+          'UPI Reference Submitted: ' + invR.invoiceNumber,
+          'Client submitted UPI UTR "' + utr + '" for ' + invR.invoiceNumber + ' (Balance: \u20B9' + invR.balanceAmount + '). Please verify and record payment.',
+          'Invoice',
+          invR.id
+        );
+        Security.logActivity(uisur, 'SUBMIT_UPI_UTR', 'Invoice', invR.id, 'UTR: ' + utr, requestId);
+        data = { submitted: true, transactionRef: utr };
         break;
       }
       case 'payment.record': {

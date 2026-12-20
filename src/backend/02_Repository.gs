@@ -523,6 +523,7 @@ var Repo = {
         { key: 'default_tax_rate', val: '18', cat: 'Finance', sec: 'false', desc: 'Default GST percentage' },
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
         { key: 'currency_symbol', val: '\u20B9', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
+        { key: 'company_upi_id', val: '', cat: 'Finance', sec: 'false', desc: 'Merchant UPI ID (VPA) for dynamic QR payments' },
         { key: 'drive_root_folder_name', val: Config.DRIVE_ROOT_NAME, cat: 'Drive', sec: 'false', desc: 'Root Google Drive folder name' },
         { key: 'shared_drive_id', val: '', cat: 'Drive', sec: 'false', desc: 'Optional Google Shared Drive ID' },
         { key: 'chat_poll_interval_ms', val: '8000', cat: 'Chat', sec: 'false', desc: 'Client polling interval in milliseconds' },
@@ -541,6 +542,15 @@ var Repo = {
       var curSetting = Repo.findOne('SystemSettings', { settingKey: 'currency_symbol' });
       if (curSetting && String(curSetting.settingValue || '').indexOf('\u00e2') === 0) {
         Repo.update('SystemSettings', curSetting.id, { settingValue: '\u20B9' }, 'SYSTEM');
+      }
+      if (!Repo.findOne('SystemSettings', { settingKey: 'company_upi_id' })) {
+        Repo.insert('SystemSettings', {
+          settingKey: 'company_upi_id',
+          settingValue: '',
+          category: 'Finance',
+          isSecret: 'false',
+          description: 'Merchant UPI ID (VPA) for dynamic QR payments'
+        }, 'SYSTEM');
       }
     }
 
