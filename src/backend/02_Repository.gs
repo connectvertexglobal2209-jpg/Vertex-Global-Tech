@@ -536,6 +536,11 @@ var Repo = {
           description: defaults[d].desc
         }, 'SYSTEM');
       }
+    } else {
+      var curSetting = Repo.findOne('SystemSettings', { settingKey: 'currency_symbol' });
+      if (curSetting && String(curSetting.settingValue || '').indexOf('\u00e2') === 0) {
+        Repo.update('SystemSettings', curSetting.id, { settingValue: '\u20B9' }, 'SYSTEM');
+      }
     }
 
     // 5. Bootstrap Super Admin if Users table is empty
