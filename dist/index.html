@@ -8522,9 +8522,15 @@ var AdminStaff = {
   viewClient: function (clientId) {
     App.api('client.detail', { clientId: clientId }).then(function (d) {
       var c = d.client, p = d.profile || {};
+      var logoBlock = (p.logoDataUrl && p.logoDataUrl.indexOf('data:image/') === 0)
+        ? '<img src="' + App.esc(p.logoDataUrl) + '" alt="Client Logo" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:1px solid var(--border);background:#fff;" />'
+        : '<span class="brand-mark" style="width:52px;height:52px;font-size:18px;">' + App.esc(String(c.companyName || 'C').charAt(0).toUpperCase()) + '</span>';
       App.openModal(c.clientCode + ' — ' + c.companyName,
-        '<p><strong>Contact:</strong> ' + App.esc(c.primaryContactName) + ' | ' + App.esc(c.email) + ' | ' + App.esc(c.mobile) + '</p>' +
+        '<div class="flex-row" style="gap:12px;margin-bottom:12px;">' + logoBlock +
+          '<div><strong>' + App.esc(c.companyName) + '</strong>' + (p.businessType ? ' <span class="badge badge-info">' + App.esc(p.businessType) + '</span>' : '') +
+          '<div class="text-muted">' + App.esc(c.primaryContactName) + ' | ' + App.esc(c.email) + ' | ' + App.esc(c.mobile) + '</div></div></div>' +
         '<p><strong>Location:</strong> ' + App.esc([p.address, p.city, p.state, p.country].filter(Boolean).join(', ')) + '</p>' +
+        (p.gstNumber || p.website ? '<p>' + (p.gstNumber ? '<strong>GSTIN:</strong> ' + App.esc(p.gstNumber) + ' ' : '') + (p.website ? '| <strong>Website:</strong> <a href="' + App.esc(p.website) + '" target="_blank" rel="noopener noreferrer">' + App.esc(p.website) + '</a>' : '') + '</p>' : '') +
         '<p><strong>Inquiries:</strong> ' + d.inquiries.length + ' | <strong>Quotes:</strong> ' + d.quotations.length + ' | <strong>Projects:</strong> ' + d.projects.length + ' | <strong>Invoices:</strong> ' + d.invoices.length + '</p>' +
         ((c.agreementStatus === 'Accepted' || (d.agreements && d.agreements.length))
           ? '<div style="margin:10px 0;"><button type="button" class="btn btn-sm" onclick="App.downloadAgreementPdf(\'' + c.id + '\')">Download Signed Agreement (PDF)</button></div>'
