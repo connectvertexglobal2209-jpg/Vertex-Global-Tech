@@ -451,7 +451,7 @@ var Repo = {
         { key: 'company_email', val: Config.CONTACT_EMAIL, cat: 'Company', sec: 'false', desc: 'Primary contact email' },
         { key: 'default_tax_rate', val: '18', cat: 'Finance', sec: 'false', desc: 'Default GST percentage' },
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
-        { key: 'currency_symbol', val: '₹', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
+        { key: 'currency_symbol', val: '\u20B9', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
         { key: 'drive_root_folder_name', val: Config.DRIVE_ROOT_NAME, cat: 'Drive', sec: 'false', desc: 'Root Google Drive folder name' },
         { key: 'shared_drive_id', val: '', cat: 'Drive', sec: 'false', desc: 'Optional Google Shared Drive ID' },
         { key: 'chat_poll_interval_ms', val: '8000', cat: 'Chat', sec: 'false', desc: 'Client polling interval in milliseconds' },

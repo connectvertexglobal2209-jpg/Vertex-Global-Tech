@@ -151,7 +151,8 @@ var App = {
   },
 
   money: function (val) {
-    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || '₹';
+    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || '\u20B9';
+    if (sym.indexOf('\u00e2') === 0) sym = '\u20B9';
     var n = Number(val) || 0;
     return sym + n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   },

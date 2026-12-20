@@ -452,7 +452,7 @@ var Config = {
   CONTACT_PHONE: '+91 96645 23986',
   CONTACT_EMAIL: 'connectvertexglobal2209@gmail.com',
   CURRENCY: 'INR',
-  CURRENCY_SYMBOL: '₹',
+  CURRENCY_SYMBOL: '\u20B9',
   SESSION_TTL_HOURS: 24,
   PASSWORD_ITERATIONS: 1000,
   LOGIN_MAX_ATTEMPTS: 5,
@@ -1300,7 +1300,7 @@ var Repo = {
         { key: 'company_email', val: Config.CONTACT_EMAIL, cat: 'Company', sec: 'false', desc: 'Primary contact email' },
         { key: 'default_tax_rate', val: '18', cat: 'Finance', sec: 'false', desc: 'Default GST percentage' },
         { key: 'invoice_prefix', val: 'VGT-INV', cat: 'Finance', sec: 'false', desc: 'Invoice numbering prefix' },
-        { key: 'currency_symbol', val: '₹', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
+        { key: 'currency_symbol', val: '\u20B9', cat: 'Finance', sec: 'false', desc: 'Currency symbol' },
         { key: 'drive_root_folder_name', val: Config.DRIVE_ROOT_NAME, cat: 'Drive', sec: 'false', desc: 'Root Google Drive folder name' },
         { key: 'shared_drive_id', val: '', cat: 'Drive', sec: 'false', desc: 'Optional Google Shared Drive ID' },
         { key: 'chat_poll_interval_ms', val: '8000', cat: 'Chat', sec: 'false', desc: 'Client polling interval in milliseconds' },
@@ -4724,7 +4724,8 @@ var App = {
   },
 
   money: function (val) {
-    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || '₹';
+    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || '\u20B9';
+    if (sym.indexOf('\u00e2') === 0) sym = '\u20B9';
     var n = Number(val) || 0;
     return sym + n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
   },
