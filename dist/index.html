@@ -861,7 +861,8 @@ var Config = {
     { name: 'Marketplace and Product Listing Management', slug: 'marketplace-listing-management', category: 'Commerce', summary: 'Catalog optimization, A+ content, keyword indexing, and account health management for Amazon, Flipkart, and global marketplaces.' },
     { name: 'VerifyBoost', slug: 'verifyboost', category: 'Trust & Growth', summary: 'Structured brand verification, reputation building, and conversion-trust optimization for digital businesses.' },
     { name: 'WhatsApp API Integration', slug: 'whatsapp-api-integration', category: 'Automation', summary: 'Official WhatsApp Business API onboarding, automated notifications, CRM sync, and conversational workflows.' },
-    { name: 'Custom Business Solutions', slug: 'custom-business-solutions', category: 'Consulting', summary: 'Bespoke workflow automation, Google Workspace integrations, API bridges, and digital transformation.' }
+    { name: 'Custom Business Solutions', slug: 'custom-business-solutions', category: 'Consulting', summary: 'Bespoke workflow automation, Google Workspace integrations, API bridges, and digital transformation.' },
+    { name: 'SEO, AEO & GEO Services', slug: 'seo-aeo-geo', category: 'Search & AI Growth', summary: 'Annual Search Engine, Answer Engine & Generative Engine Optimization (100% Advance: Domestic \u20B930,000/yr | International \u20B940,000/yr).' }
   ],
 
   SCHEMA: {
@@ -1491,6 +1492,28 @@ var Repo = {
           status: 'Active'
         }, 'SYSTEM');
 
+        if (svc.slug === 'seo-aeo-geo') {
+          var seoPlans = [
+            { tier: 'Domestic', name: 'Domestic Annual Plan (100% Advance)', price: 30000, days: 365, features: ['Domestic SEO, AEO & GEO Optimization', 'Annual Full Advance Payment (\u20B930,000)', 'Monthly Ranking & AI Visibility Reports'] },
+            { tier: 'International', name: 'International Annual Plan (100% Advance)', price: 40000, days: 365, features: ['Global SEO, AEO & GEO Optimization', 'Annual Full Advance Payment (\u20B940,000)', 'Multi-Region Keyword & AI Citation Tracking'] }
+          ];
+          for (var sp = 0; sp < seoPlans.length; sp++) {
+            var spItem = seoPlans[sp];
+            Repo.insert('ServicePlans', {
+              serviceId: createdSvc.id,
+              planTier: spItem.tier,
+              planName: spItem.name,
+              oneTimePrice: spItem.price,
+              monthlyPrice: 0,
+              quarterlyPrice: 0,
+              yearlyPrice: spItem.price,
+              featuresJson: JSON.stringify(spItem.features),
+              deliveryDays: spItem.days,
+              status: 'Active'
+            }, 'SYSTEM');
+          }
+          continue;
+        }
         var basePrice = (s + 1) * 5000 + 10000;
         var tiers = [
           { tier: 'Basic', mult: 1, days: 14, features: ['Core Setup & Configuration', 'Standard Support', '1 Revision Cycle'] },
@@ -1514,6 +1537,29 @@ var Repo = {
           }, 'SYSTEM');
         }
       }
+    } else {
+      // Ensure SEO, AEO & GEO service exists in already-seeded DBs
+      var seoExists = Repo.findOne('Services', { slug: 'seo-aeo-geo' });
+      if (!seoExists) {
+        var seoDef = Config.CORE_SERVICES[Config.CORE_SERVICES.length - 1];
+        var newSeo = Repo.insert('Services', {
+          name: seoDef.name,
+          slug: seoDef.slug,
+          category: seoDef.category,
+          summary: seoDef.summary,
+          description: seoDef.summary,
+          featuresJson: JSON.stringify(['Technical SEO & Schema', 'Answer Engine Optimization (AEO)', 'Generative Engine Optimization (GEO)', 'Monthly Performance Reports']),
+          deliverablesJson: JSON.stringify(['Audit & Keyword Blueprint', 'On-Page & AI Citation Optimization', 'Monthly Analytics Report']),
+          addonsJson: JSON.stringify([]),
+          imageUrl: '',
+          deliveryTimeline: 'Annual (12 Months)',
+          duration: 'Yearly',
+          isFeatured: 'true',
+          status: 'Active'
+        }, 'SYSTEM');
+        Repo.insert('ServicePlans', { serviceId: newSeo.id, planTier: 'Domestic', planName: 'Domestic Annual Plan (100% Advance)', oneTimePrice: 30000, monthlyPrice: 0, quarterlyPrice: 0, yearlyPrice: 30000, featuresJson: JSON.stringify(['Domestic SEO, AEO & GEO', '100% Advance Yearly']), deliveryDays: 365, status: 'Active' }, 'SYSTEM');
+        Repo.insert('ServicePlans', { serviceId: newSeo.id, planTier: 'International', planName: 'International Annual Plan (100% Advance)', oneTimePrice: 40000, monthlyPrice: 0, quarterlyPrice: 0, yearlyPrice: 40000, featuresJson: JSON.stringify(['International SEO, AEO & GEO', '100% Advance Yearly']), deliveryDays: 365, status: 'Active' }, 'SYSTEM');
+      }
     }
 
     // 3. Seed Master Service Agreement v1.0 (Full Vertex Global Tech Service Agreement)
@@ -1527,7 +1573,7 @@ var Repo = {
       '<p>The project timeline depends on timely receipt of required content, images, information, access, approvals and feedback from the Client. Delays in these may result in a corresponding extension of the completion timeline.</p>' +
       '<h4>4. PAYMENT TERMS</h4>' +
       '<p><strong>Project-Based Services:</strong> 50% Advance Payment before project commencement; 25% Milestone Payment after completion of the agreed milestone; 25% Final Payment before final delivery, website/app launch or handover. All outstanding payments must be cleared before go-live or handover.</p>' +
-      '<p><strong>Full Advance Payment Services:</strong> 100% of the agreed service fee must be paid before work starts for Digital &amp; Social Media Marketing, Google Ads &amp; Management, Marketplace Management and VerifyBoost / WhatsApp API services. SEO, AEO &amp; GEO services are provided on an annual basis with 100% advance payment before each annual period.</p>' +
+      '<p><strong>Full Advance Payment Services:</strong> 100% of the agreed service fee must be paid before work starts for Digital &amp; Social Media Marketing, Google Ads &amp; Management, Marketplace Management and VerifyBoost / WhatsApp API services. <strong>SEO, AEO &amp; GEO Services</strong> are provided on an annual basis with <strong>100% Full Advance Payment</strong> before the annual service period begins (Domestic: <strong>\u20B930,000/year</strong> | International: <strong>\u20B940,000/year</strong>, or as specified in the approved quotation).</p>' +
       '<p><strong>Service-Specific Payment &amp; Adjustment Policy:</strong> Every payment is allocated exclusively to the service, project, package and billing period stated in the approved quotation, invoice or payment confirmation. Payments cannot be transferred, adjusted, exchanged, carried forward or used as credit for another service, project, package or future billing period without prior written approval.</p>' +
       '<p><strong>Previous Outstanding Payment Policy:</strong> Any pending or overdue amount from a previous service, project, invoice or billing period must be paid in full before starting a new service, project or package.</p>' +
       '<h4>5. CLIENT RESPONSIBILITIES</h4>' +
@@ -1555,7 +1601,7 @@ var Repo = {
         effectiveDate: Utils.nowIso(),
         status: 'Active'
       }, 'SYSTEM');
-    } else if (existingAgreements[0].contentHtml.indexOf('CANCELLATION, NO-REFUND') === -1) {
+    } else if (existingAgreements[0].contentHtml.indexOf('CANCELLATION, NO-REFUND') === -1 || existingAgreements[0].contentHtml.indexOf('30,000') === -1) {
       Repo.update('AgreementVersions', existingAgreements[0].id, {
         title: 'Vertex Global Tech Service Agreement v1.0',
         contentHtml: msaHtml,
@@ -2786,6 +2832,26 @@ var CatalogService = {
       : Repo.insert('ServicePlans', data, user.id);
     Security.logActivity(user, 'SAVE_SERVICE_PLAN', 'ServicePlan', saved.id, data.planName, requestId);
     return saved;
+  },
+
+  deleteService: function (user, serviceId, requestId) {
+    var svc = Repo.findById('Services', serviceId);
+    if (!svc) throw new Error('NOT_FOUND: Service not found.');
+    var plans = Repo.findAll('ServicePlans', { serviceId: serviceId });
+    for (var i = 0; i < plans.length; i++) {
+      Repo.remove('ServicePlans', plans[i].id);
+    }
+    Repo.remove('Services', serviceId);
+    Security.logActivity(user, 'DELETE_SERVICE', 'Service', serviceId, svc.name, requestId);
+    return { deleted: true };
+  },
+
+  deletePlan: function (user, planId, requestId) {
+    var p = Repo.findById('ServicePlans', planId);
+    if (!p) throw new Error('NOT_FOUND: Plan not found.');
+    Repo.remove('ServicePlans', planId);
+    Security.logActivity(user, 'DELETE_SERVICE_PLAN', 'ServicePlan', planId, p.planName, requestId);
+    return { deleted: true };
   }
 };
 
@@ -4573,6 +4639,16 @@ function apiCall(action, payload, token) {
         data = CatalogService.saveServicePlan(usp, payload, requestId);
         break;
       }
+      case 'service.delete': {
+        var usd = Security.requireAuth(token, 'services.write');
+        data = CatalogService.deleteService(usd, payload.serviceId, requestId);
+        break;
+      }
+      case 'service.deletePlan': {
+        var usdp = Security.requireAuth(token, 'services.write');
+        data = CatalogService.deletePlan(usdp, payload.planId, requestId);
+        break;
+      }
       case 'inquiry.create': {
         var uic = Security.requireAuth(token);
         data = InquiryService.createInquiry(uic, payload, requestId);
@@ -5106,6 +5182,25 @@ var App = {
     return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
   },
 
+  serviceIcon: function (slug) {
+    var map = {
+      'website-development': '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+      'application-development': '<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+      'ui-ux-development': '<path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/>',
+      'erp-development': '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>',
+      'social-media-management': '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
+      'meta-ads': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+      'google-ads': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+      'marketplace-listing-management': '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>',
+      'verifyboost': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/>',
+      'whatsapp-api-integration': '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+      'custom-business-solutions': '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+      'seo-aeo-geo': '<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M11 7v8"/><path d="M7 11h8"/>'
+    };
+    var d = map[slug] || map['website-development'];
+    return '<span class="qa-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg></span>';
+  },
+
   esc: function (str) {
     if (str === null || str === undefined) return '';
     return String(str)
@@ -5282,8 +5377,7 @@ var PublicSite = {
     var featured = (cfg.services || []).slice(0, 6).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
-        '<span class="badge badge-info">' + App.esc(s.category) + '</span>' +
-        '<h3 style="margin-top:10px;">' + App.esc(s.name) + '</h3>' +
+        '<div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
           '<span class="text-muted">Starting ' + App.money(minPrice) + '</span>' +
@@ -5329,11 +5423,10 @@ var PublicSite = {
     var cards = (cfg.services || []).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
-        '<span class="badge badge-info">' + App.esc(s.category) + '</span>' +
-        '<h3 style="margin-top:10px;">' + App.esc(s.name) + '</h3>' +
+        '<div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
-          '<span class="text-muted">From ' + App.money(minPrice) + ' • ' + App.esc(s.deliveryTimeline) + '</span>' +
+          '<span class="text-muted">From ' + App.money(minPrice) + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span>' +
           '<a class="btn btn-primary btn-sm" href="#/service/' + App.esc(s.id) + '">View Details</a>' +
         '</div></div>';
     }).join('');
@@ -5372,10 +5465,13 @@ var PublicSite = {
     var rows = (cfg.services || []).map(function (s) {
       var p = {};
       (s.plans || []).forEach(function (pl) { p[pl.planTier] = pl; });
-      return '<tr><td><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span></td>' +
-        '<td>' + (p.Basic ? App.money(p.Basic.oneTimePrice) : '—') + '</td>' +
-        '<td>' + (p.Standard ? App.money(p.Standard.oneTimePrice) : '—') + '</td>' +
-        '<td>' + (p.Premium ? App.money(p.Premium.oneTimePrice) : '—') + '</td>' +
+      var col1 = p.Basic ? App.money(p.Basic.oneTimePrice) : (p.Domestic ? 'Domestic: ' + App.money(p.Domestic.oneTimePrice) + '/yr' : '—');
+      var col2 = p.Standard ? App.money(p.Standard.oneTimePrice) : (p.International ? 'Intl: ' + App.money(p.International.oneTimePrice) + '/yr' : '—');
+      var col3 = p.Premium ? App.money(p.Premium.oneTimePrice) : (p.Domestic ? '100% Advance' : '—');
+      return '<tr><td><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span></div></div></td>' +
+        '<td>' + col1 + '</td>' +
+        '<td>' + col2 + '</td>' +
+        '<td>' + col3 + '</td>' +
         '<td><a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Details</a></td></tr>';
     }).join('');
     return '<section class="pub-container"><h1>Pricing & Plans</h1><p>Transparent one-time and retainer pricing across all Vertex Global Tech services.</p>' +
@@ -5753,7 +5849,7 @@ var ClientPortal = {
       } else {
         el.innerHTML = '<h2>Explore Services</h2><div class="grid grid-3" style="margin-top:14px;">' +
           svcs.map(function (s) {
-            return '<div class="card"><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin-top:8px;">' + App.esc(s.name) + '</h3><p>' + App.esc(s.summary) + '</p><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Request Service</a></div>';
+            return '<div class="card"><div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div><p>' + App.esc(s.summary) + '</p><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Request Service</a></div>';
           }).join('') + '</div>';
       }
     });
@@ -6423,37 +6519,129 @@ var AdminStaff = {
 
   secServices: function (el) {
     App.api('service.list', { includeInactive: true }).then(function (svcs) {
-      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services & Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans</th><th>Status</th></tr></thead><tbody>' +
+      window._vgtAdminServices = svcs;
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services &amp; Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans &amp; Prices</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
         svcs.map(function (s) {
-          return '<tr><td><strong>' + App.esc(s.name) + '</strong></td><td>' + App.esc(s.category) + '</td><td>' + App.esc(s.deliveryTimeline) + '</td><td>' + (s.plans || []).length + ' plans</td><td>' + App.badge(s.status) + '</td></tr>';
+          var planSummary = (s.plans || []).map(function (p) {
+            return App.esc(p.planTier) + ': ' + App.money(p.oneTimePrice);
+          }).join(' | ') || 'No plans';
+          return '<tr><td><div class="flex-row">' + App.serviceIcon(s.slug) + '<strong>' + App.esc(s.name) + '</strong></div></td>' +
+            '<td>' + App.esc(s.category) + '</td><td>' + App.esc(s.deliveryTimeline) + '</td>' +
+            '<td class="text-muted" style="max-width:260px;">' + planSummary + '</td>' +
+            '<td>' + App.badge(s.status) + '</td>' +
+            '<td class="flex-row">' +
+              '<button class="btn btn-sm" onclick="AdminStaff.openServiceModal(\'' + s.id + '\')">Edit</button>' +
+              '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPlansModal(\'' + s.id + '\')">Edit Prices</button>' +
+              '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteService(\'' + s.id + '\',\'' + App.esc(s.name) + '\')">Delete</button>' +
+            '</td></tr>';
         }).join('') + '</tbody></table></div>';
     });
   },
 
-  openServiceModal: function () {
-    App.openModal('Add New Service',
-      '<form onsubmit="AdminStaff.saveService(event)">' +
-      '<div class="form-group"><label class="form-label">Service Name *</label><input class="form-control" id="sv-name" required /></div>' +
+  openServiceModal: function (serviceId) {
+    var svc = serviceId ? (window._vgtAdminServices || []).filter(function (x) { return x.id === serviceId; })[0] : null;
+    App.openModal(svc ? 'Edit Service' : 'Add New Service',
+      '<form onsubmit="AdminStaff.saveService(event,\'' + (svc ? svc.id : '') + '\')">' +
+      '<div class="form-group"><label class="form-label">Service Name *</label><input class="form-control" id="sv-name" value="' + App.esc(svc ? svc.name : '') + '" required /></div>' +
       '<div class="grid grid-2">' +
-        '<div class="form-group"><label class="form-label">Category</label><input class="form-control" id="sv-cat" value="Engineering" /></div>' +
-        '<div class="form-group"><label class="form-label">Delivery Timeline</label><input class="form-control" id="sv-time" value="2 - 4 Weeks" /></div>' +
+        '<div class="form-group"><label class="form-label">Category</label><input class="form-control" id="sv-cat" value="' + App.esc(svc ? svc.category : 'Engineering') + '" /></div>' +
+        '<div class="form-group"><label class="form-label">Delivery Timeline</label><input class="form-control" id="sv-time" value="' + App.esc(svc ? svc.deliveryTimeline : '2 - 4 Weeks') + '" /></div>' +
       '</div>' +
-      '<div class="form-group"><label class="form-label">Summary</label><textarea class="form-control" id="sv-sum" required></textarea></div>' +
+      '<div class="form-group"><label class="form-label">Status</label><select class="form-control" id="sv-status">' +
+        '<option value="Active" ' + (!svc || svc.status === 'Active' ? 'selected' : '') + '>Active</option>' +
+        '<option value="Inactive" ' + (svc && svc.status === 'Inactive' ? 'selected' : '') + '>Inactive</option>' +
+      '</select></div>' +
+      '<div class="form-group"><label class="form-label">Summary *</label><textarea class="form-control" id="sv-sum" required>' + App.esc(svc ? svc.summary : '') + '</textarea></div>' +
       '<button class="btn btn-primary" type="submit">Save Service</button></form>'
     );
   },
 
-  saveService: function (e) {
+  saveService: function (e, serviceId) {
     e.preventDefault();
     App.api('service.save', {
+      id: serviceId || undefined,
       name: document.getElementById('sv-name').value,
       category: document.getElementById('sv-cat').value,
       deliveryTimeline: document.getElementById('sv-time').value,
+      status: document.getElementById('sv-status').value,
       summary: document.getElementById('sv-sum').value
     }).then(function () {
       App.toast('Service saved', 'success');
       App.closeModal();
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  deleteService: function (serviceId, name) {
+    if (!confirm('Delete service "' + name + '" and all its pricing plans?')) return;
+    App.api('service.delete', { serviceId: serviceId }).then(function () {
+      App.toast('Service deleted', 'success');
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  openPlansModal: function (serviceId) {
+    var svc = (window._vgtAdminServices || []).filter(function (x) { return x.id === serviceId; })[0];
+    if (!svc) return;
+    var existingHtml = (svc.plans || []).map(function (p) {
+      return '<form class="card" style="margin-bottom:10px;padding:12px;" onsubmit="AdminStaff.savePlan(event,\'' + svc.id + '\',\'' + p.id + '\')">' +
+        '<div class="flex-between" style="margin-bottom:8px;"><strong>' + App.esc(p.planTier) + ' &mdash; ' + App.esc(p.planName) + '</strong>' +
+        '<button type="button" class="btn btn-sm btn-danger" onclick="AdminStaff.deletePlan(\'' + svc.id + '\',\'' + p.id + '\')">Delete</button></div>' +
+        '<div class="grid grid-4">' +
+          '<div class="form-group"><label class="form-label">One-Time (INR)</label><input class="form-control" type="number" id="pl-one-' + p.id + '" value="' + p.oneTimePrice + '" required /></div>' +
+          '<div class="form-group"><label class="form-label">Monthly</label><input class="form-control" type="number" id="pl-mon-' + p.id + '" value="' + p.monthlyPrice + '" /></div>' +
+          '<div class="form-group"><label class="form-label">Quarterly</label><input class="form-control" type="number" id="pl-qtr-' + p.id + '" value="' + p.quarterlyPrice + '" /></div>' +
+          '<div class="form-group"><label class="form-label">Yearly</label><input class="form-control" type="number" id="pl-yr-' + p.id + '" value="' + p.yearlyPrice + '" /></div>' +
+        '</div>' +
+        '<input type="hidden" id="pl-tier-' + p.id + '" value="' + App.esc(p.planTier) + '" />' +
+        '<input type="hidden" id="pl-name-' + p.id + '" value="' + App.esc(p.planName) + '" />' +
+        '<button class="btn btn-primary btn-sm" type="submit">Update Price</button></form>';
+    }).join('');
+
+    var addHtml = '<form class="card" style="padding:12px;background:var(--bg-subtle);" onsubmit="AdminStaff.savePlan(event,\'' + svc.id + '\',\'new\')">' +
+      '<h4 style="margin-bottom:8px;">+ Add New Plan</h4>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Tier (e.g. Basic, Domestic, Custom)</label><input class="form-control" id="pl-tier-new" required /></div>' +
+        '<div class="form-group"><label class="form-label">Plan Name *</label><input class="form-control" id="pl-name-new" required /></div>' +
+        '<div class="form-group"><label class="form-label">One-Time / Base Price *</label><input class="form-control" type="number" id="pl-one-new" value="15000" required /></div>' +
+        '<div class="form-group"><label class="form-label">Yearly Price</label><input class="form-control" type="number" id="pl-yr-new" value="0" /></div>' +
+      '</div>' +
+      '<input type="hidden" id="pl-mon-new" value="0" /><input type="hidden" id="pl-qtr-new" value="0" />' +
+      '<button class="btn btn-primary btn-sm" type="submit">Add Plan</button></form>';
+
+    App.openModal('Manage Prices — ' + svc.name, existingHtml + addHtml);
+  },
+
+  savePlan: function (e, serviceId, planKey) {
+    e.preventDefault();
+    App.api('service.savePlan', {
+      id: planKey === 'new' ? undefined : planKey,
+      serviceId: serviceId,
+      planTier: document.getElementById('pl-tier-' + planKey).value,
+      planName: document.getElementById('pl-name-' + planKey).value,
+      oneTimePrice: document.getElementById('pl-one-' + planKey).value,
+      monthlyPrice: document.getElementById('pl-mon-' + planKey).value,
+      quarterlyPrice: document.getElementById('pl-qtr-' + planKey).value,
+      yearlyPrice: document.getElementById('pl-yr-' + planKey).value
+    }).then(function () {
+      App.toast('Plan price updated!', 'success');
+      return App.api('service.list', { includeInactive: true });
+    }).then(function (svcs) {
+      window._vgtAdminServices = svcs;
+      AdminStaff.openPlansModal(serviceId);
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  deletePlan: function (serviceId, planId) {
+    if (!confirm('Delete this pricing plan?')) return;
+    App.api('service.deletePlan', { planId: planId }).then(function () {
+      App.toast('Plan deleted', 'success');
+      return App.api('service.list', { includeInactive: true });
+    }).then(function (svcs) {
+      window._vgtAdminServices = svcs;
+      AdminStaff.openPlansModal(serviceId);
       AdminStaff.secServices(document.getElementById('admin-content'));
     });
   },

@@ -207,7 +207,7 @@ var ClientPortal = {
       } else {
         el.innerHTML = '<h2>Explore Services</h2><div class="grid grid-3" style="margin-top:14px;">' +
           svcs.map(function (s) {
-            return '<div class="card"><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin-top:8px;">' + App.esc(s.name) + '</h3><p>' + App.esc(s.summary) + '</p><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Request Service</a></div>';
+            return '<div class="card"><div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div><p>' + App.esc(s.summary) + '</p><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Request Service</a></div>';
           }).join('') + '</div>';
       }
     });

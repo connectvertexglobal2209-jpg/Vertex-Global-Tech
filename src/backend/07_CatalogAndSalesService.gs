@@ -78,6 +78,26 @@ var CatalogService = {
       : Repo.insert('ServicePlans', data, user.id);
     Security.logActivity(user, 'SAVE_SERVICE_PLAN', 'ServicePlan', saved.id, data.planName, requestId);
     return saved;
+  },
+
+  deleteService: function (user, serviceId, requestId) {
+    var svc = Repo.findById('Services', serviceId);
+    if (!svc) throw new Error('NOT_FOUND: Service not found.');
+    var plans = Repo.findAll('ServicePlans', { serviceId: serviceId });
+    for (var i = 0; i < plans.length; i++) {
+      Repo.remove('ServicePlans', plans[i].id);
+    }
+    Repo.remove('Services', serviceId);
+    Security.logActivity(user, 'DELETE_SERVICE', 'Service', serviceId, svc.name, requestId);
+    return { deleted: true };
+  },
+
+  deletePlan: function (user, planId, requestId) {
+    var p = Repo.findById('ServicePlans', planId);
+    if (!p) throw new Error('NOT_FOUND: Plan not found.');
+    Repo.remove('ServicePlans', planId);
+    Security.logActivity(user, 'DELETE_SERVICE_PLAN', 'ServicePlan', planId, p.planName, requestId);
+    return { deleted: true };
   }
 };
 

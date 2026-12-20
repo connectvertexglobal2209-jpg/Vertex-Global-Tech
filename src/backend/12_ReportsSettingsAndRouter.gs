@@ -442,6 +442,16 @@ function apiCall(action, payload, token) {
         data = CatalogService.saveServicePlan(usp, payload, requestId);
         break;
       }
+      case 'service.delete': {
+        var usd = Security.requireAuth(token, 'services.write');
+        data = CatalogService.deleteService(usd, payload.serviceId, requestId);
+        break;
+      }
+      case 'service.deletePlan': {
+        var usdp = Security.requireAuth(token, 'services.write');
+        data = CatalogService.deletePlan(usdp, payload.planId, requestId);
+        break;
+      }
       case 'inquiry.create': {
         var uic = Security.requireAuth(token);
         data = InquiryService.createInquiry(uic, payload, requestId);

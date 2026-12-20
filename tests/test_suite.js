@@ -18,10 +18,10 @@ function runAllTests() {
   // Set deterministic bootstrap admin password for test
   PropertiesService.getScriptProperties().setProperty('VGT_BOOTSTRAP_ADMIN_PASS', 'AdminPass#2026');
 
-  test('1. Schema & Initial Data Seeding (11 Services, Roles, MSA, Admin)', function () {
+  test('1. Schema & Initial Data Seeding (12 Services, Roles, MSA, Admin)', function () {
     var cfgRes = apiCall('public.getConfig', {}, '');
     assert(cfgRes.ok, 'public.getConfig should succeed');
-    assert(cfgRes.data.services.length === 11, 'Expected 11 core services, got ' + cfgRes.data.services.length);
+    assert(cfgRes.data.services.length === 12, 'Expected 12 core services, got ' + cfgRes.data.services.length);
     assert(cfgRes.data.company.name === 'Vertex Global Tech', 'Company name mismatch');
   });
 

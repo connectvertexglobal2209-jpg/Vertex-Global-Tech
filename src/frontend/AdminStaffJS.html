@@ -181,37 +181,129 @@ var AdminStaff = {
 
   secServices: function (el) {
     App.api('service.list', { includeInactive: true }).then(function (svcs) {
-      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services & Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans</th><th>Status</th></tr></thead><tbody>' +
+      window._vgtAdminServices = svcs;
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services &amp; Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans &amp; Prices</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
         svcs.map(function (s) {
-          return '<tr><td><strong>' + App.esc(s.name) + '</strong></td><td>' + App.esc(s.category) + '</td><td>' + App.esc(s.deliveryTimeline) + '</td><td>' + (s.plans || []).length + ' plans</td><td>' + App.badge(s.status) + '</td></tr>';
+          var planSummary = (s.plans || []).map(function (p) {
+            return App.esc(p.planTier) + ': ' + App.money(p.oneTimePrice);
+          }).join(' | ') || 'No plans';
+          return '<tr><td><div class="flex-row">' + App.serviceIcon(s.slug) + '<strong>' + App.esc(s.name) + '</strong></div></td>' +
+            '<td>' + App.esc(s.category) + '</td><td>' + App.esc(s.deliveryTimeline) + '</td>' +
+            '<td class="text-muted" style="max-width:260px;">' + planSummary + '</td>' +
+            '<td>' + App.badge(s.status) + '</td>' +
+            '<td class="flex-row">' +
+              '<button class="btn btn-sm" onclick="AdminStaff.openServiceModal(\'' + s.id + '\')">Edit</button>' +
+              '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPlansModal(\'' + s.id + '\')">Edit Prices</button>' +
+              '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteService(\'' + s.id + '\',\'' + App.esc(s.name) + '\')">Delete</button>' +
+            '</td></tr>';
         }).join('') + '</tbody></table></div>';
     });
   },
 
-  openServiceModal: function () {
-    App.openModal('Add New Service',
-      '<form onsubmit="AdminStaff.saveService(event)">' +
-      '<div class="form-group"><label class="form-label">Service Name *</label><input class="form-control" id="sv-name" required /></div>' +
+  openServiceModal: function (serviceId) {
+    var svc = serviceId ? (window._vgtAdminServices || []).filter(function (x) { return x.id === serviceId; })[0] : null;
+    App.openModal(svc ? 'Edit Service' : 'Add New Service',
+      '<form onsubmit="AdminStaff.saveService(event,\'' + (svc ? svc.id : '') + '\')">' +
+      '<div class="form-group"><label class="form-label">Service Name *</label><input class="form-control" id="sv-name" value="' + App.esc(svc ? svc.name : '') + '" required /></div>' +
       '<div class="grid grid-2">' +
-        '<div class="form-group"><label class="form-label">Category</label><input class="form-control" id="sv-cat" value="Engineering" /></div>' +
-        '<div class="form-group"><label class="form-label">Delivery Timeline</label><input class="form-control" id="sv-time" value="2 - 4 Weeks" /></div>' +
+        '<div class="form-group"><label class="form-label">Category</label><input class="form-control" id="sv-cat" value="' + App.esc(svc ? svc.category : 'Engineering') + '" /></div>' +
+        '<div class="form-group"><label class="form-label">Delivery Timeline</label><input class="form-control" id="sv-time" value="' + App.esc(svc ? svc.deliveryTimeline : '2 - 4 Weeks') + '" /></div>' +
       '</div>' +
-      '<div class="form-group"><label class="form-label">Summary</label><textarea class="form-control" id="sv-sum" required></textarea></div>' +
+      '<div class="form-group"><label class="form-label">Status</label><select class="form-control" id="sv-status">' +
+        '<option value="Active" ' + (!svc || svc.status === 'Active' ? 'selected' : '') + '>Active</option>' +
+        '<option value="Inactive" ' + (svc && svc.status === 'Inactive' ? 'selected' : '') + '>Inactive</option>' +
+      '</select></div>' +
+      '<div class="form-group"><label class="form-label">Summary *</label><textarea class="form-control" id="sv-sum" required>' + App.esc(svc ? svc.summary : '') + '</textarea></div>' +
       '<button class="btn btn-primary" type="submit">Save Service</button></form>'
     );
   },
 
-  saveService: function (e) {
+  saveService: function (e, serviceId) {
     e.preventDefault();
     App.api('service.save', {
+      id: serviceId || undefined,
       name: document.getElementById('sv-name').value,
       category: document.getElementById('sv-cat').value,
       deliveryTimeline: document.getElementById('sv-time').value,
+      status: document.getElementById('sv-status').value,
       summary: document.getElementById('sv-sum').value
     }).then(function () {
       App.toast('Service saved', 'success');
       App.closeModal();
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  deleteService: function (serviceId, name) {
+    if (!confirm('Delete service "' + name + '" and all its pricing plans?')) return;
+    App.api('service.delete', { serviceId: serviceId }).then(function () {
+      App.toast('Service deleted', 'success');
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  openPlansModal: function (serviceId) {
+    var svc = (window._vgtAdminServices || []).filter(function (x) { return x.id === serviceId; })[0];
+    if (!svc) return;
+    var existingHtml = (svc.plans || []).map(function (p) {
+      return '<form class="card" style="margin-bottom:10px;padding:12px;" onsubmit="AdminStaff.savePlan(event,\'' + svc.id + '\',\'' + p.id + '\')">' +
+        '<div class="flex-between" style="margin-bottom:8px;"><strong>' + App.esc(p.planTier) + ' &mdash; ' + App.esc(p.planName) + '</strong>' +
+        '<button type="button" class="btn btn-sm btn-danger" onclick="AdminStaff.deletePlan(\'' + svc.id + '\',\'' + p.id + '\')">Delete</button></div>' +
+        '<div class="grid grid-4">' +
+          '<div class="form-group"><label class="form-label">One-Time (INR)</label><input class="form-control" type="number" id="pl-one-' + p.id + '" value="' + p.oneTimePrice + '" required /></div>' +
+          '<div class="form-group"><label class="form-label">Monthly</label><input class="form-control" type="number" id="pl-mon-' + p.id + '" value="' + p.monthlyPrice + '" /></div>' +
+          '<div class="form-group"><label class="form-label">Quarterly</label><input class="form-control" type="number" id="pl-qtr-' + p.id + '" value="' + p.quarterlyPrice + '" /></div>' +
+          '<div class="form-group"><label class="form-label">Yearly</label><input class="form-control" type="number" id="pl-yr-' + p.id + '" value="' + p.yearlyPrice + '" /></div>' +
+        '</div>' +
+        '<input type="hidden" id="pl-tier-' + p.id + '" value="' + App.esc(p.planTier) + '" />' +
+        '<input type="hidden" id="pl-name-' + p.id + '" value="' + App.esc(p.planName) + '" />' +
+        '<button class="btn btn-primary btn-sm" type="submit">Update Price</button></form>';
+    }).join('');
+
+    var addHtml = '<form class="card" style="padding:12px;background:var(--bg-subtle);" onsubmit="AdminStaff.savePlan(event,\'' + svc.id + '\',\'new\')">' +
+      '<h4 style="margin-bottom:8px;">+ Add New Plan</h4>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Tier (e.g. Basic, Domestic, Custom)</label><input class="form-control" id="pl-tier-new" required /></div>' +
+        '<div class="form-group"><label class="form-label">Plan Name *</label><input class="form-control" id="pl-name-new" required /></div>' +
+        '<div class="form-group"><label class="form-label">One-Time / Base Price *</label><input class="form-control" type="number" id="pl-one-new" value="15000" required /></div>' +
+        '<div class="form-group"><label class="form-label">Yearly Price</label><input class="form-control" type="number" id="pl-yr-new" value="0" /></div>' +
+      '</div>' +
+      '<input type="hidden" id="pl-mon-new" value="0" /><input type="hidden" id="pl-qtr-new" value="0" />' +
+      '<button class="btn btn-primary btn-sm" type="submit">Add Plan</button></form>';
+
+    App.openModal('Manage Prices — ' + svc.name, existingHtml + addHtml);
+  },
+
+  savePlan: function (e, serviceId, planKey) {
+    e.preventDefault();
+    App.api('service.savePlan', {
+      id: planKey === 'new' ? undefined : planKey,
+      serviceId: serviceId,
+      planTier: document.getElementById('pl-tier-' + planKey).value,
+      planName: document.getElementById('pl-name-' + planKey).value,
+      oneTimePrice: document.getElementById('pl-one-' + planKey).value,
+      monthlyPrice: document.getElementById('pl-mon-' + planKey).value,
+      quarterlyPrice: document.getElementById('pl-qtr-' + planKey).value,
+      yearlyPrice: document.getElementById('pl-yr-' + planKey).value
+    }).then(function () {
+      App.toast('Plan price updated!', 'success');
+      return App.api('service.list', { includeInactive: true });
+    }).then(function (svcs) {
+      window._vgtAdminServices = svcs;
+      AdminStaff.openPlansModal(serviceId);
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  deletePlan: function (serviceId, planId) {
+    if (!confirm('Delete this pricing plan?')) return;
+    App.api('service.deletePlan', { planId: planId }).then(function () {
+      App.toast('Plan deleted', 'success');
+      return App.api('service.list', { includeInactive: true });
+    }).then(function (svcs) {
+      window._vgtAdminServices = svcs;
+      AdminStaff.openPlansModal(serviceId);
       AdminStaff.secServices(document.getElementById('admin-content'));
     });
   },

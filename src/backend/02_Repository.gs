@@ -394,6 +394,28 @@ var Repo = {
           status: 'Active'
         }, 'SYSTEM');
 
+        if (svc.slug === 'seo-aeo-geo') {
+          var seoPlans = [
+            { tier: 'Domestic', name: 'Domestic Annual Plan (100% Advance)', price: 30000, days: 365, features: ['Domestic SEO, AEO & GEO Optimization', 'Annual Full Advance Payment (\u20B930,000)', 'Monthly Ranking & AI Visibility Reports'] },
+            { tier: 'International', name: 'International Annual Plan (100% Advance)', price: 40000, days: 365, features: ['Global SEO, AEO & GEO Optimization', 'Annual Full Advance Payment (\u20B940,000)', 'Multi-Region Keyword & AI Citation Tracking'] }
+          ];
+          for (var sp = 0; sp < seoPlans.length; sp++) {
+            var spItem = seoPlans[sp];
+            Repo.insert('ServicePlans', {
+              serviceId: createdSvc.id,
+              planTier: spItem.tier,
+              planName: spItem.name,
+              oneTimePrice: spItem.price,
+              monthlyPrice: 0,
+              quarterlyPrice: 0,
+              yearlyPrice: spItem.price,
+              featuresJson: JSON.stringify(spItem.features),
+              deliveryDays: spItem.days,
+              status: 'Active'
+            }, 'SYSTEM');
+          }
+          continue;
+        }
         var basePrice = (s + 1) * 5000 + 10000;
         var tiers = [
           { tier: 'Basic', mult: 1, days: 14, features: ['Core Setup & Configuration', 'Standard Support', '1 Revision Cycle'] },
@@ -417,6 +439,29 @@ var Repo = {
           }, 'SYSTEM');
         }
       }
+    } else {
+      // Ensure SEO, AEO & GEO service exists in already-seeded DBs
+      var seoExists = Repo.findOne('Services', { slug: 'seo-aeo-geo' });
+      if (!seoExists) {
+        var seoDef = Config.CORE_SERVICES[Config.CORE_SERVICES.length - 1];
+        var newSeo = Repo.insert('Services', {
+          name: seoDef.name,
+          slug: seoDef.slug,
+          category: seoDef.category,
+          summary: seoDef.summary,
+          description: seoDef.summary,
+          featuresJson: JSON.stringify(['Technical SEO & Schema', 'Answer Engine Optimization (AEO)', 'Generative Engine Optimization (GEO)', 'Monthly Performance Reports']),
+          deliverablesJson: JSON.stringify(['Audit & Keyword Blueprint', 'On-Page & AI Citation Optimization', 'Monthly Analytics Report']),
+          addonsJson: JSON.stringify([]),
+          imageUrl: '',
+          deliveryTimeline: 'Annual (12 Months)',
+          duration: 'Yearly',
+          isFeatured: 'true',
+          status: 'Active'
+        }, 'SYSTEM');
+        Repo.insert('ServicePlans', { serviceId: newSeo.id, planTier: 'Domestic', planName: 'Domestic Annual Plan (100% Advance)', oneTimePrice: 30000, monthlyPrice: 0, quarterlyPrice: 0, yearlyPrice: 30000, featuresJson: JSON.stringify(['Domestic SEO, AEO & GEO', '100% Advance Yearly']), deliveryDays: 365, status: 'Active' }, 'SYSTEM');
+        Repo.insert('ServicePlans', { serviceId: newSeo.id, planTier: 'International', planName: 'International Annual Plan (100% Advance)', oneTimePrice: 40000, monthlyPrice: 0, quarterlyPrice: 0, yearlyPrice: 40000, featuresJson: JSON.stringify(['International SEO, AEO & GEO', '100% Advance Yearly']), deliveryDays: 365, status: 'Active' }, 'SYSTEM');
+      }
     }
 
     // 3. Seed Master Service Agreement v1.0 (Full Vertex Global Tech Service Agreement)
@@ -430,7 +475,7 @@ var Repo = {
       '<p>The project timeline depends on timely receipt of required content, images, information, access, approvals and feedback from the Client. Delays in these may result in a corresponding extension of the completion timeline.</p>' +
       '<h4>4. PAYMENT TERMS</h4>' +
       '<p><strong>Project-Based Services:</strong> 50% Advance Payment before project commencement; 25% Milestone Payment after completion of the agreed milestone; 25% Final Payment before final delivery, website/app launch or handover. All outstanding payments must be cleared before go-live or handover.</p>' +
-      '<p><strong>Full Advance Payment Services:</strong> 100% of the agreed service fee must be paid before work starts for Digital &amp; Social Media Marketing, Google Ads &amp; Management, Marketplace Management and VerifyBoost / WhatsApp API services. SEO, AEO &amp; GEO services are provided on an annual basis with 100% advance payment before each annual period.</p>' +
+      '<p><strong>Full Advance Payment Services:</strong> 100% of the agreed service fee must be paid before work starts for Digital &amp; Social Media Marketing, Google Ads &amp; Management, Marketplace Management and VerifyBoost / WhatsApp API services. <strong>SEO, AEO &amp; GEO Services</strong> are provided on an annual basis with <strong>100% Full Advance Payment</strong> before the annual service period begins (Domestic: <strong>\u20B930,000/year</strong> | International: <strong>\u20B940,000/year</strong>, or as specified in the approved quotation).</p>' +
       '<p><strong>Service-Specific Payment &amp; Adjustment Policy:</strong> Every payment is allocated exclusively to the service, project, package and billing period stated in the approved quotation, invoice or payment confirmation. Payments cannot be transferred, adjusted, exchanged, carried forward or used as credit for another service, project, package or future billing period without prior written approval.</p>' +
       '<p><strong>Previous Outstanding Payment Policy:</strong> Any pending or overdue amount from a previous service, project, invoice or billing period must be paid in full before starting a new service, project or package.</p>' +
       '<h4>5. CLIENT RESPONSIBILITIES</h4>' +
@@ -458,7 +503,7 @@ var Repo = {
         effectiveDate: Utils.nowIso(),
         status: 'Active'
       }, 'SYSTEM');
-    } else if (existingAgreements[0].contentHtml.indexOf('CANCELLATION, NO-REFUND') === -1) {
+    } else if (existingAgreements[0].contentHtml.indexOf('CANCELLATION, NO-REFUND') === -1 || existingAgreements[0].contentHtml.indexOf('30,000') === -1) {
       Repo.update('AgreementVersions', existingAgreements[0].id, {
         title: 'Vertex Global Tech Service Agreement v1.0',
         contentHtml: msaHtml,

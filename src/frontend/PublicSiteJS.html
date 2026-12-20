@@ -62,8 +62,7 @@ var PublicSite = {
     var featured = (cfg.services || []).slice(0, 6).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
-        '<span class="badge badge-info">' + App.esc(s.category) + '</span>' +
-        '<h3 style="margin-top:10px;">' + App.esc(s.name) + '</h3>' +
+        '<div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
           '<span class="text-muted">Starting ' + App.money(minPrice) + '</span>' +
@@ -109,11 +108,10 @@ var PublicSite = {
     var cards = (cfg.services || []).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
-        '<span class="badge badge-info">' + App.esc(s.category) + '</span>' +
-        '<h3 style="margin-top:10px;">' + App.esc(s.name) + '</h3>' +
+        '<div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
-          '<span class="text-muted">From ' + App.money(minPrice) + ' • ' + App.esc(s.deliveryTimeline) + '</span>' +
+          '<span class="text-muted">From ' + App.money(minPrice) + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span>' +
           '<a class="btn btn-primary btn-sm" href="#/service/' + App.esc(s.id) + '">View Details</a>' +
         '</div></div>';
     }).join('');
@@ -152,10 +150,13 @@ var PublicSite = {
     var rows = (cfg.services || []).map(function (s) {
       var p = {};
       (s.plans || []).forEach(function (pl) { p[pl.planTier] = pl; });
-      return '<tr><td><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span></td>' +
-        '<td>' + (p.Basic ? App.money(p.Basic.oneTimePrice) : '—') + '</td>' +
-        '<td>' + (p.Standard ? App.money(p.Standard.oneTimePrice) : '—') + '</td>' +
-        '<td>' + (p.Premium ? App.money(p.Premium.oneTimePrice) : '—') + '</td>' +
+      var col1 = p.Basic ? App.money(p.Basic.oneTimePrice) : (p.Domestic ? 'Domestic: ' + App.money(p.Domestic.oneTimePrice) + '/yr' : '—');
+      var col2 = p.Standard ? App.money(p.Standard.oneTimePrice) : (p.International ? 'Intl: ' + App.money(p.International.oneTimePrice) + '/yr' : '—');
+      var col3 = p.Premium ? App.money(p.Premium.oneTimePrice) : (p.Domestic ? '100% Advance' : '—');
+      return '<tr><td><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span></div></div></td>' +
+        '<td>' + col1 + '</td>' +
+        '<td>' + col2 + '</td>' +
+        '<td>' + col3 + '</td>' +
         '<td><a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Details</a></td></tr>';
     }).join('');
     return '<section class="pub-container"><h1>Pricing & Plans</h1><p>Transparent one-time and retainer pricing across all Vertex Global Tech services.</p>' +
