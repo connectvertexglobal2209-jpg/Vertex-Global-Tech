@@ -141,7 +141,14 @@ var AdminStaff = {
         return '<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);"><span>' + App.esc(s) + '</span><strong>' + App.money(d.charts.serviceRevenue[s]) + '</strong></div>';
       }).join('') || '<p class="text-muted">No project revenue recorded yet.</p>';
 
-      el.innerHTML = '<h2>Executive Dashboard</h2><div class="grid grid-4" style="margin:14px 0 20px;">' + kpiHtml + '</div>' +
+      el.innerHTML = '<h2>Executive Dashboard</h2>' +
+        '<div class="grid grid-4" style="margin:14px 0 18px;">' +
+          '<a class="quick-action-card" href="#/admin/clients"><span class="qa-icon">' + App.icon('clients') + '</span><div><strong>Clients CRM</strong><div class="text-muted">Manage &amp; agreements</div></div></a>' +
+          '<a class="quick-action-card" href="#/admin/inquiries"><span class="qa-icon">' + App.icon('inquiries') + '</span><div><strong>Inquiries</strong><div class="text-muted">Review &amp; quote</div></div></a>' +
+          '<a class="quick-action-card" href="#/admin/invoices"><span class="qa-icon">' + App.icon('invoices') + '</span><div><strong>Invoices &amp; UPI</strong><div class="text-muted">Billing &amp; reminders</div></div></a>' +
+          '<a class="quick-action-card" href="#/admin/meetings"><span class="qa-icon">' + App.icon('meetings') + '</span><div><strong>Meetings &amp; Vault</strong><div class="text-muted">Join &amp; recordings</div></div></a>' +
+        '</div>' +
+        '<div class="grid grid-4" style="margin:0 0 20px;">' + kpiHtml + '</div>' +
         '<div class="card" style="margin-bottom:16px;"><h3>Upcoming Client Meetings</h3>' + mtgHtml + '</div>' +
         '<div class="grid grid-2"><div class="card"><h3>Service-Wise Project Value</h3>' + svcRev + '</div>' +
         '<div class="card"><h3>Recent Activity</h3>' + (acts || '<p class="text-muted">No activity yet.</p>') + '</div></div>';

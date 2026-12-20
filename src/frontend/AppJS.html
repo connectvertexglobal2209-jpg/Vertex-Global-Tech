@@ -154,7 +154,15 @@ var App = {
 
   GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwVYDIliQJlQhUZXfe7hz4nDK5RCZEw8lNfwB0ZzAp8FR6KrGPOKJ4c-ryXBM7rI8qW9Q/exec',
 
-  _apiCache: {},
+  _apiCache: (function () {
+    try { return JSON.parse(sessionStorage.getItem('vgt_api_cache_v1') || '{}') || {}; } catch (e) { return {}; }
+  })(),
+  _saveApiCache: function () {
+    try {
+      var json = JSON.stringify(App._apiCache);
+      if (json.length < 1500000) sessionStorage.setItem('vgt_api_cache_v1', json);
+    } catch (e) {}
+  },
   _apiInflight: {},
   CACHEABLE_ACTIONS: {
     'public.getConfig': true,
@@ -319,6 +327,7 @@ var App = {
         if ((now - entry.ts) > 12000 && !App._apiInflight[cacheKey]) {
           App._apiInflight[cacheKey] = App._rawApi(action, cleanPayload).then(function (fresh) {
             App._apiCache[cacheKey] = { data: fresh, ts: Date.now() };
+            App._saveApiCache();
             delete App._apiInflight[cacheKey];
             return fresh;
           }).catch(function () {
@@ -332,6 +341,7 @@ var App = {
       }
       var req = App._rawApi(action, cleanPayload).then(function (data) {
         App._apiCache[cacheKey] = { data: data, ts: Date.now() };
+        App._saveApiCache();
         delete App._apiInflight[cacheKey];
         return data;
       }).catch(function (err) {
@@ -344,6 +354,7 @@ var App = {
 
     return App._rawApi(action, cleanPayload).then(function (data) {
       App._apiCache = {};
+      try { sessionStorage.removeItem('vgt_api_cache_v1'); } catch (e) {}
       return data;
     });
   },
@@ -367,6 +378,7 @@ var App = {
     App._apiInflight = {};
     App._prefetchedAdmin = false;
     App._prefetchedClient = false;
+    try { sessionStorage.removeItem('vgt_api_cache_v1'); } catch (e) {}
     sessionStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
