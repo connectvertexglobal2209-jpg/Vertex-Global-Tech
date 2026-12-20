@@ -316,9 +316,17 @@ function runMaintenanceJobs() {
   return results;
 }
 
+function _createIndexTemplate() {
+  try {
+    return HtmlService.createTemplateFromFile('frontend/Index');
+  } catch (e) {
+    return HtmlService.createTemplateFromFile('Index');
+  }
+}
+
 function doGet(e) {
   Repo.seedInitialData();
-  var tpl = HtmlService.createTemplateFromFile('frontend/Index');
+  var tpl = _createIndexTemplate();
   return tpl.evaluate()
     .setTitle(Config.APP_NAME + ' — ' + Config.TAGLINE)
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT)
@@ -326,7 +334,12 @@ function doGet(e) {
 }
 
 function include(filename) {
-  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+  try {
+    return HtmlService.createHtmlOutputFromFile(filename).getContent();
+  } catch (e) {
+    var shortName = String(filename || '').replace(/^frontend\//, '');
+    return HtmlService.createHtmlOutputFromFile(shortName).getContent();
+  }
 }
 
 function doPost(e) {
