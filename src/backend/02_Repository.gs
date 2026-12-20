@@ -232,6 +232,7 @@ var Repo = {
         rowValues.push(val === undefined || val === null ? '' : val);
       }
       sheet.appendRow(rowValues);
+      try { SpreadsheetApp.flush(); } catch (e) {}
       Repo.clearCache(tableName);
       return item;
     });
@@ -282,6 +283,7 @@ var Repo = {
         updatedArr.push(v === undefined || v === null ? '' : v);
       }
       sheet.getRange(targetRow, 1, 1, headers.length).setValues([updatedArr]);
+      try { SpreadsheetApp.flush(); } catch (e) {}
       Repo.clearCache(tableName);
       return obj;
     });
