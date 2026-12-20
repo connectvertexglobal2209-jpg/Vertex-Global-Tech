@@ -4540,6 +4540,62 @@ var NotificationService = {
     var n = Repo.findById('Notifications', notificationId);
     if (!n || n.userId !== user.id) throw new Error('FORBIDDEN: Notification access denied.');
     return Repo.update('Notifications', notificationId, { isRead: 'true', readAt: Utils.nowIso() }, user.id);
+  },
+
+  broadcastFromAdmin: function (user, payload, requestId) {
+    var title = Utils.cleanString(payload.title, 180);
+    var message = Utils.cleanString(payload.message, 1500);
+    var type = Utils.cleanString(payload.type || 'OFFER', 40);
+    var target = payload.target || 'all_clients'; // 'all_clients' | 'active_clients' | specific clientId
+    var sendEmail = payload.sendEmail !== false && payload.sendEmail !== 'false';
+    if (!title || !message) {
+      throw new Error('VALIDATION_ERROR: Notification title and message are required.');
+    }
+
+    var clients = Repo.findAll('Clients', function (c) {
+      if (target === 'active_clients') return c.status === 'Active';
+      if (target !== 'all_clients') return c.id === target;
+      return true;
+    });
+
+    var sentCount = 0;
+    for (var i = 0; i < clients.length; i++) {
+      var cl = clients[i];
+      if (!cl.userId) continue;
+      var notif = Repo.insert('Notifications', {
+        userId: cl.userId,
+        type: type,
+        title: title,
+        message: message,
+        entityType: 'Broadcast',
+        entityId: requestId,
+        channel: sendEmail ? 'in_app+email' : 'in_app',
+        deliveryStatus: 'Sent',
+        isRead: 'false',
+        readAt: '',
+        dedupeKey: ''
+      }, user.id);
+      sentCount++;
+      if (sendEmail && cl.email && Utils.isValidEmail(cl.email)) {
+        try {
+          MailApp.sendEmail({
+            to: cl.email,
+            subject: '[' + Config.APP_NAME + '] ' + title,
+            body: 'Hello ' + cl.primaryContactName + ',\n\n' + message + '\n\nRegards,\n' + Config.APP_NAME + '\n' + Config.WEBSITE_URL + '\n' + Config.CONTACT_PHONE
+          });
+        } catch (e) {
+          Repo.update('Notifications', notif.id, { deliveryStatus: 'EmailFailed' }, 'SYSTEM');
+        }
+      }
+    }
+
+    if (payload.showOnPublicBanner) {
+      SettingsService.updateSettings(user, { public_offer_banner: title + ' — ' + message }, requestId);
+    }
+
+    Security.audit(user, 'ADMIN_NOTIFICATION_BROADCAST', 'Notification', requestId, { type: type, target: target, sentCount: sentCount }, 'INFO', requestId);
+    Security.logActivity(user, 'BROADCAST_NOTIFICATION', 'Notification', requestId, title + ' (sent to ' + sentCount + ' clients)', requestId);
+    return { sentCount: sentCount };
   }
 };
 
@@ -4731,6 +4787,7 @@ var SettingsService = {
         phone: map.company_phone || Config.CONTACT_PHONE,
         email: map.company_email || Config.CONTACT_EMAIL,
         website: map.company_website || Config.WEBSITE_URL,
+        offerBanner: map.public_offer_banner || '',
         currencySymbol: map.currency_symbol || Config.CURRENCY_SYMBOL,
         chatPollIntervalMs: Utils.toNumber(map.chat_poll_interval_ms, 8000)
       },
@@ -5313,6 +5370,11 @@ function apiCall(action, payload, token) {
         data = NotificationService.markRead(unmr, payload.notificationId);
         break;
       }
+      case 'notifications.broadcast': {
+        var unb = Security.requireAuth(token, 'clients.write');
+        data = NotificationService.broadcastFromAdmin(unb, payload, requestId);
+        break;
+      }
       case 'reports.generate': {
         var urp = Security.requireAuth(token, 'reports.view');
         data = ReportService.generateReport(urp, payload.reportType, payload);
@@ -5841,6 +5903,10 @@ var PublicSite = {
   },
 
   viewHome: function (cfg) {
+    var bannerHtml = (cfg.company && cfg.company.offerBanner)
+      ? '<div style="background:var(--accent-soft);border-bottom:1px solid var(--border);padding:9px 16px;text-align:center;font-size:13px;color:var(--accent);font-weight:600;">' +
+        App.esc(cfg.company.offerBanner) + '</div>'
+      : '';
     var featured = (cfg.services || []).slice(0, 6).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
@@ -5859,7 +5925,7 @@ var PublicSite = {
         }).join('') + '</div></section>'
       : '';
 
-    return '<section class="pub-container"><div class="hero">' +
+    return bannerHtml + '<section class="pub-container"><div class="hero">' +
       '<span class="badge badge-info">Enterprise Digital & Growth Operating Partner</span>' +
       '<h1 style="margin-top:12px;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</h1>' +
       '<p>End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation — unified with transparent client onboarding, live project tracking, and dedicated workspace portals.</p>' +
@@ -6201,6 +6267,7 @@ var ClientPortal = {
           '</div>' +
           '<div class="flex-row">' +
             (window.I18n ? I18n.selectorHtml() : '') +
+            '<a class="btn btn-sm" href="#/portal/notifications" title="Notifications">' + App.icon('notifications') + '<span id="cp-notif-badge"></span></a>' +
             '<a class="btn btn-sm" href="#/">Public Site</a>' +
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +
@@ -6242,8 +6309,16 @@ var ClientPortal = {
   },
 
   secOverview: function (el) {
-    Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {})]).then(function (res) {
-      var d = res[0], detail = res[1], k = d.kpis;
+    Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {}), App.api('notifications.list', {})]).then(function (res) {
+      var d = res[0], detail = res[1], notifs = res[2] || [], k = d.kpis;
+      var unreadNotifs = notifs.filter(function (n) { return n.isRead !== 'true'; });
+      var badgeEl = document.getElementById('cp-notif-badge');
+      if (badgeEl) badgeEl.innerHTML = unreadNotifs.length ? ' <span class="badge badge-info">' + unreadNotifs.length + '</span>' : '';
+      var offerBanner = unreadNotifs.length
+        ? '<div class="card" style="margin-bottom:16px;background:var(--accent-soft);border-color:var(--accent);">' +
+          '<div class="flex-between"><div><strong>' + App.esc(unreadNotifs[0].title) + '</strong><p style="margin:4px 0 0;color:var(--text-primary);">' + App.esc(unreadNotifs[0].message) + '</p></div>' +
+          '<a class="btn btn-primary btn-sm" href="#/portal/notifications">View All (' + unreadNotifs.length + ')</a></div></div>'
+        : '';
       var c = d.client || {}, p = d.profile || {};
       var docs = detail.documents || [];
       var pendingDocs = docs.filter(function (doc) { return doc.uploadStatus !== 'Verified'; });
@@ -6263,6 +6338,7 @@ var ClientPortal = {
         }).join('') + '</div></div>';
 
       el.innerHTML = '<div style="margin-bottom:16px;"><h2>Welcome, ' + App.esc(App.state.user.fullName) + '</h2><p class="text-muted" style="margin:0;">Everything for your business in one simple place.</p></div>' +
+        offerBanner +
         verifyHtml +
         '<div class="grid grid-4" style="margin-bottom:18px;">' +
           '<a class="quick-action-card" href="#/portal/new-inquiry"><span class="qa-icon">' + App.icon('new-inquiry') + '</span><div><strong>Request Service</strong><div class="text-muted">Start a new project</div></div></a>' +
@@ -6907,6 +6983,7 @@ var AdminStaff = {
     { key: 'invoices', label: 'Invoices & Payments', perm: 'invoices.read' },
     { key: 'support', label: 'Support Tickets', perm: 'support.read' },
     { key: 'feedback', label: 'Feedback & Reviews', perm: 'feedback.read' },
+    { key: 'notifications', label: 'Offers & Notifications', perm: 'clients.write' },
     { key: 'reports', label: 'Reports & Analytics', perm: 'reports.view' },
     { key: 'users', label: 'Staff & Roles', perm: 'users.manage' },
     { key: 'audit', label: 'Audit & Activity Logs', perm: 'audit.view' },
@@ -6966,6 +7043,7 @@ var AdminStaff = {
       case 'invoices': AdminStaff.secInvoices(el); break;
       case 'support': AdminStaff.secSupport(el); break;
       case 'feedback': AdminStaff.secFeedback(el); break;
+      case 'notifications': AdminStaff.secNotifications(el); break;
       case 'reports': AdminStaff.secReports(el); break;
       case 'users': AdminStaff.secUsers(el); break;
       case 'audit': AdminStaff.secAudit(el); break;
@@ -7603,6 +7681,49 @@ var AdminStaff = {
         }).join('') : '<tr><td colspan="4" class="text-muted">No feedback yet.</td></tr>') +
         '</tbody></table></div>';
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  secNotifications: function (el) {
+    App.api('client.list', {}).then(function (clients) {
+      var clOpts = '<option value="all_clients">All Clients (' + clients.length + ')</option>' +
+        '<option value="active_clients">Active Clients Only</option>' +
+        clients.map(function (c) { return '<option value="' + c.id + '">' + App.esc(c.clientCode + ' — ' + c.companyName) + '</option>'; }).join('');
+      el.innerHTML = '<h2>Send Offers, Discounts &amp; Notifications</h2>' +
+        '<div class="card" style="max-width:720px;margin-top:14px;">' +
+          '<form onsubmit="AdminStaff.sendBroadcast(event)">' +
+            '<div class="grid grid-2">' +
+              '<div class="form-group"><label class="form-label">Type</label><select class="form-control" id="bc-type"><option value="OFFER">Discount / Offer</option><option value="UPDATE">New Update</option><option value="ANNOUNCEMENT">Announcement</option><option value="REMINDER">Reminder</option></select></div>' +
+              '<div class="form-group"><label class="form-label">Target Audience</label><select class="form-control" id="bc-target">' + clOpts + '</select></div>' +
+            '</div>' +
+            '<div class="form-group"><label class="form-label">Title *</label><input class="form-control" id="bc-title" placeholder="e.g. 20% Festive Discount on Website &amp; SEO Plans!" required /></div>' +
+            '<div class="form-group"><label class="form-label">Message *</label><textarea class="form-control" id="bc-msg" required placeholder="Describe the discount offer, coupon, or update..."></textarea></div>' +
+            '<div class="form-group"><label><input type="checkbox" id="bc-email" checked /> Also send Email notification to clients</label></div>' +
+            '<div class="form-group"><label><input type="checkbox" id="bc-banner" /> Also show as Public Website Top Offer Banner</label></div>' +
+            '<button class="btn btn-primary" type="submit" id="bc-btn">Send Notification &amp; Email</button>' +
+          '</form></div>';
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  sendBroadcast: function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('bc-btn');
+    btn.disabled = true; btn.textContent = 'Sending...';
+    App.api('notifications.broadcast', {
+      type: document.getElementById('bc-type').value,
+      target: document.getElementById('bc-target').value,
+      title: document.getElementById('bc-title').value,
+      message: document.getElementById('bc-msg').value,
+      sendEmail: document.getElementById('bc-email').checked,
+      showOnPublicBanner: document.getElementById('bc-banner').checked
+    }).then(function (r) {
+      App.toast('Sent to ' + r.sentCount + ' client(s)!', 'success');
+      btn.disabled = false; btn.textContent = 'Send Notification & Email';
+      document.getElementById('bc-title').value = '';
+      document.getElementById('bc-msg').value = '';
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Send Notification & Email';
+    });
   },
 
   secReports: function (el) {

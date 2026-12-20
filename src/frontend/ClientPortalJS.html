@@ -47,6 +47,7 @@ var ClientPortal = {
           '</div>' +
           '<div class="flex-row">' +
             (window.I18n ? I18n.selectorHtml() : '') +
+            '<a class="btn btn-sm" href="#/portal/notifications" title="Notifications">' + App.icon('notifications') + '<span id="cp-notif-badge"></span></a>' +
             '<a class="btn btn-sm" href="#/">Public Site</a>' +
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +
@@ -88,8 +89,16 @@ var ClientPortal = {
   },
 
   secOverview: function (el) {
-    Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {})]).then(function (res) {
-      var d = res[0], detail = res[1], k = d.kpis;
+    Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {}), App.api('notifications.list', {})]).then(function (res) {
+      var d = res[0], detail = res[1], notifs = res[2] || [], k = d.kpis;
+      var unreadNotifs = notifs.filter(function (n) { return n.isRead !== 'true'; });
+      var badgeEl = document.getElementById('cp-notif-badge');
+      if (badgeEl) badgeEl.innerHTML = unreadNotifs.length ? ' <span class="badge badge-info">' + unreadNotifs.length + '</span>' : '';
+      var offerBanner = unreadNotifs.length
+        ? '<div class="card" style="margin-bottom:16px;background:var(--accent-soft);border-color:var(--accent);">' +
+          '<div class="flex-between"><div><strong>' + App.esc(unreadNotifs[0].title) + '</strong><p style="margin:4px 0 0;color:var(--text-primary);">' + App.esc(unreadNotifs[0].message) + '</p></div>' +
+          '<a class="btn btn-primary btn-sm" href="#/portal/notifications">View All (' + unreadNotifs.length + ')</a></div></div>'
+        : '';
       var c = d.client || {}, p = d.profile || {};
       var docs = detail.documents || [];
       var pendingDocs = docs.filter(function (doc) { return doc.uploadStatus !== 'Verified'; });
@@ -109,6 +118,7 @@ var ClientPortal = {
         }).join('') + '</div></div>';
 
       el.innerHTML = '<div style="margin-bottom:16px;"><h2>Welcome, ' + App.esc(App.state.user.fullName) + '</h2><p class="text-muted" style="margin:0;">Everything for your business in one simple place.</p></div>' +
+        offerBanner +
         verifyHtml +
         '<div class="grid grid-4" style="margin-bottom:18px;">' +
           '<a class="quick-action-card" href="#/portal/new-inquiry"><span class="qa-icon">' + App.icon('new-inquiry') + '</span><div><strong>Request Service</strong><div class="text-muted">Start a new project</div></div></a>' +

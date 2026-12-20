@@ -63,6 +63,10 @@ var PublicSite = {
   },
 
   viewHome: function (cfg) {
+    var bannerHtml = (cfg.company && cfg.company.offerBanner)
+      ? '<div style="background:var(--accent-soft);border-bottom:1px solid var(--border);padding:9px 16px;text-align:center;font-size:13px;color:var(--accent);font-weight:600;">' +
+        App.esc(cfg.company.offerBanner) + '</div>'
+      : '';
     var featured = (cfg.services || []).slice(0, 6).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
@@ -81,7 +85,7 @@ var PublicSite = {
         }).join('') + '</div></section>'
       : '';
 
-    return '<section class="pub-container"><div class="hero">' +
+    return bannerHtml + '<section class="pub-container"><div class="hero">' +
       '<span class="badge badge-info">Enterprise Digital & Growth Operating Partner</span>' +
       '<h1 style="margin-top:12px;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</h1>' +
       '<p>End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation — unified with transparent client onboarding, live project tracking, and dedicated workspace portals.</p>' +

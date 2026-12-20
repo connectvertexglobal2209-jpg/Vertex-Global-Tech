@@ -14,6 +14,7 @@ var AdminStaff = {
     { key: 'invoices', label: 'Invoices & Payments', perm: 'invoices.read' },
     { key: 'support', label: 'Support Tickets', perm: 'support.read' },
     { key: 'feedback', label: 'Feedback & Reviews', perm: 'feedback.read' },
+    { key: 'notifications', label: 'Offers & Notifications', perm: 'clients.write' },
     { key: 'reports', label: 'Reports & Analytics', perm: 'reports.view' },
     { key: 'users', label: 'Staff & Roles', perm: 'users.manage' },
     { key: 'audit', label: 'Audit & Activity Logs', perm: 'audit.view' },
@@ -73,6 +74,7 @@ var AdminStaff = {
       case 'invoices': AdminStaff.secInvoices(el); break;
       case 'support': AdminStaff.secSupport(el); break;
       case 'feedback': AdminStaff.secFeedback(el); break;
+      case 'notifications': AdminStaff.secNotifications(el); break;
       case 'reports': AdminStaff.secReports(el); break;
       case 'users': AdminStaff.secUsers(el); break;
       case 'audit': AdminStaff.secAudit(el); break;
@@ -710,6 +712,49 @@ var AdminStaff = {
         }).join('') : '<tr><td colspan="4" class="text-muted">No feedback yet.</td></tr>') +
         '</tbody></table></div>';
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  secNotifications: function (el) {
+    App.api('client.list', {}).then(function (clients) {
+      var clOpts = '<option value="all_clients">All Clients (' + clients.length + ')</option>' +
+        '<option value="active_clients">Active Clients Only</option>' +
+        clients.map(function (c) { return '<option value="' + c.id + '">' + App.esc(c.clientCode + ' — ' + c.companyName) + '</option>'; }).join('');
+      el.innerHTML = '<h2>Send Offers, Discounts &amp; Notifications</h2>' +
+        '<div class="card" style="max-width:720px;margin-top:14px;">' +
+          '<form onsubmit="AdminStaff.sendBroadcast(event)">' +
+            '<div class="grid grid-2">' +
+              '<div class="form-group"><label class="form-label">Type</label><select class="form-control" id="bc-type"><option value="OFFER">Discount / Offer</option><option value="UPDATE">New Update</option><option value="ANNOUNCEMENT">Announcement</option><option value="REMINDER">Reminder</option></select></div>' +
+              '<div class="form-group"><label class="form-label">Target Audience</label><select class="form-control" id="bc-target">' + clOpts + '</select></div>' +
+            '</div>' +
+            '<div class="form-group"><label class="form-label">Title *</label><input class="form-control" id="bc-title" placeholder="e.g. 20% Festive Discount on Website &amp; SEO Plans!" required /></div>' +
+            '<div class="form-group"><label class="form-label">Message *</label><textarea class="form-control" id="bc-msg" required placeholder="Describe the discount offer, coupon, or update..."></textarea></div>' +
+            '<div class="form-group"><label><input type="checkbox" id="bc-email" checked /> Also send Email notification to clients</label></div>' +
+            '<div class="form-group"><label><input type="checkbox" id="bc-banner" /> Also show as Public Website Top Offer Banner</label></div>' +
+            '<button class="btn btn-primary" type="submit" id="bc-btn">Send Notification &amp; Email</button>' +
+          '</form></div>';
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  sendBroadcast: function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('bc-btn');
+    btn.disabled = true; btn.textContent = 'Sending...';
+    App.api('notifications.broadcast', {
+      type: document.getElementById('bc-type').value,
+      target: document.getElementById('bc-target').value,
+      title: document.getElementById('bc-title').value,
+      message: document.getElementById('bc-msg').value,
+      sendEmail: document.getElementById('bc-email').checked,
+      showOnPublicBanner: document.getElementById('bc-banner').checked
+    }).then(function (r) {
+      App.toast('Sent to ' + r.sentCount + ' client(s)!', 'success');
+      btn.disabled = false; btn.textContent = 'Send Notification & Email';
+      document.getElementById('bc-title').value = '';
+      document.getElementById('bc-msg').value = '';
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Send Notification & Email';
+    });
   },
 
   secReports: function (el) {

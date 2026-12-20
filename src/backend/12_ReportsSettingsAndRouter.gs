@@ -184,6 +184,7 @@ var SettingsService = {
         phone: map.company_phone || Config.CONTACT_PHONE,
         email: map.company_email || Config.CONTACT_EMAIL,
         website: map.company_website || Config.WEBSITE_URL,
+        offerBanner: map.public_offer_banner || '',
         currencySymbol: map.currency_symbol || Config.CURRENCY_SYMBOL,
         chatPollIntervalMs: Utils.toNumber(map.chat_poll_interval_ms, 8000)
       },
@@ -764,6 +765,11 @@ function apiCall(action, payload, token) {
       case 'notifications.markRead': {
         var unmr = Security.requireAuth(token);
         data = NotificationService.markRead(unmr, payload.notificationId);
+        break;
+      }
+      case 'notifications.broadcast': {
+        var unb = Security.requireAuth(token, 'clients.write');
+        data = NotificationService.broadcastFromAdmin(unb, payload, requestId);
         break;
       }
       case 'reports.generate': {

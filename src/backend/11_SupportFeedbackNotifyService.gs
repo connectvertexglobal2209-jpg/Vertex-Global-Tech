@@ -248,5 +248,61 @@ var NotificationService = {
     var n = Repo.findById('Notifications', notificationId);
     if (!n || n.userId !== user.id) throw new Error('FORBIDDEN: Notification access denied.');
     return Repo.update('Notifications', notificationId, { isRead: 'true', readAt: Utils.nowIso() }, user.id);
+  },
+
+  broadcastFromAdmin: function (user, payload, requestId) {
+    var title = Utils.cleanString(payload.title, 180);
+    var message = Utils.cleanString(payload.message, 1500);
+    var type = Utils.cleanString(payload.type || 'OFFER', 40);
+    var target = payload.target || 'all_clients'; // 'all_clients' | 'active_clients' | specific clientId
+    var sendEmail = payload.sendEmail !== false && payload.sendEmail !== 'false';
+    if (!title || !message) {
+      throw new Error('VALIDATION_ERROR: Notification title and message are required.');
+    }
+
+    var clients = Repo.findAll('Clients', function (c) {
+      if (target === 'active_clients') return c.status === 'Active';
+      if (target !== 'all_clients') return c.id === target;
+      return true;
+    });
+
+    var sentCount = 0;
+    for (var i = 0; i < clients.length; i++) {
+      var cl = clients[i];
+      if (!cl.userId) continue;
+      var notif = Repo.insert('Notifications', {
+        userId: cl.userId,
+        type: type,
+        title: title,
+        message: message,
+        entityType: 'Broadcast',
+        entityId: requestId,
+        channel: sendEmail ? 'in_app+email' : 'in_app',
+        deliveryStatus: 'Sent',
+        isRead: 'false',
+        readAt: '',
+        dedupeKey: ''
+      }, user.id);
+      sentCount++;
+      if (sendEmail && cl.email && Utils.isValidEmail(cl.email)) {
+        try {
+          MailApp.sendEmail({
+            to: cl.email,
+            subject: '[' + Config.APP_NAME + '] ' + title,
+            body: 'Hello ' + cl.primaryContactName + ',\n\n' + message + '\n\nRegards,\n' + Config.APP_NAME + '\n' + Config.WEBSITE_URL + '\n' + Config.CONTACT_PHONE
+          });
+        } catch (e) {
+          Repo.update('Notifications', notif.id, { deliveryStatus: 'EmailFailed' }, 'SYSTEM');
+        }
+      }
+    }
+
+    if (payload.showOnPublicBanner) {
+      SettingsService.updateSettings(user, { public_offer_banner: title + ' — ' + message }, requestId);
+    }
+
+    Security.audit(user, 'ADMIN_NOTIFICATION_BROADCAST', 'Notification', requestId, { type: type, target: target, sentCount: sentCount }, 'INFO', requestId);
+    Security.logActivity(user, 'BROADCAST_NOTIFICATION', 'Notification', requestId, title + ' (sent to ' + sentCount + ' clients)', requestId);
+    return { sentCount: sentCount };
   }
 };
