@@ -186,6 +186,9 @@ var AdminStaff = {
         '<p><strong>Contact:</strong> ' + App.esc(c.primaryContactName) + ' | ' + App.esc(c.email) + ' | ' + App.esc(c.mobile) + '</p>' +
         '<p><strong>Location:</strong> ' + App.esc([p.address, p.city, p.state, p.country].filter(Boolean).join(', ')) + '</p>' +
         '<p><strong>Inquiries:</strong> ' + d.inquiries.length + ' | <strong>Quotes:</strong> ' + d.quotations.length + ' | <strong>Projects:</strong> ' + d.projects.length + ' | <strong>Invoices:</strong> ' + d.invoices.length + '</p>' +
+        ((c.agreementStatus === 'Accepted' || (d.agreements && d.agreements.length))
+          ? '<div style="margin:10px 0;"><button type="button" class="btn btn-sm" onclick="App.downloadAgreementPdf(\'' + c.id + '\')">Download Signed Agreement (PDF)</button></div>'
+          : '<p class="text-muted">Agreement: Pending Client Signature</p>') +
         '<form onsubmit="AdminStaff.saveClientAdmin(event,\'' + c.id + '\')" style="margin-top:14px;">' +
           '<div class="form-group"><label class="form-label">Client Status</label><select class="form-control" id="ca-status">' +
             ['Pending Verification', 'Pending Agreement', 'Active', 'Suspended', 'Inactive'].map(function (s) {
@@ -932,18 +935,73 @@ var AdminStaff = {
 
   secSettings: function (el) {
     App.api('settings.get', {}).then(function (settings) {
-      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>System Settings & Backup</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.runBackup()">Create Drive Backup</button></div>' +
+      var map = {};
+      settings.forEach(function (s) { map[s.settingKey] = s.settingValue; });
+      var signerKeys = { company_signer_name: true, company_signer_designation: true, company_signer_signature: true };
+      var otherSettings = settings.filter(function (s) { return !signerKeys[s.settingKey]; });
+      var curSig = map.company_signer_signature || '';
+
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>System Settings &amp; Backup</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.runBackup()">Create Drive Backup</button></div>' +
         '<div class="card"><form onsubmit="AdminStaff.saveSettings(event)">' +
-        settings.map(function (s) {
+        '<div style="border:1px solid var(--border);background:var(--bg-canvas);padding:14px;border-radius:8px;margin-bottom:18px;">' +
+          '<h3 style="margin:0 0 8px;">Vertex Authorized Signer (Auto-filled on Client Agreements)</h3>' +
+          '<div class="grid grid-2">' +
+            '<div class="form-group"><label class="form-label">Authorized Signer Name</label><input class="form-control vgt-setting" data-key="company_signer_name" value="' + App.esc(map.company_signer_name || 'Authorized Signatory') + '" placeholder="e.g. Dhaval Dave" /></div>' +
+            '<div class="form-group"><label class="form-label">Designation / Title</label><input class="form-control vgt-setting" data-key="company_signer_designation" value="' + App.esc(map.company_signer_designation || 'Vertex Global Tech') + '" placeholder="e.g. Founder & Director" /></div>' +
+          '</div>' +
+          '<div class="form-group"><div class="flex-between"><label class="form-label">Vertex Official Signature (Draw Below)</label><button type="button" class="btn btn-sm" onclick="AdminStaff.clearSignerPad()">Clear Signature</button></div>' +
+            '<canvas id="admin-signer-sig-pad" class="sig-pad-canvas" width="480" height="120"></canvas>' +
+            '<input type="hidden" id="admin-signer-sig-val" class="vgt-setting" data-key="company_signer_signature" value="' + App.esc(curSig) + '" />' +
+            (curSig ? '<div style="margin-top:8px;"><span class="text-muted">Saved Signature Preview:</span><br><img src="' + App.esc(curSig) + '" style="max-height:60px;border:1px solid var(--border);background:#fff;padding:4px;border-radius:4px;" /></div>' : '') +
+          '</div>' +
+        '</div>' +
+        otherSettings.map(function (s) {
           return '<div class="form-group"><label class="form-label">' + App.esc(s.settingKey) + ' <span class="text-muted">(' + App.esc(s.description) + ')</span></label>' +
             '<input class="form-control vgt-setting" data-key="' + App.esc(s.settingKey) + '" value="' + App.esc(s.settingValue) + '" /></div>';
         }).join('') +
         '<button class="btn btn-primary" type="submit">Save Settings</button></form></div>';
+      AdminStaff._initSignerPad();
     });
+  },
+
+  _signerPadDirty: false,
+  _initSignerPad: function () {
+    var canvas = document.getElementById('admin-signer-sig-pad');
+    if (!canvas) return;
+    AdminStaff._signerPadDirty = false;
+    var ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    var drawing = false;
+    var getPos = function (e) {
+      var rect = canvas.getBoundingClientRect();
+      var pt = e.touches ? e.touches[0] : e;
+      return { x: (pt.clientX - rect.left) * (canvas.width / rect.width), y: (pt.clientY - rect.top) * (canvas.height / rect.height) };
+    };
+    var start = function (e) { drawing = true; AdminStaff._signerPadDirty = true; var p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); };
+    var move = function (e) { if (!drawing) return; var p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); };
+    var end = function () { drawing = false; };
+    canvas.addEventListener('mousedown', start); canvas.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+    canvas.addEventListener('touchstart', start, { passive: false }); canvas.addEventListener('touchmove', move, { passive: false }); canvas.addEventListener('touchend', end);
+  },
+
+  clearSignerPad: function () {
+    var canvas = document.getElementById('admin-signer-sig-pad');
+    if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    var hidden = document.getElementById('admin-signer-sig-val');
+    if (hidden) hidden.value = '';
+    AdminStaff._signerPadDirty = false;
   },
 
   saveSettings: function (e) {
     e.preventDefault();
+    if (AdminStaff._signerPadDirty) {
+      var canvas = document.getElementById('admin-signer-sig-pad');
+      var hidden = document.getElementById('admin-signer-sig-val');
+      if (canvas && hidden) hidden.value = canvas.toDataURL('image/png');
+    }
     var updates = {};
     document.querySelectorAll('.vgt-setting').forEach(function (inp) {
       updates[inp.getAttribute('data-key')] = inp.value;

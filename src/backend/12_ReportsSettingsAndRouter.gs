@@ -434,6 +434,11 @@ function apiCall(action, payload, token) {
         data = AgreementService.acceptMasterAgreement(u1, payload, payload.userAgent, requestId);
         break;
       }
+      case 'agreement.getDownload': {
+        var uagd = Security.requireAuth(token);
+        data = AgreementService.getAgreementDownload(uagd, payload);
+        break;
+      }
       case 'agreement.publishVersion': {
         var u2 = Security.requireAuth(token, 'settings.manage');
         data = AgreementService.publishVersion(u2, payload, requestId);

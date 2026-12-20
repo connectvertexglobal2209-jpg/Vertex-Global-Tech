@@ -319,7 +319,9 @@ var AgreementService = {
       otpHash: Utils.sha256Hex(otp),
       expiresAt: Date.now() + 10 * 60 * 1000
     };
-    CacheService.getScriptCache().put(key, JSON.stringify(payload), 600);
+    var otpJson = JSON.stringify(payload);
+    CacheService.getScriptCache().put(key, otpJson, 600);
+    try { PropertiesService.getScriptProperties().setProperty(key, otpJson); } catch (e) {}
 
     var emailSent = false;
     try {
@@ -361,7 +363,7 @@ var AgreementService = {
     var signerName = Utils.cleanString(payload.signerName || client.primaryContactName, 120);
     var consentChecked = payload.consentAccepted === true || payload.consentAccepted === 'true';
     var signatureDataUrl = Utils.cleanString(payload.signatureDataUrl || '', 60000);
-    var otpCode = Utils.cleanString(payload.otpCode || '', 10);
+    var otpCode = Utils.cleanString(payload.otpCode || '', 20).replace(/\s+/g, '');
 
     if (!signerName || !consentChecked) {
       throw new Error('VALIDATION_ERROR: Signer name and explicit electronic acceptance confirmation are required.');
@@ -369,7 +371,11 @@ var AgreementService = {
     if (!otpCode) {
       throw new Error('VALIDATION_ERROR: Please enter the 6-digit Email OTP before signing.');
     }
-    var cachedOtpRaw = CacheService.getScriptCache().get('VGT_AGREE_OTP_' + clientId);
+    var otpKey = 'VGT_AGREE_OTP_' + clientId;
+    var cachedOtpRaw = CacheService.getScriptCache().get(otpKey);
+    if (!cachedOtpRaw) {
+      try { cachedOtpRaw = PropertiesService.getScriptProperties().getProperty(otpKey) || ''; } catch (e) {}
+    }
     if (!cachedOtpRaw) {
       throw new Error('OTP_EXPIRED: OTP expired or not requested. Please click "Send OTP to Email".');
     }
@@ -377,15 +383,15 @@ var AgreementService = {
     if (!cachedOtp.otpHash || cachedOtp.expiresAt < Date.now() || !Utils.constantTimeEqual(Utils.sha256Hex(otpCode), cachedOtp.otpHash)) {
       throw new Error('INVALID_OTP: The OTP entered is incorrect.');
     }
-    CacheService.getScriptCache().remove('VGT_AGREE_OTP_' + clientId);
+    CacheService.getScriptCache().remove(otpKey);
+    try { PropertiesService.getScriptProperties().deleteProperty(otpKey); } catch (e) {}
 
     if (!signatureDataUrl || signatureDataUrl.indexOf('data:image/') !== 0) {
       throw new Error('VALIDATION_ERROR: Please draw your signature on the Signature Pad before submitting.');
     }
 
+    var companySigner = AgreementService._getCompanySigner();
     var acceptedAt = Utils.nowIso();
-    var dateDisplay = acceptedAt.substring(0, 10).split('-').reverse().join(' / ');
-    var billingAddr = [profile.address, profile.city, profile.state, profile.country].filter(Boolean).join(', ');
     var evidence = {
       signerName: signerName,
       signerEmail: user.email,
@@ -398,39 +404,14 @@ var AgreementService = {
       consentStatement: 'OTP-verified electronic signature and acceptance of Vertex Global Tech Service Agreement.',
       agreementVersion: version.versionNumber,
       agreementContentHash: version.contentHash,
-      signatureDataUrl: signatureDataUrl
+      signatureDataUrl: signatureDataUrl,
+      companySignerName: companySigner.name,
+      companySignerDesignation: companySigner.designation,
+      companySignerSignature: companySigner.signature
     };
     var documentHash = Utils.sha256Hex(JSON.stringify(evidence) + ':' + version.contentHtml);
 
-    // Generate PDF matching Vertex Global Tech Service Agreement design with auto-filled Client Details & Signature
-    var pdfHtml = '<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a;line-height:1.45;font-size:12px;}' +
-      '.hdr{border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;}' +
-      '.hdr h1{margin:0;font-size:18px;letter-spacing:0.5px;}' +
-      '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:12px;border-radius:6px;margin:12px 0;}' +
-      '.sig-tbl{width:100%;border-collapse:collapse;margin-top:16px;}' +
-      '.sig-tbl td{width:50%;vertical-align:top;border:1px solid #cbd5e1;padding:12px;}' +
-      '.sig-img{max-width:220px;max-height:80px;border-bottom:1px solid #64748b;margin:6px 0;}' +
-      '.ftr{margin-top:18px;padding-top:8px;border-top:1px solid #cbd5e1;text-align:center;font-size:11px;color:#475569;}' +
-      'h2,h4{color:#0f172a;margin:10px 0 4px;}</style></head><body>' +
-      '<div class="hdr"><h1>VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT</h1>' +
-      '<div>Date: <strong>' + Utils.escapeHtml(dateDisplay) + '</strong> | Client ID: <strong>' + Utils.escapeHtml(client.clientCode) + '</strong></div></div>' +
-      '<div class="box"><strong>CLIENT DETAILS</strong><br>' +
-      '<strong>Client Name:</strong> ' + Utils.escapeHtml(client.primaryContactName) + '<br>' +
-      '<strong>Company Name:</strong> ' + Utils.escapeHtml(client.companyName) + '<br>' +
-      '<strong>Billing Address:</strong> ' + Utils.escapeHtml(billingAddr) + '<br>' +
-      '<strong>Mobile Number:</strong> ' + Utils.escapeHtml(client.mobile) + ' | <strong>Email:</strong> ' + Utils.escapeHtml(client.email) + '<br>' +
-      (profile.gstNumber ? '<strong>GSTIN:</strong> ' + Utils.escapeHtml(profile.gstNumber) : '') +
-      '</div>' +
-      version.contentHtml +
-      '<table class="sig-tbl"><tr>' +
-      '<td><strong>CLIENT</strong><br>Name: ' + Utils.escapeHtml(signerName) + '<br>Company: ' + Utils.escapeHtml(client.companyName) +
-      '<br>Signature:<br><img class="sig-img" src="' + signatureDataUrl + '" alt="Client Signature" />' +
-      '<br>Date: ' + Utils.escapeHtml(dateDisplay) + '<br>Verification: Email OTP Verified</td>' +
-      '<td><strong>VERTEX GLOBAL TECH</strong><br>Authorized Person: Vertex Global Tech<br>Status: Electronically Executed<br>Date: ' + Utils.escapeHtml(dateDisplay) +
-      '<br>SHA-256: ' + Utils.escapeHtml(documentHash.substring(0, 24)) + '...</td>' +
-      '</tr></table>' +
-      '<div class="ftr">VERTEX GLOBAL TECH | +91 9664523986 | connectvertexglobal2209@gmail.com | vertexglobaltech.in | Ahmedabad, Gujarat, India</div>' +
-      '</body></html>';
+    var pdfHtml = AgreementService._buildAgreementPdfHtml(client, profile, version, evidence, documentHash, companySigner);
 
     var driveFileId = '';
     try {
@@ -486,6 +467,91 @@ var AgreementService = {
       agreement: agreement,
       client: Repo.findById('Clients', clientId),
       alreadyAccepted: false
+    };
+  },
+
+  _getCompanySigner: function () {
+    var rows = Repo.findAll('SystemSettings');
+    var map = {};
+    for (var i = 0; i < rows.length; i++) {
+      map[rows[i].settingKey] = rows[i].settingValue;
+    }
+    return {
+      name: map.company_signer_name || 'Authorized Signatory',
+      designation: map.company_signer_designation || 'Vertex Global Tech',
+      signature: map.company_signer_signature || '',
+      companyName: map.company_name || Config.APP_NAME,
+      phone: map.company_phone || Config.CONTACT_PHONE,
+      email: map.company_email || Config.CONTACT_EMAIL,
+      website: map.company_website || Config.WEBSITE_URL
+    };
+  },
+
+  _buildAgreementPdfHtml: function (client, profile, version, evidence, documentHash, companySigner) {
+    var acceptedAt = (evidence && evidence.acceptedAt) || Utils.nowIso();
+    var dateDisplay = String(acceptedAt).substring(0, 10).split('-').reverse().join(' / ');
+    var billingAddr = [profile.address, profile.city, profile.state, profile.country].filter(Boolean).join(', ');
+    var cSig = (evidence && evidence.signatureDataUrl) ? '<br><img class="sig-img" src="' + evidence.signatureDataUrl + '" alt="Client Signature" />' : '';
+    var vSigUrl = (evidence && evidence.companySignerSignature) || (companySigner && companySigner.signature) || '';
+    var vSig = vSigUrl
+      ? '<br><img class="sig-img" src="' + vSigUrl + '" alt="Vertex Global Tech Signature" />'
+      : '<br><em>Electronically Executed</em>';
+    var vName = (evidence && evidence.companySignerName) || (companySigner && companySigner.name) || 'Authorized Signatory';
+    var vDesig = (evidence && evidence.companySignerDesignation) || (companySigner && companySigner.designation) || 'Vertex Global Tech';
+
+    return '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>' + Utils.escapeHtml(client.clientCode + ' Service Agreement') + '</title>' +
+      '<style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a;line-height:1.45;font-size:12px;}' +
+      '.hdr{border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;}' +
+      '.hdr h1{margin:0;font-size:18px;letter-spacing:0.5px;}' +
+      '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:12px;border-radius:6px;margin:12px 0;}' +
+      '.sig-tbl{width:100%;border-collapse:collapse;margin-top:16px;}' +
+      '.sig-tbl td{width:50%;vertical-align:top;border:1px solid #cbd5e1;padding:12px;}' +
+      '.sig-img{max-width:220px;max-height:80px;border-bottom:1px solid #64748b;margin:6px 0;background:#fff;}' +
+      '.ftr{margin-top:18px;padding-top:8px;border-top:1px solid #cbd5e1;text-align:center;font-size:11px;color:#475569;}' +
+      'h2,h4{color:#0f172a;margin:10px 0 4px;}@media print{.no-print{display:none;}}</style></head><body>' +
+      '<div class="hdr"><h1>VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT</h1>' +
+      '<div>Date: <strong>' + Utils.escapeHtml(dateDisplay) + '</strong> | Client ID: <strong>' + Utils.escapeHtml(client.clientCode) + '</strong> | Version: <strong>v' + Utils.escapeHtml(version.versionNumber) + '</strong></div></div>' +
+      '<div class="box"><strong>CLIENT DETAILS (AUTO-FILLED FROM PROFILE)</strong><br>' +
+      '<strong>Client Name:</strong> ' + Utils.escapeHtml(client.primaryContactName) + '<br>' +
+      '<strong>Company Name:</strong> ' + Utils.escapeHtml(client.companyName) + (profile.businessType ? ' (' + Utils.escapeHtml(profile.businessType) + ')' : '') + '<br>' +
+      '<strong>Billing Address:</strong> ' + Utils.escapeHtml(billingAddr) + '<br>' +
+      '<strong>Mobile:</strong> ' + Utils.escapeHtml(client.mobile) + (client.whatsapp ? ' | <strong>WhatsApp:</strong> ' + Utils.escapeHtml(client.whatsapp) : '') + ' | <strong>Email:</strong> ' + Utils.escapeHtml(client.email) + '<br>' +
+      (profile.gstNumber ? '<strong>GSTIN:</strong> ' + Utils.escapeHtml(profile.gstNumber) + ' ' : '') +
+      (profile.website ? '| <strong>Website:</strong> ' + Utils.escapeHtml(profile.website) : '') +
+      '</div>' +
+      version.contentHtml +
+      '<table class="sig-tbl"><tr>' +
+      '<td><strong>CLIENT</strong><br>Name: ' + Utils.escapeHtml((evidence && evidence.signerName) || client.primaryContactName) + '<br>Company: ' + Utils.escapeHtml(client.companyName) +
+      '<br>Signature:' + cSig +
+      '<br>Date: ' + Utils.escapeHtml(dateDisplay) + '<br>Verification: Email OTP Verified</td>' +
+      '<td><strong>VERTEX GLOBAL TECH</strong><br>Authorized Person: ' + Utils.escapeHtml(vName) +
+      (vDesig ? '<br>Designation: ' + Utils.escapeHtml(vDesig) : '') +
+      '<br>Signature:' + vSig +
+      '<br>Date: ' + Utils.escapeHtml(dateDisplay) +
+      '<br>SHA-256: ' + Utils.escapeHtml(String(documentHash || '').substring(0, 24)) + '...</td>' +
+      '</tr></table>' +
+      '<div class="ftr">' + Utils.escapeHtml((companySigner && companySigner.companyName) || 'VERTEX GLOBAL TECH') + ' | ' + Utils.escapeHtml((companySigner && companySigner.phone) || '+91 9664523986') + ' | ' + Utils.escapeHtml((companySigner && companySigner.email) || 'connectvertexglobal2209@gmail.com') + ' | ' + Utils.escapeHtml((companySigner && companySigner.website) || 'vertexglobaltech.in') + ' | Ahmedabad, Gujarat, India</div>' +
+      '</body></html>';
+  },
+
+  getAgreementDownload: function (user, payload) {
+    var clientId = user.role === Config.ROLES.CLIENT ? user.clientId : payload.clientId;
+    Security.assertClientAccess(user, clientId);
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+    var profile = Repo.findOne('ClientProfiles', { clientId: clientId }) || {};
+    var agreements = Repo.findAll('Agreements', { clientId: clientId, status: 'Accepted' }, { sortBy: 'createdAt', sortDir: 'desc' });
+    if (!agreements.length) throw new Error('NOT_FOUND: No signed agreement found for this client.');
+    var ag = agreements[0];
+    var version = Repo.findById('AgreementVersions', ag.versionId) || AgreementService.getActiveVersion();
+    var ev = Utils.parseJsonSafe(ag.auditEvidenceJson, {});
+    var companySigner = AgreementService._getCompanySigner();
+    var doc = Repo.findOne('Documents', { clientId: clientId, entityType: 'Agreement' });
+    return {
+      fileName: client.clientCode + '_MSA_v' + ag.versionNumber + '.pdf',
+      documentId: doc ? doc.id : '',
+      driveFileId: ag.driveFileId || '',
+      pdfHtml: AgreementService._buildAgreementPdfHtml(client, profile, version, ev, ag.documentHash, companySigner)
     };
   },
 

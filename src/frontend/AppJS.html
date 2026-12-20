@@ -591,6 +591,39 @@ var App = {
     });
   },
 
+  downloadAgreementPdf: function (clientId) {
+    App.toast('Preparing signed agreement PDF...');
+    App.api('agreement.getDownload', { clientId: clientId || '' }).then(function (res) {
+      if (res && res.documentId) {
+        App.api('drive.downloadFile', { documentId: res.documentId }).then(function (file) {
+          var link = document.createElement('a');
+          link.href = 'data:' + file.mimeType + ';base64,' + file.base64Data;
+          link.download = file.fileName || (res.fileName || 'Service_Agreement.pdf');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }).catch(function () {
+          App._printAgreementHtml(res.pdfHtml);
+        });
+      } else if (res && res.pdfHtml) {
+        App._printAgreementHtml(res.pdfHtml);
+      } else {
+        App.toast('Agreement PDF not available yet', 'error');
+      }
+    }).catch(function (err) {
+      App.toast(err.message || 'Failed to download agreement', 'error');
+    });
+  },
+
+  _printAgreementHtml: function (html) {
+    var win = window.open('', '_blank');
+    if (!win) { App.toast('Please allow popups to view/print the PDF', 'error'); return; }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    setTimeout(function () { try { win.focus(); win.print(); } catch (e) {} }, 400);
+  },
+
   exportCsv: function (filename, rows) {
     if (!rows || !rows.length) { App.toast('No rows to export', 'error'); return; }
     var headers = Object.keys(rows[0]);
