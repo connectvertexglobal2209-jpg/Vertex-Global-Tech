@@ -322,6 +322,17 @@
     0% { transform: translateX(-110%); }
     100% { transform: translateX(260%); }
   }
+  .vgt-skel-wrap { display: flex; flex-direction: column; gap: 16px; animation: vgtFadeIn 0.15s ease both; }
+  .vgt-skel {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: vgtShimmer 1.15s ease-in-out infinite;
+    border-radius: var(--radius-sm);
+  }
+  @keyframes vgtShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
 
   /* Mobile & Tablet Responsiveness */
   .mobile-only { display: none; }
@@ -861,7 +872,91 @@ var App = {
 
   GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwVYDIliQJlQhUZXfe7hz4nDK5RCZEw8lNfwB0ZzAp8FR6KrGPOKJ4c-ryXBM7rI8qW9Q/exec',
 
-  api: function (action, payload) {
+  _apiCache: {},
+  _apiInflight: {},
+  CACHEABLE_ACTIONS: {
+    'public.getConfig': true,
+    'dashboard.admin': true,
+    'dashboard.client': true,
+    'client.list': true,
+    'client.detail': true,
+    'service.list': true,
+    'catalog.listBrochures': true,
+    'inquiry.list': true,
+    'quotation.list': true,
+    'project.list': true,
+    'task.list': true,
+    'invoice.list': true,
+    'payment.list': true,
+    'ticket.list': true,
+    'feedback.list': true,
+    'meeting.list': true,
+    'meeting.busySlots': true,
+    'users.list': true,
+    'audit.list': true,
+    'reports.overview': true,
+    'settings.getAll': true,
+    'drive.list': true,
+    'chat.listConversations': true,
+    'notifications.list': true,
+    'agreement.getActive': true
+  },
+
+  skeletonHtml: function () {
+    return '<div class="vgt-skel-wrap">' +
+      '<div class="grid grid-4">' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:55%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:40%;"></div></div>' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:60%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:45%;"></div></div>' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:50%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:35%;"></div></div>' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:65%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:42%;"></div></div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="vgt-skel" style="height:18px;width:28%;margin-bottom:16px;"></div>' +
+        '<div class="vgt-skel" style="height:36px;width:100%;margin-bottom:10px;"></div>' +
+        '<div class="vgt-skel" style="height:36px;width:100%;margin-bottom:10px;"></div>' +
+        '<div class="vgt-skel" style="height:36px;width:92%;"></div>' +
+      '</div>' +
+    '</div>';
+  },
+
+  prefetchAdmin: function () {
+    if (App._prefetchedAdmin) return;
+    App._prefetchedAdmin = true;
+    var queue = [
+      ['client.list', {}],
+      ['service.list', { includeInactive: true }],
+      ['inquiry.list', {}],
+      ['project.list', {}],
+      ['invoice.list', {}]
+    ];
+    queue.forEach(function (item, idx) {
+      setTimeout(function () {
+        if (App.state.user && App.state.user.role !== 'Client') {
+          App.api(item[0], item[1]).catch(function () {});
+        }
+      }, 500 + idx * 350);
+    });
+  },
+
+  prefetchClient: function () {
+    if (App._prefetchedClient) return;
+    App._prefetchedClient = true;
+    var queue = [
+      ['service.list', {}],
+      ['project.list', {}],
+      ['invoice.list', {}],
+      ['quotation.list', {}]
+    ];
+    queue.forEach(function (item, idx) {
+      setTimeout(function () {
+        if (App.state.user && App.state.user.role === 'Client') {
+          App.api(item[0], item[1]).catch(function () {});
+        }
+      }, 500 + idx * 350);
+    });
+  },
+
+  _rawApi: function (action, payload) {
     return new Promise(function (resolve, reject) {
       var token = App.state.token || '';
       if (typeof google !== 'undefined' && google.script && google.script.run) {
@@ -930,6 +1025,47 @@ var App = {
     });
   },
 
+  api: function (action, payload, opts) {
+    var cleanPayload = payload || {};
+    var isCacheable = !!App.CACHEABLE_ACTIONS[action] && !(opts && opts.noCache);
+    var cacheKey = isCacheable ? (action + ':' + JSON.stringify(cleanPayload)) : '';
+
+    if (isCacheable) {
+      var entry = App._apiCache[cacheKey];
+      var now = Date.now();
+      if (entry && (now - entry.ts) < 45000) {
+        if ((now - entry.ts) > 12000 && !App._apiInflight[cacheKey]) {
+          App._apiInflight[cacheKey] = App._rawApi(action, cleanPayload).then(function (fresh) {
+            App._apiCache[cacheKey] = { data: fresh, ts: Date.now() };
+            delete App._apiInflight[cacheKey];
+            return fresh;
+          }).catch(function () {
+            delete App._apiInflight[cacheKey];
+          });
+        }
+        return Promise.resolve(entry.data);
+      }
+      if (App._apiInflight[cacheKey]) {
+        return App._apiInflight[cacheKey];
+      }
+      var req = App._rawApi(action, cleanPayload).then(function (data) {
+        App._apiCache[cacheKey] = { data: data, ts: Date.now() };
+        delete App._apiInflight[cacheKey];
+        return data;
+      }).catch(function (err) {
+        delete App._apiInflight[cacheKey];
+        throw err;
+      });
+      App._apiInflight[cacheKey] = req;
+      return req;
+    }
+
+    return App._rawApi(action, cleanPayload).then(function (data) {
+      App._apiCache = {};
+      return data;
+    });
+  },
+
   setSession: function (authData) {
     App.state.token = authData.token;
     App.state.user = authData.user;
@@ -945,6 +1081,10 @@ var App = {
     App.state.permissions = [];
     App.state.client = null;
     App.state.clientLogoUrl = '';
+    App._apiCache = {};
+    App._apiInflight = {};
+    App._prefetchedAdmin = false;
+    App._prefetchedClient = false;
     sessionStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);
@@ -1628,6 +1768,20 @@ var ClientPortal = {
   ],
 
   render: function (section) {
+    var existingContent = document.getElementById('portal-content');
+    var sidebar = document.getElementById('app-sidebar');
+    if (existingContent && sidebar) {
+      sidebar.classList.remove('mobile-open');
+      sidebar.querySelectorAll('.nav-item').forEach(function (btn) {
+        var oc = btn.getAttribute('onclick') || '';
+        btn.classList.toggle('active', oc.indexOf('#/portal/' + section + "'") !== -1);
+      });
+      existingContent.innerHTML = App.skeletonHtml();
+      window.scrollTo({ top: 0 });
+      ClientPortal.loadSection(section);
+      return;
+    }
+
     var root = document.getElementById('app-root');
     var navHtml = ClientPortal.navItems.map(function (it) {
       return '<button type="button" class="nav-item ' + (section === it.key ? 'active' : '') + '" title="' + App.esc(it.label) + '" onclick="window.location.hash=\'#/portal/' + it.key + '\'">' +
@@ -1658,7 +1812,7 @@ var ClientPortal = {
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +
         '</header>' +
-        '<main id="portal-content" class="page-content"><div class="loading-screen"><div class="spinner"></div></div></main>' +
+        '<main id="portal-content" class="page-content">' + App.skeletonHtml() + '</main>' +
       '</div></div>';
 
     ClientPortal.loadSection(section);
@@ -1697,6 +1851,7 @@ var ClientPortal = {
 
   secOverview: function (el) {
     Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {}), App.api('notifications.list', {}), App.api('meeting.list', {})]).then(function (res) {
+      App.prefetchClient();
       var d = res[0], detail = res[1], notifs = res[2] || [], meetings = res[3] || [], k = d.kpis;
       var unreadNotifs = notifs.filter(function (n) { return n.isRead !== 'true'; });
       var badgeEl = document.getElementById('cp-notif-badge');
@@ -2610,6 +2765,20 @@ var AdminStaff = {
   ],
 
   render: function (section) {
+    var existingContent = document.getElementById('admin-content');
+    var sidebar = document.getElementById('app-sidebar');
+    if (existingContent && sidebar) {
+      sidebar.classList.remove('mobile-open');
+      sidebar.querySelectorAll('.nav-item').forEach(function (btn) {
+        var oc = btn.getAttribute('onclick') || '';
+        btn.classList.toggle('active', oc.indexOf('#/admin/' + section + "'") !== -1);
+      });
+      existingContent.innerHTML = App.skeletonHtml();
+      window.scrollTo({ top: 0 });
+      AdminStaff.loadSection(section);
+      return;
+    }
+
     var root = document.getElementById('app-root');
     var navHtml = AdminStaff.navItems.filter(function (it) {
       return App.hasPerm(it.perm);
@@ -2640,7 +2809,7 @@ var AdminStaff = {
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +
         '</header>' +
-        '<main id="admin-content" class="page-content"><div class="loading-screen"><div class="spinner"></div></div></main>' +
+        '<main id="admin-content" class="page-content">' + App.skeletonHtml() + '</main>' +
       '</div></div>';
 
     AdminStaff.loadSection(section);
@@ -2674,6 +2843,7 @@ var AdminStaff = {
 
   secOverview: function (el) {
     Promise.all([App.api('dashboard.admin', {}), App.api('meeting.list', {})]).then(function (res) {
+      App.prefetchAdmin();
       var d = res[0], meetings = res[1] || [];
       var k = d.kpis;
       var nowIso = new Date().toISOString();

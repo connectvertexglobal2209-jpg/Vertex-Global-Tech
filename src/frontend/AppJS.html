@@ -154,7 +154,91 @@ var App = {
 
   GAS_API_URL: 'https://script.google.com/macros/s/AKfycbwVYDIliQJlQhUZXfe7hz4nDK5RCZEw8lNfwB0ZzAp8FR6KrGPOKJ4c-ryXBM7rI8qW9Q/exec',
 
-  api: function (action, payload) {
+  _apiCache: {},
+  _apiInflight: {},
+  CACHEABLE_ACTIONS: {
+    'public.getConfig': true,
+    'dashboard.admin': true,
+    'dashboard.client': true,
+    'client.list': true,
+    'client.detail': true,
+    'service.list': true,
+    'catalog.listBrochures': true,
+    'inquiry.list': true,
+    'quotation.list': true,
+    'project.list': true,
+    'task.list': true,
+    'invoice.list': true,
+    'payment.list': true,
+    'ticket.list': true,
+    'feedback.list': true,
+    'meeting.list': true,
+    'meeting.busySlots': true,
+    'users.list': true,
+    'audit.list': true,
+    'reports.overview': true,
+    'settings.getAll': true,
+    'drive.list': true,
+    'chat.listConversations': true,
+    'notifications.list': true,
+    'agreement.getActive': true
+  },
+
+  skeletonHtml: function () {
+    return '<div class="vgt-skel-wrap">' +
+      '<div class="grid grid-4">' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:55%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:40%;"></div></div>' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:60%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:45%;"></div></div>' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:50%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:35%;"></div></div>' +
+        '<div class="card"><div class="vgt-skel" style="height:14px;width:65%;margin-bottom:10px;"></div><div class="vgt-skel" style="height:26px;width:42%;"></div></div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<div class="vgt-skel" style="height:18px;width:28%;margin-bottom:16px;"></div>' +
+        '<div class="vgt-skel" style="height:36px;width:100%;margin-bottom:10px;"></div>' +
+        '<div class="vgt-skel" style="height:36px;width:100%;margin-bottom:10px;"></div>' +
+        '<div class="vgt-skel" style="height:36px;width:92%;"></div>' +
+      '</div>' +
+    '</div>';
+  },
+
+  prefetchAdmin: function () {
+    if (App._prefetchedAdmin) return;
+    App._prefetchedAdmin = true;
+    var queue = [
+      ['client.list', {}],
+      ['service.list', { includeInactive: true }],
+      ['inquiry.list', {}],
+      ['project.list', {}],
+      ['invoice.list', {}]
+    ];
+    queue.forEach(function (item, idx) {
+      setTimeout(function () {
+        if (App.state.user && App.state.user.role !== 'Client') {
+          App.api(item[0], item[1]).catch(function () {});
+        }
+      }, 500 + idx * 350);
+    });
+  },
+
+  prefetchClient: function () {
+    if (App._prefetchedClient) return;
+    App._prefetchedClient = true;
+    var queue = [
+      ['service.list', {}],
+      ['project.list', {}],
+      ['invoice.list', {}],
+      ['quotation.list', {}]
+    ];
+    queue.forEach(function (item, idx) {
+      setTimeout(function () {
+        if (App.state.user && App.state.user.role === 'Client') {
+          App.api(item[0], item[1]).catch(function () {});
+        }
+      }, 500 + idx * 350);
+    });
+  },
+
+  _rawApi: function (action, payload) {
     return new Promise(function (resolve, reject) {
       var token = App.state.token || '';
       if (typeof google !== 'undefined' && google.script && google.script.run) {
@@ -223,6 +307,47 @@ var App = {
     });
   },
 
+  api: function (action, payload, opts) {
+    var cleanPayload = payload || {};
+    var isCacheable = !!App.CACHEABLE_ACTIONS[action] && !(opts && opts.noCache);
+    var cacheKey = isCacheable ? (action + ':' + JSON.stringify(cleanPayload)) : '';
+
+    if (isCacheable) {
+      var entry = App._apiCache[cacheKey];
+      var now = Date.now();
+      if (entry && (now - entry.ts) < 45000) {
+        if ((now - entry.ts) > 12000 && !App._apiInflight[cacheKey]) {
+          App._apiInflight[cacheKey] = App._rawApi(action, cleanPayload).then(function (fresh) {
+            App._apiCache[cacheKey] = { data: fresh, ts: Date.now() };
+            delete App._apiInflight[cacheKey];
+            return fresh;
+          }).catch(function () {
+            delete App._apiInflight[cacheKey];
+          });
+        }
+        return Promise.resolve(entry.data);
+      }
+      if (App._apiInflight[cacheKey]) {
+        return App._apiInflight[cacheKey];
+      }
+      var req = App._rawApi(action, cleanPayload).then(function (data) {
+        App._apiCache[cacheKey] = { data: data, ts: Date.now() };
+        delete App._apiInflight[cacheKey];
+        return data;
+      }).catch(function (err) {
+        delete App._apiInflight[cacheKey];
+        throw err;
+      });
+      App._apiInflight[cacheKey] = req;
+      return req;
+    }
+
+    return App._rawApi(action, cleanPayload).then(function (data) {
+      App._apiCache = {};
+      return data;
+    });
+  },
+
   setSession: function (authData) {
     App.state.token = authData.token;
     App.state.user = authData.user;
@@ -238,6 +363,10 @@ var App = {
     App.state.permissions = [];
     App.state.client = null;
     App.state.clientLogoUrl = '';
+    App._apiCache = {};
+    App._apiInflight = {};
+    App._prefetchedAdmin = false;
+    App._prefetchedClient = false;
     sessionStorage.removeItem('vgt_token');
     if (App.state.pollTimer) {
       clearInterval(App.state.pollTimer);

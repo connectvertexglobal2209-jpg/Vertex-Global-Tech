@@ -316,6 +316,17 @@
     0% { transform: translateX(-110%); }
     100% { transform: translateX(260%); }
   }
+  .vgt-skel-wrap { display: flex; flex-direction: column; gap: 16px; animation: vgtFadeIn 0.15s ease both; }
+  .vgt-skel {
+    background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+    background-size: 200% 100%;
+    animation: vgtShimmer 1.15s ease-in-out infinite;
+    border-radius: var(--radius-sm);
+  }
+  @keyframes vgtShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
 
   /* Mobile & Tablet Responsiveness */
   .mobile-only { display: none; }

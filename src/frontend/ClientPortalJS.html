@@ -23,6 +23,20 @@ var ClientPortal = {
   ],
 
   render: function (section) {
+    var existingContent = document.getElementById('portal-content');
+    var sidebar = document.getElementById('app-sidebar');
+    if (existingContent && sidebar) {
+      sidebar.classList.remove('mobile-open');
+      sidebar.querySelectorAll('.nav-item').forEach(function (btn) {
+        var oc = btn.getAttribute('onclick') || '';
+        btn.classList.toggle('active', oc.indexOf('#/portal/' + section + "'") !== -1);
+      });
+      existingContent.innerHTML = App.skeletonHtml();
+      window.scrollTo({ top: 0 });
+      ClientPortal.loadSection(section);
+      return;
+    }
+
     var root = document.getElementById('app-root');
     var navHtml = ClientPortal.navItems.map(function (it) {
       return '<button type="button" class="nav-item ' + (section === it.key ? 'active' : '') + '" title="' + App.esc(it.label) + '" onclick="window.location.hash=\'#/portal/' + it.key + '\'">' +
@@ -53,7 +67,7 @@ var ClientPortal = {
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +
         '</header>' +
-        '<main id="portal-content" class="page-content"><div class="loading-screen"><div class="spinner"></div></div></main>' +
+        '<main id="portal-content" class="page-content">' + App.skeletonHtml() + '</main>' +
       '</div></div>';
 
     ClientPortal.loadSection(section);
@@ -92,6 +106,7 @@ var ClientPortal = {
 
   secOverview: function (el) {
     Promise.all([App.api('dashboard.client', {}), App.api('client.detail', {}), App.api('notifications.list', {}), App.api('meeting.list', {})]).then(function (res) {
+      App.prefetchClient();
       var d = res[0], detail = res[1], notifs = res[2] || [], meetings = res[3] || [], k = d.kpis;
       var unreadNotifs = notifs.filter(function (n) { return n.isRead !== 'true'; });
       var badgeEl = document.getElementById('cp-notif-badge');

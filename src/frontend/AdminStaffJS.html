@@ -23,6 +23,20 @@ var AdminStaff = {
   ],
 
   render: function (section) {
+    var existingContent = document.getElementById('admin-content');
+    var sidebar = document.getElementById('app-sidebar');
+    if (existingContent && sidebar) {
+      sidebar.classList.remove('mobile-open');
+      sidebar.querySelectorAll('.nav-item').forEach(function (btn) {
+        var oc = btn.getAttribute('onclick') || '';
+        btn.classList.toggle('active', oc.indexOf('#/admin/' + section + "'") !== -1);
+      });
+      existingContent.innerHTML = App.skeletonHtml();
+      window.scrollTo({ top: 0 });
+      AdminStaff.loadSection(section);
+      return;
+    }
+
     var root = document.getElementById('app-root');
     var navHtml = AdminStaff.navItems.filter(function (it) {
       return App.hasPerm(it.perm);
@@ -53,7 +67,7 @@ var AdminStaff = {
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +
         '</header>' +
-        '<main id="admin-content" class="page-content"><div class="loading-screen"><div class="spinner"></div></div></main>' +
+        '<main id="admin-content" class="page-content">' + App.skeletonHtml() + '</main>' +
       '</div></div>';
 
     AdminStaff.loadSection(section);
@@ -87,6 +101,7 @@ var AdminStaff = {
 
   secOverview: function (el) {
     Promise.all([App.api('dashboard.admin', {}), App.api('meeting.list', {})]).then(function (res) {
+      App.prefetchAdmin();
       var d = res[0], meetings = res[1] || [];
       var k = d.kpis;
       var nowIso = new Date().toISOString();
