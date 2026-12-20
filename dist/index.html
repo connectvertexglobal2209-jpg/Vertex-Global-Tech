@@ -2805,11 +2805,47 @@ var AgreementService = {
     return active;
   },
 
+  sendAgreementOtp: function (user, requestId) {
+    var clientId = user.role === Config.ROLES.CLIENT ? user.clientId : '';
+    if (!clientId) throw new Error('FORBIDDEN: Only client accounts can request agreement OTP.');
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+
+    var otp = String(Math.floor(100000 + Math.random() * 900000));
+    var key = 'VGT_AGREE_OTP_' + clientId;
+    var payload = {
+      otpHash: Utils.sha256Hex(otp),
+      expiresAt: Date.now() + 10 * 60 * 1000
+    };
+    CacheService.getScriptCache().put(key, JSON.stringify(payload), 600);
+
+    var emailSent = false;
+    try {
+      MailApp.sendEmail({
+        to: user.email,
+        subject: Config.APP_NAME + ' — Service Agreement Verification OTP',
+        body: 'Hello ' + user.fullName + ',\n\nYour 6-digit OTP to sign and accept the Vertex Global Tech Service Agreement is: ' + otp + '\nThis OTP is valid for 10 minutes.\n\nRegards,\n' + Config.APP_NAME
+      });
+      emailSent = true;
+    } catch (e) {
+      Utils.logError('AgreementService.sendAgreementOtp.mail', e, requestId);
+    }
+
+    Security.audit(user, 'MSA_OTP_SENT', 'Client', clientId, { email: user.email }, 'INFO', requestId);
+    var res = { sent: emailSent, email: user.email, expiresInMinutes: 10 };
+    // In local/Vercel browser simulator only (where MailApp is mocked on window), expose demo OTP for testing
+    if (typeof window !== 'undefined' && window.VGT_LOCAL_BRIDGE) {
+      res.demoOtp = otp;
+    }
+    return res;
+  },
+
   acceptMasterAgreement: function (user, payload, userAgent, requestId) {
     var clientId = user.role === Config.ROLES.CLIENT ? user.clientId : payload.clientId;
     Security.assertClientAccess(user, clientId);
     var client = Repo.findById('Clients', clientId);
     if (!client) throw new Error('NOT_FOUND: Client not found.');
+    var profile = Repo.findOne('ClientProfiles', { clientId: clientId }) || {};
 
     var version = AgreementService.getActiveVersion();
     if (!version) throw new Error('NOT_FOUND: No active Master Service Agreement version configured.');
@@ -2823,14 +2859,31 @@ var AgreementService = {
     var signerName = Utils.cleanString(payload.signerName || client.primaryContactName, 120);
     var consentChecked = payload.consentAccepted === true || payload.consentAccepted === 'true';
     var signatureDataUrl = Utils.cleanString(payload.signatureDataUrl || '', 60000);
+    var otpCode = Utils.cleanString(payload.otpCode || '', 10);
+
     if (!signerName || !consentChecked) {
       throw new Error('VALIDATION_ERROR: Signer name and explicit electronic acceptance confirmation are required.');
     }
+    if (!otpCode) {
+      throw new Error('VALIDATION_ERROR: Please enter the 6-digit Email OTP before signing.');
+    }
+    var cachedOtpRaw = CacheService.getScriptCache().get('VGT_AGREE_OTP_' + clientId);
+    if (!cachedOtpRaw) {
+      throw new Error('OTP_EXPIRED: OTP expired or not requested. Please click "Send OTP to Email".');
+    }
+    var cachedOtp = Utils.parseJsonSafe(cachedOtpRaw, {});
+    if (!cachedOtp.otpHash || cachedOtp.expiresAt < Date.now() || !Utils.constantTimeEqual(Utils.sha256Hex(otpCode), cachedOtp.otpHash)) {
+      throw new Error('INVALID_OTP: The OTP entered is incorrect.');
+    }
+    CacheService.getScriptCache().remove('VGT_AGREE_OTP_' + clientId);
+
     if (!signatureDataUrl || signatureDataUrl.indexOf('data:image/') !== 0) {
       throw new Error('VALIDATION_ERROR: Please draw your signature on the Signature Pad before submitting.');
     }
 
     var acceptedAt = Utils.nowIso();
+    var dateDisplay = acceptedAt.substring(0, 10).split('-').reverse().join(' / ');
+    var billingAddr = [profile.address, profile.city, profile.state, profile.country].filter(Boolean).join(', ');
     var evidence = {
       signerName: signerName,
       signerEmail: user.email,
@@ -2838,28 +2891,44 @@ var AgreementService = {
       clientCode: client.clientCode,
       companyName: client.companyName,
       acceptedAt: acceptedAt,
+      otpVerified: true,
       userAgent: Utils.cleanString(userAgent || '', 250),
-      consentStatement: 'Electronic acceptance of Vertex Global Tech Service Agreement (including Payment Terms & No-Refund Policy) with authority to bind organization.',
+      consentStatement: 'OTP-verified electronic signature and acceptance of Vertex Global Tech Service Agreement.',
       agreementVersion: version.versionNumber,
       agreementContentHash: version.contentHash,
       signatureDataUrl: signatureDataUrl
     };
     var documentHash = Utils.sha256Hex(JSON.stringify(evidence) + ':' + version.contentHtml);
 
-    // Generate PDF record of accepted MSA + Drawn Signature + Audit Evidence
-    var pdfHtml = '<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a;line-height:1.5;}' +
-      '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:16px;border-radius:8px;margin-top:24px;font-size:12px;}' +
-      '.sig-img{max-width:240px;max-height:90px;border-bottom:1px solid #64748b;margin-top:6px;}' +
-      'h1,h2,h4{color:#0f172a;}</style></head><body>' +
+    // Generate PDF matching Vertex Global Tech Service Agreement design with auto-filled Client Details & Signature
+    var pdfHtml = '<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a;line-height:1.45;font-size:12px;}' +
+      '.hdr{border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:14px;}' +
+      '.hdr h1{margin:0;font-size:18px;letter-spacing:0.5px;}' +
+      '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:12px;border-radius:6px;margin:12px 0;}' +
+      '.sig-tbl{width:100%;border-collapse:collapse;margin-top:16px;}' +
+      '.sig-tbl td{width:50%;vertical-align:top;border:1px solid #cbd5e1;padding:12px;}' +
+      '.sig-img{max-width:220px;max-height:80px;border-bottom:1px solid #64748b;margin:6px 0;}' +
+      '.ftr{margin-top:18px;padding-top:8px;border-top:1px solid #cbd5e1;text-align:center;font-size:11px;color:#475569;}' +
+      'h2,h4{color:#0f172a;margin:10px 0 4px;}</style></head><body>' +
+      '<div class="hdr"><h1>VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT</h1>' +
+      '<div>Date: <strong>' + Utils.escapeHtml(dateDisplay) + '</strong> | Client ID: <strong>' + Utils.escapeHtml(client.clientCode) + '</strong></div></div>' +
+      '<div class="box"><strong>CLIENT DETAILS</strong><br>' +
+      '<strong>Client Name:</strong> ' + Utils.escapeHtml(client.primaryContactName) + '<br>' +
+      '<strong>Company Name:</strong> ' + Utils.escapeHtml(client.companyName) + '<br>' +
+      '<strong>Billing Address:</strong> ' + Utils.escapeHtml(billingAddr) + '<br>' +
+      '<strong>Mobile Number:</strong> ' + Utils.escapeHtml(client.mobile) + ' | <strong>Email:</strong> ' + Utils.escapeHtml(client.email) + '<br>' +
+      (profile.gstNumber ? '<strong>GSTIN:</strong> ' + Utils.escapeHtml(profile.gstNumber) : '') +
+      '</div>' +
       version.contentHtml +
-      '<div class="box"><h3>SIGNATURES &amp; ELECTRONIC ACCEPTANCE AUDIT RECORD</h3>' +
-      '<p><strong>Client ID:</strong> ' + Utils.escapeHtml(client.clientCode) + ' | <strong>Company:</strong> ' + Utils.escapeHtml(client.companyName) + '</p>' +
-      '<p><strong>Accepted By:</strong> ' + Utils.escapeHtml(signerName) + ' (' + Utils.escapeHtml(user.email) + ')</p>' +
-      '<p><strong>Client Signature:</strong><br><img class="sig-img" src="' + signatureDataUrl + '" alt="Client Signature" /></p>' +
-      '<p><strong>Accepted Timestamp (UTC):</strong> ' + Utils.escapeHtml(acceptedAt) + '</p>' +
-      '<p><strong>Agreement Version:</strong> ' + Utils.escapeHtml(version.versionNumber) + '</p>' +
-      '<p><strong>Document SHA-256 Hash:</strong> ' + Utils.escapeHtml(documentHash) + '</p>' +
-      '</div></body></html>';
+      '<table class="sig-tbl"><tr>' +
+      '<td><strong>CLIENT</strong><br>Name: ' + Utils.escapeHtml(signerName) + '<br>Company: ' + Utils.escapeHtml(client.companyName) +
+      '<br>Signature:<br><img class="sig-img" src="' + signatureDataUrl + '" alt="Client Signature" />' +
+      '<br>Date: ' + Utils.escapeHtml(dateDisplay) + '<br>Verification: Email OTP Verified</td>' +
+      '<td><strong>VERTEX GLOBAL TECH</strong><br>Authorized Person: Vertex Global Tech<br>Status: Electronically Executed<br>Date: ' + Utils.escapeHtml(dateDisplay) +
+      '<br>SHA-256: ' + Utils.escapeHtml(documentHash.substring(0, 24)) + '...</td>' +
+      '</tr></table>' +
+      '<div class="ftr">VERTEX GLOBAL TECH | +91 9664523986 | connectvertexglobal2209@gmail.com | vertexglobaltech.in | Ahmedabad, Gujarat, India</div>' +
+      '</body></html>';
 
     var driveFileId = '';
     try {
@@ -4783,6 +4852,11 @@ function apiCall(action, payload, token) {
         data = AgreementService.getActiveVersion();
         break;
       }
+      case 'agreement.sendOtp': {
+        var uotp = Security.requireAuth(token);
+        data = AgreementService.sendAgreementOtp(uotp, requestId);
+        break;
+      }
       case 'agreement.accept': {
         var u1 = Security.requireAuth(token);
         data = AgreementService.acceptMasterAgreement(u1, payload, payload.userAgent, requestId);
@@ -6437,14 +6511,21 @@ var ClientPortal = {
           clientDetailsBox +
           '<div style="border:1px solid var(--border);padding:18px;border-radius:8px;max-height:360px;overflow-y:auto;background:var(--bg-canvas);margin:14px 0;">' + (activeVer ? activeVer.contentHtml : '') + '</div>' +
           '<form onsubmit="ClientPortal.acceptAgreement(event)">' +
-            '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
+            '<div class="grid grid-2">' +
+              '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
+              '<div class="form-group"><label class="form-label">Email OTP Verification *</label>' +
+                '<div class="flex-row"><input class="form-control" id="msa-otp" placeholder="6-digit OTP" maxlength="6" required style="flex:1;" />' +
+                '<button type="button" class="btn" id="msa-otp-btn" onclick="ClientPortal.sendAgreementOtp()">Send OTP to Email</button></div>' +
+                '<div id="msa-otp-hint" class="text-muted" style="margin-top:4px;"></div>' +
+              '</div>' +
+            '</div>' +
             '<div class="sig-pad-wrap">' +
               '<div class="flex-between" style="max-width:480px;margin-bottom:6px;"><label class="form-label" style="margin:0;">Draw Your Signature Here (Ball-Pen / Touch / Mouse) *</label>' +
               '<button type="button" class="btn btn-sm" onclick="ClientPortal.clearSignature()">Clear Signature</button></div>' +
               '<canvas id="msa-sig-pad" class="sig-pad-canvas" width="480" height="150"></canvas>' +
             '</div>' +
             '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I confirm that I have read, understood, and accept all Service Agreement terms, Payment Terms, and the Cancellation / No-Refund Policy.</label></div>' +
-            '<button class="btn btn-primary" type="submit" id="msa-btn">Sign &amp; Activate Account</button>' +
+            '<button class="btn btn-primary" type="submit" id="msa-btn">Verify OTP, Sign &amp; Activate Account</button>' +
           '</form></div>';
         ClientPortal.initSignaturePad();
       }
@@ -6493,6 +6574,22 @@ var ClientPortal = {
     ClientPortal._sigHasInk = false;
   },
 
+  sendAgreementOtp: function () {
+    var btn = document.getElementById('msa-otp-btn');
+    var hint = document.getElementById('msa-otp-hint');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    App.api('agreement.sendOtp', {}).then(function (r) {
+      var msg = 'OTP sent to ' + r.email + ' (valid 10 mins).';
+      if (r.demoOtp) msg += ' [Preview OTP: ' + r.demoOtp + ']';
+      if (hint) hint.textContent = msg;
+      App.toast(msg, 'success');
+      if (btn) { btn.disabled = false; btn.textContent = 'Resend OTP'; }
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      if (btn) { btn.disabled = false; btn.textContent = 'Send OTP to Email'; }
+    });
+  },
+
   acceptAgreement: function (e) {
     e.preventDefault();
     if (!ClientPortal._sigHasInk) {
@@ -6502,19 +6599,20 @@ var ClientPortal = {
     var canvas = document.getElementById('msa-sig-pad');
     var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
     var btn = document.getElementById('msa-btn');
-    btn.disabled = true; btn.textContent = 'Recording Signature & Activating...';
+    btn.disabled = true; btn.textContent = 'Verifying OTP & Activating...';
     App.api('agreement.accept', {
       signerName: document.getElementById('msa-signer').value,
+      otpCode: document.getElementById('msa-otp').value,
       consentAccepted: document.getElementById('msa-consent').checked,
       signatureDataUrl: sigDataUrl,
       userAgent: navigator.userAgent
     }).then(function (res) {
       App.state.client = res.client;
-      App.toast('Service Agreement signed & accepted! Account is now Active.', 'success');
+      App.toast('OTP Verified & Service Agreement signed! Account is now Active.', 'success');
       window.location.hash = '#/portal/overview';
     }).catch(function (err) {
       App.toast(err.message, 'error');
-      btn.disabled = false; btn.textContent = 'Sign & Activate Account';
+      btn.disabled = false; btn.textContent = 'Verify OTP, Sign & Activate Account';
     });
   },
 

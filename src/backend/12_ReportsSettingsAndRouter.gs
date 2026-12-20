@@ -394,6 +394,11 @@ function apiCall(action, payload, token) {
         data = AgreementService.getActiveVersion();
         break;
       }
+      case 'agreement.sendOtp': {
+        var uotp = Security.requireAuth(token);
+        data = AgreementService.sendAgreementOtp(uotp, requestId);
+        break;
+      }
       case 'agreement.accept': {
         var u1 = Security.requireAuth(token);
         data = AgreementService.acceptMasterAgreement(u1, payload, payload.userAgent, requestId);

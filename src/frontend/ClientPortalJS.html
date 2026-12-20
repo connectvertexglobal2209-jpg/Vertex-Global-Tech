@@ -590,14 +590,21 @@ var ClientPortal = {
           clientDetailsBox +
           '<div style="border:1px solid var(--border);padding:18px;border-radius:8px;max-height:360px;overflow-y:auto;background:var(--bg-canvas);margin:14px 0;">' + (activeVer ? activeVer.contentHtml : '') + '</div>' +
           '<form onsubmit="ClientPortal.acceptAgreement(event)">' +
-            '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
+            '<div class="grid grid-2">' +
+              '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
+              '<div class="form-group"><label class="form-label">Email OTP Verification *</label>' +
+                '<div class="flex-row"><input class="form-control" id="msa-otp" placeholder="6-digit OTP" maxlength="6" required style="flex:1;" />' +
+                '<button type="button" class="btn" id="msa-otp-btn" onclick="ClientPortal.sendAgreementOtp()">Send OTP to Email</button></div>' +
+                '<div id="msa-otp-hint" class="text-muted" style="margin-top:4px;"></div>' +
+              '</div>' +
+            '</div>' +
             '<div class="sig-pad-wrap">' +
               '<div class="flex-between" style="max-width:480px;margin-bottom:6px;"><label class="form-label" style="margin:0;">Draw Your Signature Here (Ball-Pen / Touch / Mouse) *</label>' +
               '<button type="button" class="btn btn-sm" onclick="ClientPortal.clearSignature()">Clear Signature</button></div>' +
               '<canvas id="msa-sig-pad" class="sig-pad-canvas" width="480" height="150"></canvas>' +
             '</div>' +
             '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I confirm that I have read, understood, and accept all Service Agreement terms, Payment Terms, and the Cancellation / No-Refund Policy.</label></div>' +
-            '<button class="btn btn-primary" type="submit" id="msa-btn">Sign &amp; Activate Account</button>' +
+            '<button class="btn btn-primary" type="submit" id="msa-btn">Verify OTP, Sign &amp; Activate Account</button>' +
           '</form></div>';
         ClientPortal.initSignaturePad();
       }
@@ -646,6 +653,22 @@ var ClientPortal = {
     ClientPortal._sigHasInk = false;
   },
 
+  sendAgreementOtp: function () {
+    var btn = document.getElementById('msa-otp-btn');
+    var hint = document.getElementById('msa-otp-hint');
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    App.api('agreement.sendOtp', {}).then(function (r) {
+      var msg = 'OTP sent to ' + r.email + ' (valid 10 mins).';
+      if (r.demoOtp) msg += ' [Preview OTP: ' + r.demoOtp + ']';
+      if (hint) hint.textContent = msg;
+      App.toast(msg, 'success');
+      if (btn) { btn.disabled = false; btn.textContent = 'Resend OTP'; }
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      if (btn) { btn.disabled = false; btn.textContent = 'Send OTP to Email'; }
+    });
+  },
+
   acceptAgreement: function (e) {
     e.preventDefault();
     if (!ClientPortal._sigHasInk) {
@@ -655,19 +678,20 @@ var ClientPortal = {
     var canvas = document.getElementById('msa-sig-pad');
     var sigDataUrl = canvas ? canvas.toDataURL('image/png') : '';
     var btn = document.getElementById('msa-btn');
-    btn.disabled = true; btn.textContent = 'Recording Signature & Activating...';
+    btn.disabled = true; btn.textContent = 'Verifying OTP & Activating...';
     App.api('agreement.accept', {
       signerName: document.getElementById('msa-signer').value,
+      otpCode: document.getElementById('msa-otp').value,
       consentAccepted: document.getElementById('msa-consent').checked,
       signatureDataUrl: sigDataUrl,
       userAgent: navigator.userAgent
     }).then(function (res) {
       App.state.client = res.client;
-      App.toast('Service Agreement signed & accepted! Account is now Active.', 'success');
+      App.toast('OTP Verified & Service Agreement signed! Account is now Active.', 'success');
       window.location.hash = '#/portal/overview';
     }).catch(function (err) {
       App.toast(err.message, 'error');
-      btn.disabled = false; btn.textContent = 'Sign & Activate Account';
+      btn.disabled = false; btn.textContent = 'Verify OTP, Sign & Activate Account';
     });
   },
 

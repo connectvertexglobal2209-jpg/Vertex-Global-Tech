@@ -88,16 +88,27 @@ function runAllTests() {
     client2Id = reg2.data.client.id;
   });
 
-  test('4. Master Service Agreement Acceptance & PDF Vaulting', function () {
+  test('4. Master Service Agreement OTP Verification, Signature & PDF Vaulting', function () {
     var sigSample = 'data:image/png;base64,iVBORw0KGgo=';
-    var msa = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample }, client1Token);
+    var otpRes = apiCall('agreement.sendOtp', {}, client1Token);
+    assert(otpRes.ok && otpRes.data.sent, 'Send OTP failed');
+    // Extract OTP from MailApp mock
+    var lastMail = window.__SENT_EMAILS[window.__SENT_EMAILS.length - 1];
+    var m = lastMail.body.match(/(\d{6})/);
+    assert(m, '6-digit OTP should be in email body');
+    var otp = m[1];
+
+    var badOtp = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample, otpCode: '000000' }, client1Token);
+    assert(!badOtp.ok && badOtp.error.indexOf('INVALID_OTP') === 0, 'Wrong OTP must be rejected');
+
+    var msa = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample, otpCode: otp }, client1Token);
     assert(msa.ok, 'MSA acceptance failed: ' + msa.error);
     assert(msa.data.agreement.status === 'Accepted', 'Agreement status should be Accepted');
     assert(msa.data.client.status === 'Active', 'Client should be Active after MSA');
     assert(msa.data.agreement.driveFileId, 'MSA PDF should have a Drive File ID');
 
     // Re-accepting returns existing without duplicating
-    var msa2 = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample }, client1Token);
+    var msa2 = apiCall('agreement.accept', { signerName: 'Aarav Patel', consentAccepted: true, signatureDataUrl: sigSample, otpCode: otp }, client1Token);
     assert(msa2.ok && msa2.data.alreadyAccepted === true, 'Re-acceptance should be idempotent');
   });
 
