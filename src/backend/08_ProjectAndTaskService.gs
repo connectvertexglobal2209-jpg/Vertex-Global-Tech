@@ -108,14 +108,48 @@ var ProjectService = {
     if (patch.internalNotes !== undefined) allowed.internalNotes = Utils.cleanString(patch.internalNotes, 2000);
     var updated = Repo.update('Projects', projectId, allowed, user.id);
 
+    // Automation: When project reaches Client Review or Completed (or 100%), auto-generate Final Balance Invoice if any budget remains uninvoiced
+    var finalInvoice = null;
+    if ((allowed.status === 'Client Review' || allowed.status === 'Completed' || allowed.progressPercent === 100) && Utils.toNumber(project.budget, 0) > 0) {
+      try {
+        var projInvoices = Repo.findAll('Invoices', { projectId: projectId });
+        var alreadyInvoiced = 0;
+        for (var i = 0; i < projInvoices.length; i++) {
+          alreadyInvoiced += Utils.toNumber(projInvoices[i].totalAmount, 0);
+        }
+        var remainingGross = Utils.roundMoney(Utils.toNumber(project.budget, 0) - alreadyInvoiced);
+        if (remainingGross > 1) {
+          // Create final balance invoice (taxRate 0 since budget already includes tax from quotation, or 0%)
+          finalInvoice = InvoiceService.createInvoice(user, {
+            clientId: project.clientId,
+            projectId: projectId,
+            quotationId: project.quotationId || '',
+            taxRate: 0,
+            items: [{
+              description: 'Final Balance Payment — ' + project.projectCode + ' (' + project.projectName + ')',
+              quantity: 1,
+              unitPrice: remainingGross
+            }],
+            paymentTerms: 'Final Payment — Due Before Handover / Launch'
+          }, requestId);
+        }
+      } catch (e) {
+        Utils.logError('ProjectService.updateProject.finalInvoice', e, requestId);
+      }
+    }
+
     Security.logActivity(user, 'UPDATE_PROJECT', 'Project', projectId, 'Status: ' + updated.status + ' (' + updated.progressPercent + '%)', requestId);
     var client = Repo.findById('Clients', project.clientId);
     if (client && client.userId) {
+      var msg = project.projectName + ' is now ' + updated.status + ' (' + updated.progressPercent + '%).';
+      if (finalInvoice) {
+        msg += ' Final balance invoice ' + finalInvoice.invoiceNumber + ' (\u20B9' + finalInvoice.totalAmount + ') has been generated — please clear before handover.';
+      }
       NotificationService.notifyUser(
         client.userId,
         'PROJECT_UPDATED',
         'Project Update: ' + project.projectCode,
-        project.projectName + ' is now ' + updated.status + ' (' + updated.progressPercent + '%).',
+        msg,
         'Project',
         projectId
       );

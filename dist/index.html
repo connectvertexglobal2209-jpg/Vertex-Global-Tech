@@ -3665,14 +3665,48 @@ var ProjectService = {
     if (patch.internalNotes !== undefined) allowed.internalNotes = Utils.cleanString(patch.internalNotes, 2000);
     var updated = Repo.update('Projects', projectId, allowed, user.id);
 
+    // Automation: When project reaches Client Review or Completed (or 100%), auto-generate Final Balance Invoice if any budget remains uninvoiced
+    var finalInvoice = null;
+    if ((allowed.status === 'Client Review' || allowed.status === 'Completed' || allowed.progressPercent === 100) && Utils.toNumber(project.budget, 0) > 0) {
+      try {
+        var projInvoices = Repo.findAll('Invoices', { projectId: projectId });
+        var alreadyInvoiced = 0;
+        for (var i = 0; i < projInvoices.length; i++) {
+          alreadyInvoiced += Utils.toNumber(projInvoices[i].totalAmount, 0);
+        }
+        var remainingGross = Utils.roundMoney(Utils.toNumber(project.budget, 0) - alreadyInvoiced);
+        if (remainingGross > 1) {
+          // Create final balance invoice (taxRate 0 since budget already includes tax from quotation, or 0%)
+          finalInvoice = InvoiceService.createInvoice(user, {
+            clientId: project.clientId,
+            projectId: projectId,
+            quotationId: project.quotationId || '',
+            taxRate: 0,
+            items: [{
+              description: 'Final Balance Payment — ' + project.projectCode + ' (' + project.projectName + ')',
+              quantity: 1,
+              unitPrice: remainingGross
+            }],
+            paymentTerms: 'Final Payment — Due Before Handover / Launch'
+          }, requestId);
+        }
+      } catch (e) {
+        Utils.logError('ProjectService.updateProject.finalInvoice', e, requestId);
+      }
+    }
+
     Security.logActivity(user, 'UPDATE_PROJECT', 'Project', projectId, 'Status: ' + updated.status + ' (' + updated.progressPercent + '%)', requestId);
     var client = Repo.findById('Clients', project.clientId);
     if (client && client.userId) {
+      var msg = project.projectName + ' is now ' + updated.status + ' (' + updated.progressPercent + '%).';
+      if (finalInvoice) {
+        msg += ' Final balance invoice ' + finalInvoice.invoiceNumber + ' (\u20B9' + finalInvoice.totalAmount + ') has been generated — please clear before handover.';
+      }
       NotificationService.notifyUser(
         client.userId,
         'PROJECT_UPDATED',
         'Project Update: ' + project.projectCode,
-        project.projectName + ' is now ' + updated.status + ' (' + updated.progressPercent + '%).',
+        msg,
         'Project',
         projectId
       );
@@ -7033,12 +7067,43 @@ var ClientPortal = {
   },
 
   secProjects: function (el) {
-    App.api('project.list', {}).then(function (projects) {
-      el.innerHTML = '<h2>My Projects</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Project</th><th>Service</th><th>Progress</th><th>Status</th><th>Delivery</th></tr></thead><tbody>' +
+    Promise.all([App.api('project.list', {}), App.api('invoice.list', {})]).then(function (res) {
+      var projects = res[0] || [], invs = res[1] || [];
+      el.innerHTML = '<h2>My Projects &amp; Work Progress</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Project</th><th>Service</th><th>Progress</th><th>Status</th><th>Balance Due</th><th>Actions</th></tr></thead><tbody>' +
         (projects.length ? projects.map(function (p) {
-          return '<tr><td><strong>' + App.esc(p.projectCode) + '</strong></td><td>' + App.esc(p.projectName) + '</td><td>' + App.esc(p.serviceName) + '</td><td>' + p.progressPercent + '%</td><td>' + App.badge(p.status) + '</td><td>' + App.date(p.expectedDelivery) + '</td></tr>';
-        }).join('') : '<tr><td colspan="6" class="text-muted">No projects yet.</td></tr>') +
+          var pInvs = invs.filter(function (inv) { return inv.projectId === p.id; });
+          var bal = 0; pInvs.forEach(function (inv) { bal += Number(inv.balanceAmount) || 0; });
+          var balBadge = bal > 0 ? '<span class="badge badge-warning">' + App.money(bal) + ' Due</span>' : '<span class="badge badge-success">Cleared</span>';
+          return '<tr><td><strong>' + App.esc(p.projectCode) + '</strong></td><td>' + App.esc(p.projectName) + '</td><td>' + App.esc(p.serviceName) + '</td>' +
+            '<td><div style="min-width:90px;"><div style="font-weight:600;">' + p.progressPercent + '%</div><div style="height:6px;background:var(--bg-subtle);border-radius:99px;overflow:hidden;"><div style="height:100%;width:' + p.progressPercent + '%;background:var(--accent);"></div></div></div></td>' +
+            '<td>' + App.badge(p.status) + '</td><td>' + balBadge + '</td>' +
+            '<td><button class="btn btn-sm btn-primary" onclick="ClientPortal.viewProjectWork(\'' + p.id + '\')">View Work</button></td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-muted">No projects yet.</td></tr>') +
         '</tbody></table></div>';
+    });
+  },
+
+  viewProjectWork: function (projectId) {
+    Promise.all([App.api('project.detail', { projectId: projectId }), App.api('invoice.list', {})]).then(function (res) {
+      var d = res[0], invs = (res[1] || []).filter(function (inv) { return inv.projectId === projectId; });
+      var p = d.project, ms = d.milestones || [], tasks = d.tasks || [];
+      var msHtml = ms.length ? ms.map(function (m) {
+        return '<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);"><span>' + App.esc(m.title) + '</span>' + App.badge(m.status) + '</div>';
+      }).join('') : '<p class="text-muted">No milestones listed.</p>';
+      var tskHtml = tasks.length ? tasks.map(function (t) {
+        return '<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);"><span><strong>' + App.esc(t.taskCode) + '</strong> ' + App.esc(t.title) + '</span>' + App.badge(t.status) + '</div>';
+      }).join('') : '<p class="text-muted">No tasks yet.</p>';
+      var pendingBal = 0; invs.forEach(function (inv) { pendingBal += Number(inv.balanceAmount) || 0; });
+      var payNote = pendingBal > 0
+        ? '<div style="margin-top:12px;padding:10px;background:var(--warning-soft);border-radius:8px;" class="flex-between"><strong>Remaining Balance: ' + App.money(pendingBal) + '</strong><a class="btn btn-primary btn-sm" href="#/portal/invoices" onclick="App.closeModal()">Pay Now</a></div>'
+        : '<div style="margin-top:12px;" class="badge badge-success">All Project Payments Cleared</div>';
+
+      App.openModal(p.projectCode + ' — ' + p.projectName,
+        '<p>' + App.badge(p.status) + ' &bull; Progress: <strong>' + p.progressPercent + '%</strong> &bull; Delivery: ' + App.date(p.expectedDelivery) + '</p>' +
+        payNote +
+        '<h4 style="margin-top:14px;">Milestones</h4>' + msHtml +
+        '<h4 style="margin-top:14px;">Work Tasks</h4>' + tskHtml
+      );
     });
   },
 
