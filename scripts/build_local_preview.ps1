@@ -4,6 +4,7 @@ $distDir = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
 $styles = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\Styles.html')
+$logoJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\LogoJS.html')
 $appJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\AppJS.html')
 $pubJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\PublicSiteJS.html')
 $cliJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\ClientPortalJS.html')
@@ -214,6 +215,7 @@ $bridgeHook = "<script>window.VGT_LOCAL_BRIDGE = function(action, payload, token
 
 $bundled = $indexHtml
 $bundled = $bundled.Replace("<?!= include('frontend/Styles'); ?>", $styles)
+$bundled = $bundled.Replace("<?!= include('frontend/LogoJS'); ?>", $logoJs)
 $bundled = $bundled.Replace("<?!= include('frontend/AppJS'); ?>", $gasRuntimeAndBridge + "`n<script>`n" + $backendCode + "`n</script>`n" + $bridgeHook + "`n" + $appJs)
 $bundled = $bundled.Replace("<?!= include('frontend/PublicSiteJS'); ?>", $pubJs)
 $bundled = $bundled.Replace("<?!= include('frontend/ClientPortalJS'); ?>", $cliJs)

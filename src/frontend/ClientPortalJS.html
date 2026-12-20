@@ -31,7 +31,7 @@ var ClientPortal = {
     root.innerHTML = '<div class="app-shell">' +
       '<aside id="app-sidebar" class="sidebar ' + (App.state.sidebarCollapsed ? 'collapsed' : '') + '">' +
         '<div class="sidebar-header">' +
-          '<div class="brand-logo"><span class="brand-mark">V</span><span class="brand-text">Client Portal</span></div>' +
+          '<div class="brand-logo">' + App.logoImg(32) + '<span class="brand-text">Client Portal</span></div>' +
           '<button type="button" class="btn-icon" onclick="ClientPortal.toggleSidebar()" title="Collapse">&laquo;</button>' +
         '</div>' +
         '<nav class="sidebar-nav">' + navHtml + '</nav>' +

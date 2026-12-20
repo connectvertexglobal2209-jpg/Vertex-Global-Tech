@@ -13,6 +13,13 @@ var App = {
   },
 
   init: function () {
+    if (window.VGT_LOGO_URL) {
+      var link = document.querySelector("link[rel~='icon']") || document.createElement('link');
+      link.rel = 'icon';
+      link.type = 'image/webp';
+      link.href = window.VGT_LOGO_URL;
+      document.head.appendChild(link);
+    }
     window.addEventListener('hashchange', function () {
       App.handleRoute();
     });
@@ -148,6 +155,14 @@ var App = {
     }
 
     PublicSite.render(hash);
+  },
+
+  logoImg: function (size) {
+    var s = size || 36;
+    if (window.VGT_LOGO_URL) {
+      return '<img src="' + window.VGT_LOGO_URL + '" alt="Vertex Global Tech" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
+    }
+    return '<span class="brand-mark">V</span>';
   },
 
   esc: function (str) {

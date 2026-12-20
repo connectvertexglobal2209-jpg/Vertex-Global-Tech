@@ -24,7 +24,7 @@ var PublicSite = {
       ? '<a class="btn btn-primary btn-sm" href="' + (App.state.user.role === 'Client' ? '#/portal/overview' : '#/admin/overview') + '">Open Dashboard</a>'
       : '<a class="btn btn-sm" href="#/login">Client Login</a> <a class="btn btn-primary btn-sm" href="#/register">Client Registration</a>';
     return '<header class="pub-nav"><div class="pub-nav-inner">' +
-      '<a href="#/" class="brand-logo"><span class="brand-mark">V</span><span>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</span></a>' +
+      '<a href="#/" class="brand-logo">' + App.logoImg(38) + '<span>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</span></a>' +
       '<nav class="pub-links">' +
         '<a href="#/">Home</a>' +
         '<a href="#/about">About</a>' +
@@ -39,7 +39,7 @@ var PublicSite = {
   footer: function (cfg) {
     return '<footer style="border-top:1px solid var(--border);background:var(--bg-surface);margin-top:48px;">' +
       '<div class="pub-container flex-between">' +
-        '<div><strong>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</strong><p class="text-muted" style="margin:4px 0 0;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</p></div>' +
+        '<div class="flex-row">' + App.logoImg(34) + '<div><strong>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</strong><p class="text-muted" style="margin:2px 0 0;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</p></div></div>' +
         '<div class="flex-row text-muted">' +
           '<span>' + App.esc(cfg.company.phone || '+91 96645 23986') + '</span>' +
           '<span>&bull;</span>' +
