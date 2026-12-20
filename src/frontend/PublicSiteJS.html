@@ -38,6 +38,7 @@ var PublicSite = {
         '<a href="#/services" class="' + (h === '#/services' ? 'active-link' : '') + '">Services</a>' +
         '<a href="#/pricing" class="' + (h === '#/pricing' ? 'active-link' : '') + '">Pricing</a>' +
         '<a href="#/contact" class="' + (h === '#/contact' ? 'active-link' : '') + '">Contact</a>' +
+        (window.I18n ? I18n.selectorHtml() : '') +
         userBtn +
       '</nav>' +
     '</div></header>';

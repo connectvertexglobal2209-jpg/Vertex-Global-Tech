@@ -46,6 +46,7 @@ var ClientPortal = {
             (App.state.client ? '<span class="badge badge-info">' + App.esc(App.state.client.clientCode) + '</span>' : '') +
           '</div>' +
           '<div class="flex-row">' +
+            (window.I18n ? I18n.selectorHtml() : '') +
             '<a class="btn btn-sm" href="#/">Public Site</a>' +
             '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
           '</div>' +

@@ -1,0 +1,195 @@
+<script>
+var I18n = {
+  lang: localStorage.getItem('vgt_lang') || 'en',
+  _origText: new WeakMap(),
+  _origPlaceholder: new WeakMap(),
+  _observer: null,
+
+  DICT: {
+    'Home': { hi: 'होम', gu: 'હોમ' },
+    'About': { hi: 'हमारे बारे में', gu: 'અમારા વિશે' },
+    'Services': { hi: 'सेवाएं', gu: 'સેવાઓ' },
+    'Pricing': { hi: 'मूल्य निर्धारण', gu: 'કિંમત અને પ્લાન' },
+    'Contact': { hi: 'संपर्क करें', gu: 'સંપર્ક કરો' },
+    'Client Login': { hi: 'क्लाइंट लॉगिन', gu: 'ક્લાયન્ટ લૉગિન' },
+    'Client Registration': { hi: 'क्लाइंट रजिस्ट्रेशन', gu: 'ક્લાયન્ટ રજીસ્ટ્રેશન' },
+    'Open Dashboard': { hi: 'डैशबोर्ड खोलें', gu: 'ડેશબોર્ડ ખોલો' },
+    'Go to My Dashboard': { hi: 'मेरे डैशबोर्ड पर जाएं', gu: 'મારા ડેશબોર્ડ પર જાઓ' },
+    'New Service Inquiry': { hi: 'नई सेवा पूछताछ', gu: 'નવી સેવા પૂછપરછ' },
+    'Register as a Client': { hi: 'क्लाइंट के रूप में रजिस्टर करें', gu: 'ક્લાયન્ટ તરીકે રજીસ્ટર કરો' },
+    'Explore All Services': { hi: 'सभी सेवाएं देखें', gu: 'બધી સેવાઓ જુઓ' },
+    'Core Services': { hi: 'मुख्य सेवाएं', gu: 'મુખ્ય સેવાઓ' },
+    'Services Catalogue': { hi: 'सेवाओं की सूची', gu: 'સેવાઓની યાદી' },
+    'Pricing & Plans': { hi: 'मूल्य और प्लान', gu: 'કિંમત અને પ્લાન' },
+    'Explore': { hi: 'देखें', gu: 'જુઓ' },
+    'View Details': { hi: 'विवरण देखें', gu: 'વિગત જુઓ' },
+    'Details': { hi: 'विवरण', gu: 'વિગત' },
+    'Privacy Policy': { hi: 'गोपनीयता नीति', gu: 'ગોપનીયતા નીતિ' },
+    'Terms & Conditions': { hi: 'नियम और शर्तें', gu: 'નિયમો અને શરતો' },
+    'Public Site': { hi: 'पब्लिक वेबसाइट', gu: 'પબ્લિક વેબસાઇટ' },
+    'Sign Out': { hi: 'लॉग आउट', gu: 'સાઇન આઉટ' },
+    'Sign In': { hi: 'साइन इन करें', gu: 'સાઇન ઇન કરો' },
+    'Email Address': { hi: 'ईमेल पता', gu: 'ઇમેઇલ સરનામું' },
+    'Password': { hi: 'पासवर्ड', gu: 'પાસવર્ડ' },
+    'Forgot password?': { hi: 'पासवर्ड भूल गए?', gu: 'પાસવર્ડ ભૂલી ગયા?' },
+    'New client? Register': { hi: 'नए क्लाइंट हैं? रजिस्टर करें', gu: 'નવા ક્લાયન્ટ છો? રજીસ્ટર કરો' },
+    'One-Time Client Registration': { hi: 'एक बार का क्लाइंट रजिस्ट्रेशन', gu: 'વન-ટાઇમ ક્લાયન્ટ રજીસ્ટ્રેશન' },
+    'Full Name *': { hi: 'पूरा नाम *', gu: 'પૂરું નામ *' },
+    'Company Name *': { hi: 'कंपनी का नाम *', gu: 'કંપનીનું નામ *' },
+    'Business Type *': { hi: 'व्यवसाय का प्रकार *', gu: 'વ્યવસાયનો પ્રકાર *' },
+    'Email Address *': { hi: 'ईमेल पता *', gu: 'ઇમેઇલ સરનામું *' },
+    'Mobile Number *': { hi: 'मोबाइल नंबर *', gu: 'મોબાઇલ નંબર *' },
+    'WhatsApp Number': { hi: 'व्हाट्सएप नंबर', gu: 'વોટ્સએપ નંબર' },
+    'Address *': { hi: 'पता *', gu: 'સરનામું *' },
+    'City *': { hi: 'शहर *', gu: 'શહેર *' },
+    'State *': { hi: 'राज्य *', gu: 'રાજ્ય *' },
+    'Country *': { hi: 'देश *', gu: 'દેશ *' },
+    'GST Number (Optional)': { hi: 'GST नंबर (वैकल्पिक)', gu: 'GST નંબર (વૈકલ્પિક)' },
+    'Website (Optional)': { hi: 'वेबसाइट (वैकल्पिक)', gu: 'વેબસાઇટ (વૈકલ્પિક)' },
+    'Business Requirements': { hi: 'व्यावसायिक आवश्यकताएं', gu: 'વ્યવસાયની જરૂરિયાતો' },
+    'Your Brand Logo (Optional)': { hi: 'आपका ब्रांड लोगो (वैकल्पिक)', gu: 'તમારો બ્રાન્ડ લોગો (વૈકલ્પિક)' },
+    'Relevant Documents (Optional PDF/Image)': { hi: 'संबंधित दस्तावेज़ (वैकल्पिक PDF/इमेज)', gu: 'સંબંધિત દસ્તાવેજો (વૈકલ્પિક PDF/ફોટો)' },
+    'Account Password (8+ chars) *': { hi: 'अकाउंट पासवर्ड (8+ अक्षर) *', gu: 'એકાઉન્ટ પાસવર્ડ (8+ અક્ષર) *' },
+    'Complete Registration & Review Agreement': { hi: 'रजिस्ट्रेशन पूरा करें और एग्रीमेंट देखें', gu: 'રજીસ્ટ્રેશન પૂર્ણ કરો અને એગ્રીમેન્ટ જુઓ' },
+
+    // Client Portal Sidebar
+    'Overview': { hi: 'डैशबोर्ड', gu: 'ઓવરવ્યૂ' },
+    'My Profile': { hi: 'मेरी प्रोफ़ाइल', gu: 'મારી પ્રોફાઇલ' },
+    'My Services': { hi: 'मेरी सेवाएं', gu: 'મારી સેવાઓ' },
+    'Explore Services': { hi: 'सेवाएं देखें', gu: 'સેવાઓ જુઓ' },
+    'New Inquiry': { hi: 'नई पूछताछ', gu: 'નવી પૂછપરછ' },
+    'My Quotations': { hi: 'मेरे कोटेशन', gu: 'મારા ક્વોટેશન' },
+    'My Projects': { hi: 'मेरे प्रोजेक्ट्स', gu: 'મારા પ્રોજેક્ટ્સ' },
+    'My Tasks': { hi: 'मेरे टास्क', gu: 'મારા ટાસ્ક' },
+    'My Documents': { hi: 'मेरे दस्तावेज़', gu: 'મારા દસ્તાવેજો' },
+    'My Invoices': { hi: 'मेरे इनवॉइस', gu: 'મારા ઇન્વોઇસ' },
+    'My Payments': { hi: 'मेरे भुगतान', gu: 'મારી ચુકવણી' },
+    'Chat with Admin': { hi: 'एडमिन से चैट', gu: 'એડમિન સાથે ચેટ' },
+    'Support Tickets': { hi: 'सपोर्ट टिकट', gu: 'સપોર્ટ ટિકિટ' },
+    'Feedback': { hi: 'फ़ीडबैक', gu: 'ફીડબેક' },
+    'Notifications': { hi: 'सूचनाएं', gu: 'નોટિફિકેશન' },
+    'Agreement': { hi: 'सेवा समझौता', gu: 'સર્વિસ એગ્રીમેન્ટ' },
+    'Account Settings': { hi: 'अकाउंट सेटिंग्स', gu: 'એકાઉન્ટ સેટિંગ્સ' },
+
+    // Quick Action Cards & Client Overview
+    'Everything for your business in one simple place.': { hi: 'आपके व्यवसाय की सभी सेवाएं एक ही आसान जगह पर।', gu: 'તમારા વ્યવસાયની બધી સેવાઓ એક જ સરળ જગ્યાએ.' },
+    'Request Service': { hi: 'सेवा का अनुरोध करें', gu: 'નવી સેવા માટે પૂછો' },
+    'Start a new project': { hi: 'नया प्रोजेक्ट शुरू करें', gu: 'નવો પ્રોજેક્ટ શરૂ કરો' },
+    'Quotations': { hi: 'कोटेशन', gu: 'ક્વોટેશન' },
+    'Review & approve': { hi: 'देखें और स्वीकृत करें', gu: 'જુઓ અને મંજૂર કરો' },
+    'Track live progress': { hi: 'लाइव प्रगति देखें', gu: 'લાઇવ પ્રગતિ જુઓ' },
+    'Chat with Team': { hi: 'टीम से चैट करें', gu: 'ટીમ સાથે ચેટ કરો' },
+    'Direct messaging': { hi: 'सीधी बातचीत', gu: 'સીધી વાતચીત' },
+    'Active Projects': { hi: 'सक्रिय प्रोजेक्ट्स', gu: 'ચાલુ પ્રોજેક્ટ્સ' },
+    'Pending Quotations': { hi: 'लंबित कोटेशन', gu: 'બાકી ક્વોટેશન' },
+    'Outstanding Balance': { hi: 'बकाया राशि', gu: 'બાકી રકમ' },
+    'Open Inquiries': { hi: 'खुली पूछताछ', gu: 'ચાલુ પૂછપરછ' },
+    'Unread Messages': { hi: 'अपठित संदेश', gu: 'ન વાંચેલા મેસેજ' },
+    'Open Support Tickets': { hi: 'खुले सपोर्ट टिकट', gu: 'ચાલુ સપોર્ટ ટિકિટ' },
+    'Recent Projects': { hi: 'हाल के प्रोजेक्ट्स', gu: 'તાજેતરના પ્રોજેક્ટ્સ' },
+    'Recent Invoices': { hi: 'हाल के इनवॉइस', gu: 'તાજેતરના ઇન્વોઇસ' },
+
+    // Profile, Agreement & Signature
+    'My Business Profile': { hi: 'मेरी व्यावसायिक प्रोफ़ाइल', gu: 'મારી બિઝનેસ પ્રોફાઇલ' },
+    'Primary Contact Name': { hi: 'मुख्य संपर्क नाम', gu: 'મુખ્ય સંપર્ક નામ' },
+    'Company Name': { hi: 'कंपनी का नाम', gu: 'કંપનીનું નામ' },
+    'Business Type': { hi: 'व्यवसाय का प्रकार', gu: 'વ્યવસાયનો પ્રકાર' },
+    'Address': { hi: 'पता', gu: 'સરનામું' },
+    'City': { hi: 'शहर', gu: 'શહેર' },
+    'State': { hi: 'राज्य', gu: 'રાજ્ય' },
+    'Country': { hi: 'देश', gu: 'દેશ' },
+    'GST Number': { hi: 'GST नंबर', gu: 'GST નંબર' },
+    'Save Profile Changes': { hi: 'प्रोफ़ाइल बदलाव सेव करें', gu: 'પ્રોફાઇલ ફેરફાર સેવ કરો' },
+    'Remove Logo': { hi: 'लोगो हटाएं', gu: 'લોગો દૂર કરો' },
+    'Clear Signature': { hi: 'हस्ताक्षर मिटाएं', gu: 'સહી સાફ કરો' },
+    'Sign & Activate Account': { hi: 'हस्ताक्षर करें और अकाउंट सक्रिय करें', gu: 'સહી કરો અને એકાઉન્ટ ચાલુ કરો' },
+    'Submit Inquiry': { hi: 'पूछताछ सबमिट करें', gu: 'પૂછપરછ મોકલો' },
+    'Submit New Service Inquiry': { hi: 'नई सेवा पूछताछ भेजें', gu: 'નવી સેવા પૂછપરછ મોકલો' },
+    'Submit Ticket': { hi: 'टिकट सबमिट करें', gu: 'ટિકિટ મોકલો' },
+    'Submit Feedback': { hi: 'फ़ीडबैक भेजें', gu: 'ફીડબેક મોકલો' },
+    'Update Password': { hi: 'पासवर्ड अपडेट करें', gu: 'પાસવર્ડ બદલો' },
+    'Send': { hi: 'भेजें', gu: 'મોકલો' },
+
+    // Admin Sidebar
+    'Clients CRM': { hi: 'क्लाइंट CRM', gu: 'ક્લાયન્ટ CRM' },
+    'Services & Pricing': { hi: 'सेवाएं और मूल्य', gu: 'સેવાઓ અને કિંમત' },
+    'Inquiries': { hi: 'पूछताछ', gu: 'પૂછપરછ' },
+    'Projects': { hi: 'प्रोजेक्ट्स', gu: 'પ્રોજેક્ટ્સ' },
+    'Tasks': { hi: 'टास्क', gu: 'ટાસ્ક' },
+    'Client Chat': { hi: 'क्लाइंट चैट', gu: 'ક્લાયન્ટ ચેટ' },
+    'Internal Staff Chat': { hi: 'स्टाफ चैट', gu: 'સ્ટાફ ચેટ' },
+    'Google Drive & Uploads': { hi: 'Google Drive और अपलोड', gu: 'Google Drive અને અપલોડ' },
+    'Invoices & Payments': { hi: 'इनवॉइस और भुगतान', gu: 'ઇન્વોઇસ અને ચુકવણી' },
+    'Feedback & Reviews': { hi: 'फ़ीडबैक और समीक्षा', gu: 'ફીડબેક અને રિવ્યુ' },
+    'Reports & Analytics': { hi: 'रिपोर्ट और एनालिटिक्स', gu: 'રિપોર્ટ અને એનાલિટિક્સ' },
+    'Staff & Roles': { hi: 'स्टाफ और भूमिकाएं', gu: 'સ્ટાફ અને રોલ્સ' },
+    'Audit & Activity Logs': { hi: 'ऑडिट और गतिविधि लॉग', gu: 'ઓડિટ અને એક્ટિવિટી લૉગ' },
+    'System Settings': { hi: 'सिस्टम सेटिंग्स', gu: 'સિસ્ટમ સેટિંગ્સ' },
+    'Executive Dashboard': { hi: 'एक्ज़ीक्यूटिव डैशबोर्ड', gu: 'એક્ઝિક્યુટિવ ડેશબોર્ડ' }
+  },
+
+  selectorHtml: function () {
+    return '<select class="lang-select" aria-label="Language" onchange="I18n.setLang(this.value)">' +
+      '<option value="en" ' + (I18n.lang === 'en' ? 'selected' : '') + '>EN (English)</option>' +
+      '<option value="hi" ' + (I18n.lang === 'hi' ? 'selected' : '') + '>HI (हिन्दी)</option>' +
+      '<option value="gu" ' + (I18n.lang === 'gu' ? 'selected' : '') + '>GU (ગુજરાતી)</option>' +
+    '</select>';
+  },
+
+  setLang: function (lang) {
+    I18n.lang = (lang === 'hi' || lang === 'gu') ? lang : 'en';
+    localStorage.setItem('vgt_lang', I18n.lang);
+    I18n.applyDom(document.getElementById('app-root'));
+    I18n.applyDom(document.getElementById('modal-body'));
+    document.querySelectorAll('.lang-select').forEach(function (sel) { sel.value = I18n.lang; });
+  },
+
+  t: function (text) {
+    if (!text) return text;
+    var trimmed = String(text).trim();
+    if (!trimmed || I18n.lang === 'en') return text;
+    var entry = I18n.DICT[trimmed];
+    if (entry && entry[I18n.lang]) {
+      return text.replace(trimmed, entry[I18n.lang]);
+    }
+    return text;
+  },
+
+  applyDom: function (root) {
+    if (!root) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var parent = node.parentNode;
+      if (!parent) continue;
+      var tag = parent.nodeName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'OPTION' || tag === 'CODE' || tag === 'TEXTAREA') continue;
+      var raw = node.nodeValue;
+      if (!raw || !raw.trim()) continue;
+      if (!I18n._origText.has(node)) {
+        I18n._origText.set(node, raw);
+      }
+      var orig = I18n._origText.get(node);
+      var translated = I18n.lang === 'en' ? orig : I18n.t(orig);
+      if (node.nodeValue !== translated) {
+        node.nodeValue = translated;
+      }
+    }
+  },
+
+  initObserver: function () {
+    if (I18n._observer) return;
+    var apply = function () {
+      I18n.applyDom(document.getElementById('app-root'));
+      I18n.applyDom(document.getElementById('modal-body'));
+    };
+    I18n._observer = new MutationObserver(function () {
+      I18n._observer.disconnect();
+      apply();
+      I18n._observer.observe(document.body, { childList: true, subtree: true });
+    });
+    I18n._observer.observe(document.body, { childList: true, subtree: true });
+    apply();
+  }
+};
+</script>

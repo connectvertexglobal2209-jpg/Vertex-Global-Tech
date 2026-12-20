@@ -30,6 +30,7 @@ var App = {
       if (window.scrollY > 240) btn.classList.remove('hidden');
       else btn.classList.add('hidden');
     }, { passive: true });
+    if (window.I18n) I18n.initObserver();
     App.bootstrap();
   },
 
