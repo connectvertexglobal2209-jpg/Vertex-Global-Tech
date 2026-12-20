@@ -834,13 +834,17 @@ var AdminStaff = {
   },
 
   secMeetings: function (el) {
-    App.api('meeting.list', {}).then(function (meetings) {
-      el.innerHTML = '<h2>Scheduled Client Meetings (Google Meet)</h2>' +
+    Promise.all([App.api('meeting.list', {}), App.api('meeting.listRecordings', {})]).then(function (res) {
+      var meetings = res[0] || [], recs = res[1] || [];
+      window._vgtAdminMtgs = {};
+      meetings.forEach(function (m) { window._vgtAdminMtgs[m.id] = m; });
+      el.innerHTML = '<h2>Scheduled Client Meetings &amp; Recordings</h2>' +
         '<div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Client</th><th>Service &amp; Plan</th><th>Agenda</th><th>Time (IST)</th><th>Countdown</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
         (meetings.length ? meetings.map(function (m) {
           var cd = m.status === 'Scheduled' ? '<span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' : '—';
           var acts = m.status === 'Scheduled'
-            ? '<div class="flex-row"><a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Meet</a>' +
+            ? '<div class="flex-row"><button type="button" class="btn btn-primary btn-sm" onclick="App.openMeetingRoom(window._vgtAdminMtgs[\'' + App.esc(m.id) + '\'])">Join &amp; Record</button>' +
+              '<a class="btn btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Meet</a>' +
               '<button class="btn btn-sm btn-danger" onclick="AdminStaff.cancelMeeting(\'' + m.id + '\')">Cancel</button></div>'
             : '—';
           return '<tr><td><strong>' + App.esc(m.meetingCode) + '</strong></td><td>' + App.esc(m.companyName) + '<br><span class="text-muted">' + App.esc(m.clientName) + '</span></td>' +
@@ -848,9 +852,31 @@ var AdminStaff = {
             '<td style="max-width:220px;">' + App.esc(m.agenda) + '</td><td>' + new Date(m.startIso).toLocaleString('en-IN') + '</td>' +
             '<td>' + cd + '</td><td>' + App.badge(m.status) + '</td><td>' + acts + '</td></tr>';
         }).join('') : '<tr><td colspan="8" class="text-muted">No meetings scheduled yet.</td></tr>') +
+        '</tbody></table></div>' +
+        '<h3 style="margin-top:24px;">Meeting Recordings Vault (Admin)</h3>' +
+        '<div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>Meeting</th><th>Client</th><th>File Name</th><th>Recorded On</th><th>Actions</th></tr></thead><tbody>' +
+        (recs.length ? recs.map(function (r) {
+          return '<tr><td><strong>' + App.esc(r.meetingCode || r.entityId) + '</strong><br><span class="text-muted">' + App.esc(r.serviceName || '') + '</span></td>' +
+            '<td>' + App.esc(r.companyName || r.clientId) + '</td>' +
+            '<td>' + App.esc(r.fileName) + '</td>' +
+            '<td>' + App.date(r.createdAt) + '</td>' +
+            '<td><div class="flex-row">' +
+              '<button type="button" class="btn btn-primary btn-sm" onclick="App.playRecording(\'' + App.esc(r.id) + '\',\'' + App.esc(r.meetingCode || r.fileName) + '\')">Watch</button>' +
+              '<button type="button" class="btn btn-sm" onclick="App.downloadDocument(\'' + App.esc(r.id) + '\')">Download</button>' +
+              '<button type="button" class="btn btn-sm btn-danger" onclick="AdminStaff.deleteRecording(\'' + App.esc(r.id) + '\')">Delete</button>' +
+            '</div></td></tr>';
+        }).join('') : '<tr><td colspan="5" class="text-muted">No meeting recordings saved yet.</td></tr>') +
         '</tbody></table></div>';
       App.startCountdownTicker();
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  deleteRecording: function (docId) {
+    if (!confirm('Delete this meeting recording permanently?')) return;
+    App.api('meeting.deleteRecording', { documentId: docId }).then(function () {
+      App.toast('Recording deleted.', 'success');
+      AdminStaff.secMeetings(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   cancelMeeting: function (id) {

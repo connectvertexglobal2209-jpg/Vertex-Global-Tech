@@ -449,5 +449,64 @@ var MeetingService = {
     var updated = Repo.update('Meetings', meetingId, { status: 'Cancelled' }, user.id);
     Security.logActivity(user, 'CANCEL_MEETING', 'Meeting', meetingId, m.meetingCode + ' cancelled', requestId);
     return updated;
+  },
+
+  saveRecording: function (user, payload, requestId) {
+    var m = Repo.findById('Meetings', payload.meetingId);
+    if (!m) throw new Error('NOT_FOUND: Meeting not found.');
+    Security.assertClientAccess(user, m.clientId);
+    var fileName = Utils.cleanString(payload.fileName || (m.meetingCode + '_Recording_' + Date.now() + '.webm'), 160);
+    var mimeType = Utils.cleanString(payload.mimeType || 'video/webm', 80);
+    var base64Data = String(payload.base64Data || '');
+    if (!base64Data) throw new Error('VALIDATION_ERROR: Empty recording data.');
+    var res = DriveService.queueUpload({
+      clientId: m.clientId,
+      entityType: 'MeetingRecording',
+      entityId: m.id,
+      categoryFolder: '06_MEETING_RECORDINGS',
+      fileName: fileName,
+      mimeType: mimeType,
+      base64Data: base64Data,
+      isPrivate: 'false'
+    }, user.id);
+    Security.audit(user, 'MEETING_RECORDED', 'Meeting', m.id, { documentId: res.document ? res.document.id : '', fileName: fileName }, 'INFO', requestId);
+    Security.logActivity(user, 'RECORD_MEETING', 'Meeting', m.id, 'Saved recording for ' + m.meetingCode, requestId);
+    return { document: res.document };
+  },
+
+  listRecordings: function (user) {
+    var docs = Repo.findAll('Documents', function (d) {
+      if (d.entityType !== 'MeetingRecording') return false;
+      if (user.role === Config.ROLES.CLIENT) return d.clientId === user.clientId;
+      return true;
+    }, { sortBy: 'createdAt', sortDir: 'desc' });
+    return docs.map(function (d) {
+      var m = Repo.findById('Meetings', d.entityId) || {};
+      var c = Repo.findById('Clients', d.clientId) || {};
+      return Object.assign({}, d, {
+        meetingCode: m.meetingCode || '',
+        serviceName: m.serviceName || '',
+        companyName: c.companyName || ''
+      });
+    });
+  },
+
+  deleteRecording: function (user, documentId, requestId) {
+    if (!Security.isStaff(user)) {
+      throw new Error('FORBIDDEN: Only Admin/Staff can delete meeting recordings.');
+    }
+    var doc = Repo.findById('Documents', documentId);
+    if (!doc || doc.entityType !== 'MeetingRecording') {
+      throw new Error('NOT_FOUND: Meeting recording not found.');
+    }
+    try {
+      if (doc.driveFileId && typeof DriveApp !== 'undefined') {
+        DriveApp.getFileById(doc.driveFileId).setTrashed(true);
+      }
+    } catch (e) {}
+    Repo.remove('Documents', documentId);
+    Security.audit(user, 'MEETING_RECORDING_DELETED', 'Document', documentId, { fileName: doc.fileName, clientId: doc.clientId }, 'WARN', requestId);
+    Security.logActivity(user, 'DELETE_RECORDING', 'Document', documentId, 'Deleted recording ' + doc.fileName, requestId);
+    return { deleted: true };
   }
 };

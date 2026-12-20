@@ -837,6 +837,21 @@ function apiCall(action, payload, token) {
         data = MeetingService.cancelMeeting(umc, payload.meetingId, requestId);
         break;
       }
+      case 'meeting.saveRecording': {
+        var umr = Security.requireAuth(token);
+        data = MeetingService.saveRecording(umr, payload, requestId);
+        break;
+      }
+      case 'meeting.listRecordings': {
+        var umlr = Security.requireAuth(token);
+        data = MeetingService.listRecordings(umlr);
+        break;
+      }
+      case 'meeting.deleteRecording': {
+        var umdr = Security.requireAuth(token, 'dashboard.admin');
+        data = MeetingService.deleteRecording(umdr, payload.documentId, requestId);
+        break;
+      }
       case 'reports.generate': {
         var urp = Security.requireAuth(token, 'reports.view');
         data = ReportService.generateReport(urp, payload.reportType, payload);

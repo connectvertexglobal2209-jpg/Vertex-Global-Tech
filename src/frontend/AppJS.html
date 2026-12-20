@@ -422,8 +422,11 @@ var App = {
 
   clientLogoImg: function (size) {
     var s = size || 34;
-    if (App.state.clientLogoUrl) {
-      return '<img src="' + App.esc(App.state.clientLogoUrl) + '" alt="Brand Logo" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
+    if (App.state.clientLogoUrl && App.state.clientLogoUrl.indexOf('data:image/') === 0) {
+      return '<img src="' + App.esc(App.state.clientLogoUrl) + '" alt="Brand Logo" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" onerror="this.src=window.VGT_LOGO_URL||\'\';" />';
+    }
+    if (window.VGT_LOGO_URL) {
+      return '<img src="' + window.VGT_LOGO_URL + '" alt="Vertex Global Tech" class="brand-logo-img" style="width:' + s + 'px;height:' + s + 'px;" />';
     }
     var name = (App.state.client && App.state.client.companyName) || (App.state.user && App.state.user.fullName) || 'C';
     var initial = String(name).trim().charAt(0).toUpperCase() || 'C';
@@ -560,6 +563,7 @@ var App = {
   },
 
   closeModal: function () {
+    if (App._stopMeetingMedia) App._stopMeetingMedia();
     document.getElementById('modal-backdrop').classList.add('hidden');
     document.getElementById('modal-body').innerHTML = '';
   },
@@ -622,6 +626,170 @@ var App = {
     win.document.write(html);
     win.document.close();
     setTimeout(function () { try { win.focus(); win.print(); } catch (e) {} }, 400);
+  },
+
+  _mtgState: { stream: null, rec: null, chunks: [], timer: null, startedAt: 0 },
+
+  openMeetingRoom: function (m) {
+    if (!m) return;
+    App._stopMeetingMedia();
+    App.openModal('In-Portal Meeting Room — ' + m.meetingCode,
+      '<div style="display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="background:var(--bg-canvas);border:1px solid var(--border);border-radius:8px;padding:12px;">' +
+          '<div class="flex-between"><strong>' + App.esc(m.serviceName) + ' (' + App.esc(m.planName) + ')</strong><span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span></div>' +
+          '<div class="text-muted" style="margin-top:4px;">' + new Date(m.startIso).toLocaleString('en-IN') + ' &bull; ' + m.durationMinutes + ' mins</div>' +
+          '<p style="margin:6px 0 0;"><strong>Agenda:</strong> ' + App.esc(m.agenda) + '</p>' +
+        '</div>' +
+        '<div style="position:relative;background:#0f172a;border-radius:10px;overflow:hidden;min-height:240px;display:flex;align-items:center;justify-content:center;">' +
+          '<video id="vgt-mtg-video" autoplay muted playsinline style="width:100%;max-height:320px;object-fit:cover;display:none;"></video>' +
+          '<div id="vgt-mtg-placeholder" style="color:#94a3b8;text-align:center;padding:28px;">' +
+            '<div style="font-size:15px;font-weight:600;color:#fff;margin-bottom:6px;">Secure Meeting Room Ready</div>' +
+            '<div style="font-size:12.5px;">Start Camera/Mic or Screen Recording below, or launch Google Meet alongside.</div>' +
+          '</div>' +
+          '<div id="vgt-rec-pill" style="display:none;position:absolute;top:10px;left:10px;background:#e11d48;color:#fff;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;">&#9679; REC <span id="vgt-rec-time">00:00</span></div>' +
+        '</div>' +
+        '<div class="flex-row" style="flex-wrap:wrap;gap:8px;">' +
+          '<button type="button" class="btn btn-sm" id="vgt-cam-btn" onclick="App._toggleMeetingCam()">Start Camera &amp; Mic</button>' +
+          '<button type="button" class="btn btn-primary btn-sm" id="vgt-rec-start" onclick="App._startMeetingRec(\'' + App.esc(m.id) + '\',\'' + App.esc(m.meetingCode) + '\')">Start Full Recording (Screen + Audio)</button>' +
+          '<button type="button" class="btn btn-danger btn-sm hidden" id="vgt-rec-stop" onclick="App._stopAndSaveMeetingRec(\'' + App.esc(m.id) + '\',\'' + App.esc(m.meetingCode) + '\')">Stop &amp; Save Recording</button>' +
+          '<a class="btn btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Open Google Meet Call</a>' +
+        '</div>' +
+        '<div id="vgt-rec-status" class="text-muted">Recordings are securely saved in the Admin Meeting Vault.</div>' +
+      '</div>'
+    );
+    App.startCountdownTicker();
+  },
+
+  _stopMeetingMedia: function () {
+    var st = App._mtgState;
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
+    if (st.rec && st.rec.state !== 'inactive') { try { st.rec.stop(); } catch (e) {} }
+    if (st.stream) { st.stream.getTracks().forEach(function (t) { t.stop(); }); st.stream = null; }
+    st.rec = null;
+    st.chunks = [];
+  },
+
+  _toggleMeetingCam: function () {
+    var vid = document.getElementById('vgt-mtg-video');
+    var ph = document.getElementById('vgt-mtg-placeholder');
+    var btn = document.getElementById('vgt-cam-btn');
+    if (App._mtgState.stream) {
+      App._mtgState.stream.getTracks().forEach(function (t) { t.stop(); });
+      App._mtgState.stream = null;
+      if (vid) { vid.srcObject = null; vid.style.display = 'none'; }
+      if (ph) ph.style.display = 'block';
+      if (btn) btn.textContent = 'Start Camera & Mic';
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      App.toast('Camera/Mic not supported in this browser.', 'error');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (stream) {
+      App._mtgState.stream = stream;
+      if (vid) { vid.srcObject = stream; vid.style.display = 'block'; }
+      if (ph) ph.style.display = 'none';
+      if (btn) btn.textContent = 'Stop Camera & Mic';
+    }).catch(function (err) {
+      App.toast('Camera/Mic permission denied: ' + err.message, 'error');
+    });
+  },
+
+  _startMeetingRec: function (meetingId, meetingCode) {
+    if (!navigator.mediaDevices || typeof MediaRecorder === 'undefined') {
+      App.toast('Recording is not supported in this browser.', 'error');
+      return;
+    }
+    var getStream = navigator.mediaDevices.getDisplayMedia
+      ? navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }).catch(function () {
+          return navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        })
+      : navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+
+    getStream.then(function (stream) {
+      App._mtgState.chunks = [];
+      App._mtgState.recStream = stream;
+      var vid = document.getElementById('vgt-mtg-video');
+      var ph = document.getElementById('vgt-mtg-placeholder');
+      if (vid) { vid.srcObject = stream; vid.style.display = 'block'; }
+      if (ph) ph.style.display = 'none';
+
+      var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus') ? 'video/webm;codecs=vp8,opus' : 'video/webm';
+      var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 500000 });
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) App._mtgState.chunks.push(ev.data); };
+      rec.start(1000);
+      App._mtgState.rec = rec;
+      App._mtgState.startedAt = Date.now();
+
+      var pill = document.getElementById('vgt-rec-pill');
+      var startBtn = document.getElementById('vgt-rec-start');
+      var stopBtn = document.getElementById('vgt-rec-stop');
+      if (pill) pill.style.display = 'inline-block';
+      if (startBtn) startBtn.classList.add('hidden');
+      if (stopBtn) stopBtn.classList.remove('hidden');
+
+      App._mtgState.timer = setInterval(function () {
+        var sec = Math.floor((Date.now() - App._mtgState.startedAt) / 1000);
+        var mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        var ss = String(sec % 60).padStart(2, '0');
+        var tEl = document.getElementById('vgt-rec-time');
+        if (tEl) tEl.textContent = mm + ':' + ss;
+      }, 1000);
+    }).catch(function (err) {
+      App.toast('Could not start recording: ' + err.message, 'error');
+    });
+  },
+
+  _stopAndSaveMeetingRec: function (meetingId, meetingCode) {
+    var st = App._mtgState;
+    if (!st.rec) return;
+    var statusEl = document.getElementById('vgt-rec-status');
+    var stopBtn = document.getElementById('vgt-rec-stop');
+    if (stopBtn) { stopBtn.disabled = true; stopBtn.textContent = 'Saving to Vault...'; }
+    if (statusEl) statusEl.textContent = 'Processing and securely uploading recording to Admin Vault...';
+    if (st.timer) { clearInterval(st.timer); st.timer = null; }
+
+    st.rec.onstop = function () {
+      var blob = new Blob(st.chunks, { type: 'video/webm' });
+      if (st.recStream) { st.recStream.getTracks().forEach(function (t) { t.stop(); }); st.recStream = null; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var b64 = String(reader.result || '').split(',')[1] || '';
+        var fileName = meetingCode + '_Recording_' + new Date().toISOString().substring(0, 16).replace(/[:T]/g, '-') + '.webm';
+        App.api('meeting.saveRecording', {
+          meetingId: meetingId,
+          fileName: fileName,
+          mimeType: 'video/webm',
+          base64Data: b64
+        }).then(function () {
+          App.toast('Recording saved securely in Admin Vault!', 'success');
+          if (statusEl) statusEl.textContent = 'Saved: ' + fileName;
+          var pill = document.getElementById('vgt-rec-pill');
+          if (pill) pill.style.display = 'none';
+          if (stopBtn) stopBtn.classList.add('hidden');
+          var startBtn = document.getElementById('vgt-rec-start');
+          if (startBtn) startBtn.classList.remove('hidden');
+        }).catch(function (err) {
+          App.toast(err.message || 'Failed to save recording', 'error');
+          if (stopBtn) { stopBtn.disabled = false; stopBtn.textContent = 'Stop & Save Recording'; }
+        });
+      };
+      reader.readAsDataURL(blob);
+    };
+    st.rec.stop();
+  },
+
+  playRecording: function (documentId, title) {
+    App.toast('Loading recording...');
+    App.api('drive.downloadFile', { documentId: documentId }).then(function (file) {
+      var src = 'data:' + (file.mimeType || 'video/webm') + ';base64,' + file.base64Data;
+      App.openModal('Meeting Recording — ' + (title || file.fileName),
+        '<video controls autoplay style="width:100%;max-height:440px;border-radius:8px;background:#000;" src="' + src + '"></video>' +
+        '<div style="margin-top:10px;text-align:right;"><button type="button" class="btn btn-sm" onclick="App.downloadDocument(\'' + App.esc(documentId) + '\')">Download Recording</button></div>'
+      );
+    }).catch(function (err) {
+      App.toast(err.message || 'Could not load recording', 'error');
+    });
   },
 
   exportCsv: function (filename, rows) {

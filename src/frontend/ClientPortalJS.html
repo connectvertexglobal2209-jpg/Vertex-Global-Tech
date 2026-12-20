@@ -644,6 +644,8 @@ var ClientPortal = {
     Promise.all([App.api('meeting.list', {}), App.api('service.list', {}), App.api('meeting.busySlots', {})]).then(function (res) {
       var meetings = res[0] || [], svcs = res[1] || [], busy = res[2] || [];
       window._vgtMtgServices = svcs;
+      window._vgtClientMtgs = {};
+      meetings.forEach(function (m) { window._vgtClientMtgs[m.id] = m; });
       var svcOpts = svcs.map(function (s) { return '<option value="' + App.esc(s.id) + '">' + App.esc(s.name) + '</option>'; }).join('');
       var tomorrow = new Date(Date.now() + 86400000).toISOString().substring(0, 10);
       var busyNote = busy.length
@@ -673,7 +675,8 @@ var ClientPortal = {
                 '<p style="margin:4px 0;">' + App.esc(m.agenda) + '</p>' +
                 (m.status === 'Scheduled'
                   ? '<div class="flex-between" style="margin-top:6px;"><span class="badge badge-info vgt-countdown" data-start="' + App.esc(m.startIso) + '" data-end="' + App.esc(m.endIso) + '"></span>' +
-                    '<div class="flex-row"><a class="btn btn-primary btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Google Meet</a>' +
+                    '<div class="flex-row"><button type="button" class="btn btn-primary btn-sm" onclick="App.openMeetingRoom(window._vgtClientMtgs[\'' + App.esc(m.id) + '\'])">Join in Portal</button>' +
+                    '<a class="btn btn-sm" href="' + App.esc(m.meetLink) + '" target="_blank" rel="noopener noreferrer">Google Meet</a>' +
                     '<button class="btn btn-sm btn-danger" onclick="ClientPortal.cancelMeeting(\'' + m.id + '\')">Cancel</button></div></div>'
                   : '') +
               '</div>';
