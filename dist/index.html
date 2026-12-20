@@ -1521,6 +1521,8 @@ var Repo = {
         var cell = rowArr[c];
         if (cell instanceof Date) {
           cell = cell.toISOString();
+        } else if (typeof cell === 'boolean') {
+          cell = cell ? 'true' : 'false';
         }
         if (cell !== '' && cell !== null && cell !== undefined) {
           hasData = true;
@@ -1557,7 +1559,11 @@ var Repo = {
         var match = true;
         for (var k = 0; k < keys.length; k++) {
           var key = keys[k];
-          if (rows[j][key] !== predicateOrFilter[key]) {
+          var rv = rows[j][key];
+          var fv = predicateOrFilter[key];
+          if (typeof rv === 'boolean') rv = rv ? 'true' : 'false';
+          if (typeof fv === 'boolean') fv = fv ? 'true' : 'false';
+          if (String(rv === undefined || rv === null ? '' : rv) !== String(fv === undefined || fv === null ? '' : fv)) {
             match = false;
             break;
           }
