@@ -3002,15 +3002,58 @@ var AdminStaff = {
 
   secInvoices: function (el) {
     Promise.all([App.api('invoice.list', {}), App.api('client.list', {})]).then(function (res) {
-      var invs = res[0]; window._vgtClients = res[1];
-      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Invoices & Payments</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openInvoiceModal()">+ Create Invoice</button></div>' +
-        '<div class="table-wrap"><table><thead><tr><th>Invoice #</th><th>Client</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
-        (invs.length ? invs.map(function (i) {
-          var payBtn = Number(i.balanceAmount) > 0 ? '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' : '—';
-          return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + payBtn + '</td></tr>';
-        }).join('') : '<tr><td colspan="7" class="text-muted">No invoices yet.</td></tr>') +
-        '</tbody></table></div>';
+      var invs = res[0]; window._vgtClients = res[1]; window._vgtInvoices = invs;
+      var pendingCount = 0, paidCount = 0, pendingAmt = 0, paidAmt = 0;
+      invs.forEach(function (i) {
+        if (Number(i.balanceAmount) > 0 && i.status !== 'Paid') { pendingCount++; pendingAmt += Number(i.balanceAmount) || 0; }
+        else { paidCount++; }
+        paidAmt += Number(i.paidAmount) || 0;
+      });
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Invoices &amp; Payments</h2>' +
+        '<div class="flex-row">' +
+          '<select class="form-control" id="iv-filter" onchange="AdminStaff.renderInvoiceRows()" style="width:170px;"><option value="all">All Invoices</option><option value="pending">Pending Only</option><option value="paid">Cleared / Paid</option></select>' +
+          '<button class="btn btn-sm" onclick="AdminStaff.sendAllReminders()">Remind All Pending</button>' +
+          '<button class="btn btn-primary btn-sm" onclick="AdminStaff.openInvoiceModal()">+ Create Invoice</button>' +
+        '</div></div>' +
+        '<div class="grid grid-3" style="margin-bottom:14px;">' +
+          '<div class="card kpi-card"><div class="kpi-label">Pending Invoices</div><div class="kpi-value">' + pendingCount + ' (' + App.money(pendingAmt) + ')</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Cleared / Paid Invoices</div><div class="kpi-value">' + paidCount + '</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Total Received</div><div class="kpi-value">' + App.money(paidAmt) + '</div></div>' +
+        '</div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Invoice #</th><th>Client</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody id="iv-tbody"></tbody></table></div>';
+      AdminStaff.renderInvoiceRows();
     }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  renderInvoiceRows: function () {
+    var tb = document.getElementById('iv-tbody');
+    if (!tb) return;
+    var f = document.getElementById('iv-filter') ? document.getElementById('iv-filter').value : 'all';
+    var invs = (window._vgtInvoices || []).filter(function (i) {
+      var isPending = Number(i.balanceAmount) > 0 && i.status !== 'Paid';
+      if (f === 'pending') return isPending;
+      if (f === 'paid') return !isPending;
+      return true;
+    });
+    tb.innerHTML = invs.length ? invs.map(function (i) {
+      var btns = Number(i.balanceAmount) > 0
+        ? '<div class="flex-row"><button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' +
+          '<button class="btn btn-sm" onclick="AdminStaff.sendReminder(\'' + i.id + '\')">Polite Reminder</button></div>'
+        : '<span class="badge badge-success">Cleared</span>';
+      return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + btns + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="text-muted">No invoices found.</td></tr>';
+  },
+
+  sendReminder: function (invoiceId) {
+    App.api('invoice.sendReminder', { invoiceId: invoiceId }).then(function (r) {
+      App.toast(r.sent ? 'Polite reminder sent (In-App + Email) for ' + r.invoiceNumber : 'Already paid', 'success');
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  sendAllReminders: function () {
+    App.api('invoice.sendAllPendingReminders', {}).then(function (r) {
+      App.toast('Sent polite reminders for ' + r.sentCount + ' pending invoice(s).', 'success');
+    }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
   openInvoiceModal: function () {

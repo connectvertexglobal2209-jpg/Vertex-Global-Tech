@@ -326,8 +326,12 @@ var SettingsService = {
 function runMaintenanceJobs() {
   var results = {
     uploads: DriveService.processPendingUploadJobs(),
-    expiredSessionsCleaned: 0
+    expiredSessionsCleaned: 0,
+    paymentReminders: { totalPending: 0, sentCount: 0 }
   };
+  try {
+    results.paymentReminders = InvoiceService.sendAllPendingReminders(null, 'MAINT_REM', true);
+  } catch (e) {}
   var now = Utils.nowIso();
   var sessions = Repo.findAll('Sessions', { revoked: 'false' });
   for (var i = 0; i < sessions.length; i++) {
@@ -707,6 +711,16 @@ function apiCall(action, payload, token) {
       case 'invoice.detail': {
         var uivd = Security.requireAuth(token);
         data = InvoiceService.getInvoiceDetail(uivd, payload.invoiceId);
+        break;
+      }
+      case 'invoice.sendReminder': {
+        var uisr = Security.requireAuth(token, 'invoices.write');
+        data = InvoiceService.sendPaymentReminder(uisr, payload.invoiceId, requestId, false);
+        break;
+      }
+      case 'invoice.sendAllPendingReminders': {
+        var uisra = Security.requireAuth(token, 'invoices.write');
+        data = InvoiceService.sendAllPendingReminders(uisra, requestId, false);
         break;
       }
       case 'payment.record': {

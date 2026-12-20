@@ -133,6 +133,58 @@ var InvoiceService = {
     var items = Repo.findAll('InvoiceItems', { invoiceId: invoiceId });
     var payments = Repo.findAll('Payments', { invoiceId: invoiceId }, { sortBy: 'createdAt', sortDir: 'desc' });
     return { invoice: inv, items: items, payments: payments };
+  },
+
+  sendPaymentReminder: function (user, invoiceId, requestId, isAuto) {
+    var inv = Repo.findById('Invoices', invoiceId);
+    if (!inv) throw new Error('NOT_FOUND: Invoice not found.');
+    if (Utils.toNumber(inv.balanceAmount, 0) <= 0 || inv.status === 'Paid') {
+      return { skipped: true, reason: 'Already paid' };
+    }
+    var client = Repo.findById('Clients', inv.clientId);
+    if (!client || !client.userId) return { skipped: true, reason: 'Client user missing' };
+
+    var todayKey = Utils.nowIso().substring(0, 10);
+    var dedupeKey = isAuto ? ('PAY_REM_' + inv.id + '_' + todayKey) : '';
+    if (dedupeKey) {
+      var already = Repo.findOne('Notifications', { userId: client.userId, dedupeKey: dedupeKey });
+      if (already) return { skipped: true, reason: 'Already reminded today' };
+    }
+
+    var dueStr = String(inv.dueDate || '').substring(0, 10) || 'at your convenience';
+    var title = 'Friendly Payment Reminder: ' + inv.invoiceNumber;
+    var body = 'Dear ' + client.primaryContactName + ',\n\n' +
+      'We hope you and your team at ' + client.companyName + ' are doing wonderfully! ' +
+      'This is a gentle, friendly reminder regarding Invoice ' + inv.invoiceNumber +
+      ' (Outstanding Balance: \u20B9' + inv.balanceAmount + ', Due Date: ' + dueStr + ').\n\n' +
+      'If you have already completed the payment, please ignore this note or share the reference in your portal. ' +
+      'Thank you for partnering with Vertex Global Tech — we truly value working with you!';
+
+    NotificationService.notifyUser(
+      client.userId,
+      'PAYMENT_REMINDER',
+      title,
+      body,
+      'Invoice',
+      inv.id,
+      dedupeKey
+    );
+    if (user) {
+      Security.logActivity(user, 'SEND_PAYMENT_REMINDER', 'Invoice', inv.id, 'Polite reminder sent for ' + inv.invoiceNumber, requestId);
+    }
+    return { sent: true, invoiceNumber: inv.invoiceNumber, clientEmail: client.email };
+  },
+
+  sendAllPendingReminders: function (user, requestId, isAuto) {
+    var pending = Repo.findAll('Invoices', function (inv) {
+      return inv.status !== 'Paid' && inv.status !== 'Refunded' && Utils.toNumber(inv.balanceAmount, 0) > 0;
+    });
+    var sent = 0;
+    for (var i = 0; i < pending.length; i++) {
+      var res = InvoiceService.sendPaymentReminder(user, pending[i].id, requestId, isAuto);
+      if (res && res.sent) sent++;
+    }
+    return { totalPending: pending.length, sentCount: sent };
   }
 };
 
