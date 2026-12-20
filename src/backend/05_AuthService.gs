@@ -121,16 +121,17 @@ var AuthService = {
 
   resetPassword: function (email, resetToken, newPassword, requestId) {
     var cleanEmail = Utils.cleanString(email, 160).toLowerCase();
+    var cleanToken = Utils.cleanString(resetToken, 120);
     if (!newPassword || String(newPassword).length < 8) {
       throw new Error('VALIDATION_ERROR: New password must be at least 8 characters.');
     }
     var user = Repo.findOne('Users', function (u) {
       return String(u.email || '').toLowerCase() === cleanEmail;
     });
-    if (!user || !user.resetTokenHash || !user.resetTokenExpiry || user.resetTokenExpiry < Utils.nowIso()) {
+    if (!user || !user.resetTokenHash || !user.resetTokenExpiry || String(user.resetTokenExpiry) < Utils.nowIso()) {
       throw new Error('INVALID_TOKEN: Reset code is invalid or expired.');
     }
-    if (!Utils.constantTimeEqual(Utils.sha256Hex(resetToken), user.resetTokenHash)) {
+    if (!Utils.constantTimeEqual(Utils.sha256Hex(cleanToken), user.resetTokenHash)) {
       throw new Error('INVALID_TOKEN: Reset code is invalid or expired.');
     }
     var newSalt = Utils.generateId('SLT');
