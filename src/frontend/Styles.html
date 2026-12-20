@@ -151,6 +151,13 @@
     color: var(--text-secondary);
     padding: 4px 8px;
     border-radius: 6px;
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .btn-icon:hover {
@@ -461,6 +468,10 @@
     color: var(--text-primary);
     cursor: pointer;
     flex-shrink: 0;
+    position: relative;
+    z-index: 50;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .pub-menu-toggle:hover {
@@ -1143,6 +1154,9 @@
       align-items: stretch;
       gap: 4px;
       z-index: 45;
+      max-height: calc(100vh - 64px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .pub-links.open {

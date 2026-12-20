@@ -175,6 +175,13 @@
     color: var(--text-secondary);
     padding: 4px 8px;
     border-radius: 6px;
+    min-width: 36px;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .btn-icon:hover {
@@ -485,6 +492,10 @@
     color: var(--text-primary);
     cursor: pointer;
     flex-shrink: 0;
+    position: relative;
+    z-index: 50;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .pub-menu-toggle:hover {
@@ -1167,6 +1178,9 @@
       align-items: stretch;
       gap: 4px;
       z-index: 45;
+      max-height: calc(100vh - 64px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .pub-links.open {
@@ -2587,7 +2601,11 @@ var PublicSite = {
     PublicSite.bindMobileMenuEvents();
   },
 
-  toggleMobileMenu: function () {
+  toggleMobileMenu: function (ev) {
+    if (ev) {
+      if (typeof ev.preventDefault === 'function') ev.preventDefault();
+      if (typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    }
     var nav = document.getElementById('pub-nav-links');
     var btn = document.getElementById('pub-menu-toggle');
     if (!nav || !btn) return;
@@ -2614,13 +2632,18 @@ var PublicSite = {
     document.addEventListener('click', function (ev) {
       var header = document.querySelector('.pub-nav');
       var nav = document.getElementById('pub-nav-links');
+      var btn = document.getElementById('pub-menu-toggle');
       if (!nav || !nav.classList.contains('open')) return;
+      if (btn && btn.contains(ev.target)) return;
       if (header && !header.contains(ev.target)) {
         PublicSite.closeMobileMenu();
       }
     });
     document.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') PublicSite.closeMobileMenu();
+    });
+    window.addEventListener('hashchange', function () {
+      PublicSite.closeMobileMenu();
     });
   },
 
@@ -2637,7 +2660,7 @@ var PublicSite = {
       : '<a class="btn btn-sm" href="#/login" onclick="PublicSite.closeMobileMenu()">Client Login</a> <a class="btn btn-primary btn-sm" href="#/register" onclick="PublicSite.closeMobileMenu()">Client Registration</a>';
     return '<header class="pub-nav"><div class="pub-nav-inner">' +
       '<a href="#/" class="brand-logo" onclick="PublicSite.closeMobileMenu()">' + App.logoImg(36) + '<span>' + App.esc(cfg.company.name || 'Vertex Global Tech') + '</span></a>' +
-      '<button type="button" id="pub-menu-toggle" class="pub-menu-toggle" onclick="PublicSite.toggleMobileMenu()" aria-label="Toggle navigation" aria-expanded="false">' +
+      '<button type="button" id="pub-menu-toggle" class="pub-menu-toggle" onclick="PublicSite.toggleMobileMenu(event)" aria-label="Toggle navigation" aria-expanded="false">' +
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>' +
       '</button>' +
       '<nav id="pub-nav-links" class="pub-links">' +
