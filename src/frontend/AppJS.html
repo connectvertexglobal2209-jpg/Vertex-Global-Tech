@@ -16,7 +16,17 @@ var App = {
     window.addEventListener('hashchange', function () {
       App.handleRoute();
     });
+    window.addEventListener('scroll', function () {
+      var btn = document.getElementById('back-to-top');
+      if (!btn) return;
+      if (window.scrollY > 240) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }, { passive: true });
     App.bootstrap();
+  },
+
+  scrollToTop: function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
   bootstrap: function () {

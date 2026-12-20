@@ -192,7 +192,16 @@
   }
   .modal-header { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
   .modal-body { padding: 18px; overflow-y: auto; }
-  .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 120; display: flex; flex-direction: column; gap: 8px; }
+  .toast-container { position: fixed; bottom: 74px; right: 20px; z-index: 120; display: flex; flex-direction: column; gap: 8px; }
+  .back-to-top {
+    position: fixed; right: 22px; bottom: 22px; z-index: 90;
+    width: 42px; height: 42px; border-radius: 50%; border: none;
+    background: var(--accent); color: #ffffff; font-size: 18px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-md); cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .back-to-top:hover { background: var(--accent-hover); transform: translateY(-2px); }
   .toast {
     padding: 10px 14px; border-radius: var(--radius-sm); background: var(--text-primary); color: #fff;
     font-size: 13px; box-shadow: var(--shadow-md); max-width: 360px;
@@ -245,6 +254,7 @@
   </div>
 
   <div id="toast-container" class="toast-container"></div>
+  <button type="button" id="back-to-top" class="back-to-top hidden" onclick="App.scrollToTop()" aria-label="Back to top" title="Back to top">&#8593;</button>
 
   <script>
 // Local GAS Runtime Simulator + localStorage persistence for standalone browser execution
@@ -4589,7 +4599,17 @@ var App = {
     window.addEventListener('hashchange', function () {
       App.handleRoute();
     });
+    window.addEventListener('scroll', function () {
+      var btn = document.getElementById('back-to-top');
+      if (!btn) return;
+      if (window.scrollY > 240) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }, { passive: true });
     App.bootstrap();
+  },
+
+  scrollToTop: function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   },
 
   bootstrap: function () {
