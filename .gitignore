@@ -1,0 +1,6 @@
+.clasp.json
+tests/.chrome_tmp/
+tests/.edge_tmp/
+tests/runner.html
+tests/dom_out.txt
+*.log

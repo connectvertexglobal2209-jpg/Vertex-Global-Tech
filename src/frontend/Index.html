@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vertex Global Tech — Global Vision. Vertex Precision.</title>
+  <?!= include('frontend/Styles'); ?>
+</head>
+<body>
+  <div id="app-root">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <p>Loading Vertex Global Tech...</p>
+    </div>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" onclick="if(event.target===this) App.closeModal()">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button type="button" class="btn-icon" onclick="App.closeModal()" aria-label="Close">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <?!= include('frontend/AppJS'); ?>
+  <?!= include('frontend/PublicSiteJS'); ?>
+  <?!= include('frontend/ClientPortalJS'); ?>
+  <?!= include('frontend/AdminStaffJS'); ?>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      App.init();
+    });
+  </script>
+</body>
+</html>

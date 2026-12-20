@@ -1,0 +1,393 @@
+/**
+ * 06_ClientAndAgreementService.gs
+ * One-time Client Registration, CRM Profile Management, and Reusable Master Service Agreement (MSA).
+ */
+
+var ClientService = {
+  registerClient: function (payload, userAgent, requestId) {
+    var fullName = Utils.cleanString(payload.fullName, 120);
+    var companyName = Utils.cleanString(payload.companyName, 160);
+    var businessType = Utils.cleanString(payload.businessType, 80);
+    var email = Utils.cleanString(payload.email, 160).toLowerCase();
+    var mobile = Utils.normalizePhone(payload.mobile);
+    var whatsapp = Utils.normalizePhone(payload.whatsapp || payload.mobile);
+    var address = Utils.cleanString(payload.address, 300);
+    var city = Utils.cleanString(payload.city, 80);
+    var state = Utils.cleanString(payload.state, 80);
+    var country = Utils.cleanString(payload.country, 80);
+    var gstNumber = Utils.cleanString(payload.gstNumber, 30);
+    var website = Utils.cleanString(payload.website, 200);
+    var businessRequirements = Utils.cleanString(payload.businessRequirements, 2000);
+    var password = String(payload.password || '');
+
+    if (!fullName || !companyName || !businessType || !Utils.isValidEmail(email) || !Utils.isValidPhone(mobile)) {
+      throw new Error('VALIDATION_ERROR: Full Name, Company Name, Business Type, valid Email, and valid Mobile Number are required.');
+    }
+    if (!address || !city || !state || !country) {
+      throw new Error('VALIDATION_ERROR: Complete address (Address, City, State, Country) is required.');
+    }
+    if (password.length < 8) {
+      throw new Error('VALIDATION_ERROR: Password must be at least 8 characters.');
+    }
+
+    // Duplicate email & phone check across Users and Clients
+    var dupUser = Repo.findOne('Users', function (u) {
+      return String(u.email || '').toLowerCase() === email || Utils.phonesMatch(u.phone, mobile);
+    });
+    if (dupUser) {
+      throw new Error('DUPLICATE_CLIENT: An account with this email or mobile number already exists. Please sign in instead.');
+    }
+    var dupClient = Repo.findOne('Clients', function (c) {
+      return String(c.email || '').toLowerCase() === email || Utils.phonesMatch(c.mobile, mobile);
+    });
+    if (dupClient) {
+      throw new Error('DUPLICATE_CLIENT: A client record with this email or mobile number already exists.');
+    }
+
+    return Utils.withLock(function () {
+      var seq = Repo.nextSequence('CLIENT');
+      var clientCode = Utils.formatSequenceCode('CLIENT', seq, 6);
+      var clientId = Utils.generateId('CLI');
+      var userId = Utils.generateId('USR');
+      var salt = Utils.generateId('SLT');
+      var hash = Security.hashPassword(password, salt);
+
+      var user = Repo.insert('Users', {
+        id: userId,
+        email: email,
+        passwordHash: hash,
+        passwordSalt: salt,
+        fullName: fullName,
+        role: Config.ROLES.CLIENT,
+        clientId: clientId,
+        phone: mobile,
+        status: 'Active',
+        lastLoginAt: Utils.nowIso()
+      }, userId);
+
+      var client = Repo.insert('Clients', {
+        id: clientId,
+        clientCode: clientCode,
+        userId: userId,
+        companyName: companyName,
+        primaryContactName: fullName,
+        email: email,
+        mobile: mobile,
+        whatsapp: whatsapp,
+        assignedStaffId: '',
+        agreementId: '',
+        agreementStatus: 'Pending',
+        status: 'Pending Agreement',
+        internalNotes: ''
+      }, userId);
+
+      var profile = Repo.insert('ClientProfiles', {
+        clientId: clientId,
+        businessType: businessType,
+        address: address,
+        city: city,
+        state: state,
+        country: country,
+        gstNumber: gstNumber,
+        website: website,
+        businessRequirements: businessRequirements
+      }, userId);
+
+      // Initialize Drive folder tree for client (non-blocking if Drive temporarily unavailable)
+      try {
+        DriveService.ensureClientFolders(clientCode, clientId, userId);
+      } catch (e) {
+        Utils.logError('ClientService.registerClient.driveInit', e, requestId);
+      }
+
+      // Queue any uploaded onboarding documents
+      var uploadedDocs = [];
+      if (payload.documents && payload.documents.length) {
+        for (var i = 0; i < payload.documents.length; i++) {
+          var docItem = payload.documents[i];
+          var res = DriveService.queueUpload({
+            clientId: clientId,
+            entityType: 'ClientProfile',
+            entityId: profile.id,
+            categoryFolder: '01_PROFILE_DOCUMENTS',
+            fileName: docItem.fileName,
+            mimeType: docItem.mimeType,
+            base64Data: docItem.base64Data
+          }, userId);
+          uploadedDocs.push(res.document);
+        }
+      }
+
+      var session = Security.createSession(user, userAgent);
+      Security.audit(user, 'CLIENT_REGISTERED', 'Client', clientId, { clientCode: clientCode, companyName: companyName }, 'INFO', requestId);
+      Security.logActivity(user, 'REGISTER', 'Client', clientId, companyName + ' registered as ' + clientCode, requestId);
+
+      // Notify Admin
+      NotificationService.notifyAdmins(
+        'NEW_CLIENT',
+        'New Client Registered: ' + companyName,
+        fullName + ' (' + clientCode + ') completed registration and is reviewing the Master Service Agreement.',
+        'Client',
+        clientId
+      );
+
+      return {
+        token: session.token,
+        expiresAt: session.expiresAt,
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+          clientId: clientId,
+          phone: mobile
+        },
+        permissions: Security.getRolePermissions(user.role),
+        client: client,
+        profile: profile,
+        documents: uploadedDocs,
+        activeAgreement: AgreementService.getActiveVersion()
+      };
+    });
+  },
+
+  listClients: function (user, filters) {
+    Security.requireAuth(null); // caller already authenticated via router
+    var all = Repo.findAll('Clients', null, { sortBy: 'createdAt', sortDir: 'desc' });
+    var profiles = Repo.findAll('ClientProfiles');
+    var profileByClient = {};
+    for (var i = 0; i < profiles.length; i++) {
+      profileByClient[profiles[i].clientId] = profiles[i];
+    }
+
+    var search = filters && filters.search ? String(filters.search).toLowerCase() : '';
+    var status = filters && filters.status ? filters.status : '';
+    var result = [];
+    for (var j = 0; j < all.length; j++) {
+      var c = all[j];
+      if (status && c.status !== status) continue;
+      if (search) {
+        var hay = [c.clientCode, c.companyName, c.primaryContactName, c.email, c.mobile].join(' ').toLowerCase();
+        if (hay.indexOf(search) === -1) continue;
+      }
+      c.profile = profileByClient[c.id] || {};
+      result.push(c);
+    }
+    return filters && filters.page ? Utils.paginate(result, filters.page, filters.pageSize || 25) : result;
+  },
+
+  getClientDetail: function (user, clientId) {
+    Security.assertClientAccess(user, clientId);
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+    var profile = Repo.findOne('ClientProfiles', { clientId: clientId }) || {};
+    var agreements = Repo.findAll('Agreements', { clientId: clientId });
+    var inquiries = Repo.findAll('Inquiries', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var quotations = Repo.findAll('Quotations', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var projects = Repo.findAll('Projects', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var invoices = Repo.findAll('Invoices', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var payments = Repo.findAll('Payments', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var tickets = Repo.findAll('SupportTickets', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var feedback = Repo.findAll('Feedback', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    var documents = Repo.findAll('Documents', { clientId: clientId }, { sortBy: 'createdAt', sortDir: 'desc' });
+
+    if (!Security.isStaff(user)) {
+      delete client.internalNotes;
+      projects.forEach(function (p) { delete p.internalNotes; });
+      inquiries.forEach(function (q) { delete q.internalNotes; });
+    }
+
+    return {
+      client: client,
+      profile: profile,
+      agreements: agreements,
+      inquiries: inquiries,
+      quotations: quotations,
+      projects: projects,
+      invoices: invoices,
+      payments: payments,
+      tickets: tickets,
+      feedback: feedback,
+      documents: documents
+    };
+  },
+
+  updateClientProfile: function (user, clientId, patch, requestId) {
+    Security.assertClientAccess(user, clientId);
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+    var profile = Repo.findOne('ClientProfiles', { clientId: clientId });
+
+    var clientPatch = {};
+    if (patch.primaryContactName) clientPatch.primaryContactName = Utils.cleanString(patch.primaryContactName, 120);
+    if (patch.companyName) clientPatch.companyName = Utils.cleanString(patch.companyName, 160);
+    if (patch.whatsapp) clientPatch.whatsapp = Utils.normalizePhone(patch.whatsapp);
+    if (Object.keys(clientPatch).length > 0) {
+      Repo.update('Clients', clientId, clientPatch, user.id);
+    }
+
+    var profPatch = {};
+    var allowedProfileFields = ['businessType', 'address', 'city', 'state', 'country', 'gstNumber', 'website', 'businessRequirements'];
+    for (var i = 0; i < allowedProfileFields.length; i++) {
+      var f = allowedProfileFields[i];
+      if (patch[f] !== undefined) {
+        profPatch[f] = Utils.cleanString(patch[f], f === 'businessRequirements' ? 2000 : 300);
+      }
+    }
+    if (profile && Object.keys(profPatch).length > 0) {
+      Repo.update('ClientProfiles', profile.id, profPatch, user.id);
+    }
+
+    Security.logActivity(user, 'UPDATE_PROFILE', 'Client', clientId, 'Updated client profile details', requestId);
+    return ClientService.getClientDetail(user, clientId);
+  },
+
+  updateClientAdmin: function (user, clientId, patch, requestId) {
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+    var allowed = {};
+    if (patch.status && Config.STATUSES.CLIENT.indexOf(patch.status) !== -1) allowed.status = patch.status;
+    if (patch.assignedStaffId !== undefined) allowed.assignedStaffId = Utils.cleanString(patch.assignedStaffId, 40);
+    if (patch.internalNotes !== undefined) allowed.internalNotes = Utils.cleanString(patch.internalNotes, 3000);
+    var updated = Repo.update('Clients', clientId, allowed, user.id);
+    Security.audit(user, 'CLIENT_ADMIN_UPDATED', 'Client', clientId, allowed, 'INFO', requestId);
+    return updated;
+  }
+};
+
+var AgreementService = {
+  getActiveVersion: function () {
+    var active = Repo.findOne('AgreementVersions', { status: 'Active' });
+    return active;
+  },
+
+  acceptMasterAgreement: function (user, payload, userAgent, requestId) {
+    var clientId = user.role === Config.ROLES.CLIENT ? user.clientId : payload.clientId;
+    Security.assertClientAccess(user, clientId);
+    var client = Repo.findById('Clients', clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+
+    var version = AgreementService.getActiveVersion();
+    if (!version) throw new Error('NOT_FOUND: No active Master Service Agreement version configured.');
+
+    // Check if already accepted for this version
+    var existing = Repo.findOne('Agreements', { clientId: clientId, versionId: version.id, status: 'Accepted' });
+    if (existing) {
+      return { agreement: existing, alreadyAccepted: true };
+    }
+
+    var signerName = Utils.cleanString(payload.signerName || client.primaryContactName, 120);
+    var consentChecked = payload.consentAccepted === true || payload.consentAccepted === 'true';
+    if (!signerName || !consentChecked) {
+      throw new Error('VALIDATION_ERROR: Signer name and explicit electronic acceptance confirmation are required.');
+    }
+
+    var acceptedAt = Utils.nowIso();
+    var evidence = {
+      signerName: signerName,
+      signerEmail: user.email,
+      userId: user.id,
+      clientCode: client.clientCode,
+      companyName: client.companyName,
+      acceptedAt: acceptedAt,
+      userAgent: Utils.cleanString(userAgent || '', 250),
+      consentStatement: 'Electronic acceptance of Master Service Agreement with authority to bind organization.',
+      agreementVersion: version.versionNumber,
+      agreementContentHash: version.contentHash
+    };
+    var documentHash = Utils.sha256Hex(JSON.stringify(evidence) + ':' + version.contentHtml);
+
+    // Generate PDF record of accepted MSA + Audit Evidence
+    var pdfHtml = '<!DOCTYPE html><html><head><style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a;line-height:1.5;}' +
+      '.box{border:1px solid #cbd5e1;background:#f8fafc;padding:16px;border-radius:8px;margin-top:24px;font-size:12px;}' +
+      'h1,h2{color:#0f172a;}</style></head><body>' +
+      version.contentHtml +
+      '<div class="box"><h3>ELECTRONIC ACCEPTANCE AUDIT RECORD</h3>' +
+      '<p><strong>Client ID:</strong> ' + Utils.escapeHtml(client.clientCode) + ' | <strong>Company:</strong> ' + Utils.escapeHtml(client.companyName) + '</p>' +
+      '<p><strong>Accepted By:</strong> ' + Utils.escapeHtml(signerName) + ' (' + Utils.escapeHtml(user.email) + ')</p>' +
+      '<p><strong>Accepted Timestamp (UTC):</strong> ' + Utils.escapeHtml(acceptedAt) + '</p>' +
+      '<p><strong>Agreement Version:</strong> ' + Utils.escapeHtml(version.versionNumber) + '</p>' +
+      '<p><strong>Document SHA-256 Hash:</strong> ' + Utils.escapeHtml(documentHash) + '</p>' +
+      '<p><strong>Method:</strong> Authenticated Portal Electronic Acceptance (Non-DSC Audit Record)</p>' +
+      '</div></body></html>';
+
+    var driveFileId = '';
+    try {
+      var blob = HtmlService.createHtmlOutput(pdfHtml).getAs('application/pdf');
+      blob.setName(client.clientCode + '_MSA_v' + version.versionNumber + '.pdf');
+      var uploadRes = DriveService.queueUpload({
+        clientId: clientId,
+        entityType: 'Agreement',
+        entityId: version.id,
+        categoryFolder: '02_MASTER_AGREEMENT',
+        fileName: client.clientCode + '_MSA_v' + version.versionNumber + '.pdf',
+        mimeType: 'application/pdf',
+        base64Data: Utilities.base64Encode(blob.getBytes())
+      }, user.id);
+      driveFileId = uploadRes.document ? uploadRes.document.driveFileId : '';
+    } catch (e) {
+      Utils.logError('AgreementService.acceptMasterAgreement.pdf', e, requestId);
+    }
+
+    var agreement = Repo.insert('Agreements', {
+      clientId: clientId,
+      versionId: version.id,
+      versionNumber: version.versionNumber,
+      signerName: signerName,
+      signerEmail: user.email,
+      acceptedAt: acceptedAt,
+      documentHash: documentHash,
+      auditEvidenceJson: JSON.stringify(evidence),
+      driveFileId: driveFileId,
+      status: 'Accepted'
+    }, user.id);
+
+    Repo.update('Clients', clientId, {
+      agreementId: agreement.id,
+      agreementStatus: 'Accepted',
+      status: 'Active'
+    }, user.id);
+
+    Security.audit(user, 'MSA_ACCEPTED', 'Agreement', agreement.id, { version: version.versionNumber, hash: documentHash }, 'INFO', requestId);
+    Security.logActivity(user, 'ACCEPT_MSA', 'Agreement', agreement.id, client.companyName + ' accepted MSA v' + version.versionNumber, requestId);
+
+    NotificationService.notifyUser(
+      user.id,
+      'MSA_ACCEPTED',
+      'Master Service Agreement Accepted',
+      'Your Master Service Agreement (v' + version.versionNumber + ') is recorded and your account is now Active.',
+      'Agreement',
+      agreement.id,
+      'MSA_' + agreement.id
+    );
+
+    return {
+      agreement: agreement,
+      client: Repo.findById('Clients', clientId),
+      alreadyAccepted: false
+    };
+  },
+
+  publishVersion: function (user, payload, requestId) {
+    var versionNumber = Utils.cleanString(payload.versionNumber, 20);
+    var title = Utils.cleanString(payload.title, 180);
+    var contentHtml = String(payload.contentHtml || '').trim();
+    if (!versionNumber || !title || !contentHtml) {
+      throw new Error('VALIDATION_ERROR: Version number, title, and HTML content are required.');
+    }
+    var existing = Repo.findAll('AgreementVersions', { status: 'Active' });
+    for (var i = 0; i < existing.length; i++) {
+      Repo.update('AgreementVersions', existing[i].id, { status: 'Archived' }, user.id);
+    }
+    var created = Repo.insert('AgreementVersions', {
+      versionNumber: versionNumber,
+      title: title,
+      contentHtml: contentHtml,
+      contentHash: Utils.sha256Hex(contentHtml),
+      effectiveDate: Utils.nowIso(),
+      status: 'Active'
+    }, user.id);
+    Security.audit(user, 'MSA_VERSION_PUBLISHED', 'AgreementVersion', created.id, { versionNumber: versionNumber }, 'INFO', requestId);
+    return created;
+  }
+};

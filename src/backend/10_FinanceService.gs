@@ -1,0 +1,233 @@
+/**
+ * 10_FinanceService.gs
+ * Invoice Generation, Numbering, Tax/Discounts, Partial/Advance Payments,
+ * Payment Receipts, and PDF Storage in Google Drive.
+ */
+
+var InvoiceService = {
+  createInvoice: function (user, payload, requestId) {
+    var client = Repo.findById('Clients', payload.clientId);
+    if (!client) throw new Error('NOT_FOUND: Client not found.');
+    var profile = Repo.findOne('ClientProfiles', { clientId: client.id }) || {};
+    var items = payload.items || [];
+    if (!items.length) throw new Error('VALIDATION_ERROR: At least one invoice line item is required.');
+
+    var subtotal = 0;
+    var computedItems = [];
+    for (var i = 0; i < items.length; i++) {
+      var qty = Math.max(1, Utils.toNumber(items[i].quantity, 1));
+      var unitPrice = Math.max(0, Utils.roundMoney(items[i].unitPrice));
+      var lineTotal = Utils.roundMoney(qty * unitPrice);
+      subtotal = Utils.roundMoney(subtotal + lineTotal);
+      computedItems.push({
+        description: Utils.cleanString(items[i].description, 300),
+        quantity: qty,
+        unitPrice: unitPrice,
+        lineTotal: lineTotal
+      });
+    }
+
+    var discountAmount = Math.max(0, Utils.roundMoney(payload.discountAmount));
+    var taxable = Math.max(0, Utils.roundMoney(subtotal - discountAmount));
+    var taxSetting = Repo.findOne('SystemSettings', { settingKey: 'default_tax_rate' });
+    var defaultTax = taxSetting ? Utils.toNumber(taxSetting.settingValue, 18) : 18;
+    var taxRate = payload.taxRate !== undefined ? Utils.toNumber(payload.taxRate, defaultTax) : defaultTax;
+    var taxAmount = Utils.roundMoney(taxable * (taxRate / 100));
+    var totalAmount = Utils.roundMoney(taxable + taxAmount);
+
+    var prefixSetting = Repo.findOne('SystemSettings', { settingKey: 'invoice_prefix' });
+    var prefix = (prefixSetting && prefixSetting.settingValue) ? prefixSetting.settingValue : 'VGT-INV';
+    var seq = Repo.nextSequence('INVOICE');
+    var invoiceNumber = prefix + '-' + Utils.formatSequenceCode('', seq, 4).replace('_', '');
+
+    var invoice = Repo.insert('Invoices', {
+      invoiceNumber: invoiceNumber,
+      clientId: client.id,
+      projectId: payload.projectId || '',
+      quotationId: payload.quotationId || '',
+      billingName: client.companyName,
+      billingAddress: [profile.address, profile.city, profile.state, profile.country].filter(Boolean).join(', '),
+      gstNumber: profile.gstNumber || '',
+      subtotal: subtotal,
+      discountAmount: discountAmount,
+      taxRate: taxRate,
+      taxAmount: taxAmount,
+      totalAmount: totalAmount,
+      paidAmount: 0,
+      balanceAmount: totalAmount,
+      dueDate: payload.dueDate || Utils.addHoursIso(24 * 15),
+      paymentTerms: Utils.cleanString(payload.paymentTerms || 'Net 15 Days', 300),
+      driveFileId: '',
+      status: 'Pending'
+    }, user.id);
+
+    for (var j = 0; j < computedItems.length; j++) {
+      Repo.insert('InvoiceItems', Object.assign({ invoiceId: invoice.id }, computedItems[j]), user.id);
+    }
+
+    // Generate PDF Invoice and store in 06_INVOICES
+    try {
+      var rowsHtml = computedItems.map(function (it) {
+        return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>₹' + it.unitPrice + '</td><td>₹' + it.lineTotal + '</td></tr>';
+      }).join('');
+      var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
+        '<h2>' + Config.APP_NAME + ' — TAX INVOICE ' + invoiceNumber + '</h2>' +
+        '<p><strong>Bill To:</strong> ' + Utils.escapeHtml(invoice.billingName) + ' (' + client.clientCode + ')<br>' +
+        Utils.escapeHtml(invoice.billingAddress) + (invoice.gstNumber ? '<br>GSTIN: ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
+        '<table border="1" cellpadding="8" cellspacing="0" width="100%"><thead><tr><th>Description</th><th>Qty</th><th>Unit Price</th><th>Amount</th></tr></thead><tbody>' +
+        rowsHtml + '</tbody></table>' +
+        '<p><strong>Subtotal:</strong> ₹' + subtotal + ' | <strong>Discount:</strong> ₹' + discountAmount + ' | <strong>Tax (' + taxRate + '%):</strong> ₹' + taxAmount + '</p>' +
+        '<h3>Total Due: ₹' + totalAmount + '</h3>' +
+        '<p><strong>Due Date:</strong> ' + invoice.dueDate.substring(0, 10) + ' | <strong>Terms:</strong> ' + Utils.escapeHtml(invoice.paymentTerms) + '</p>' +
+        '</body></html>';
+      var blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
+      var up = DriveService.queueUpload({
+        clientId: client.id,
+        entityType: 'Invoice',
+        entityId: invoice.id,
+        categoryFolder: '06_INVOICES',
+        fileName: invoiceNumber + '_' + client.clientCode + '.pdf',
+        mimeType: 'application/pdf',
+        base64Data: Utilities.base64Encode(blob.getBytes())
+      }, user.id);
+      if (up.document && up.document.driveFileId) {
+        invoice = Repo.update('Invoices', invoice.id, { driveFileId: up.document.driveFileId }, user.id);
+      }
+    } catch (e) {
+      Utils.logError('InvoiceService.createInvoice.pdf', e, requestId);
+    }
+
+    Security.logActivity(user, 'CREATE_INVOICE', 'Invoice', invoice.id, invoiceNumber + ' (₹' + totalAmount + ')', requestId);
+    NotificationService.notifyUser(
+      client.userId,
+      'INVOICE_GENERATED',
+      'New Invoice: ' + invoiceNumber,
+      'Invoice ' + invoiceNumber + ' for ₹' + totalAmount + ' has been generated.',
+      'Invoice',
+      invoice.id,
+      'INV_' + invoice.id
+    );
+    return invoice;
+  },
+
+  listInvoices: function (user, filters) {
+    var now = Utils.nowIso();
+    return Repo.findAll('Invoices', function (inv) {
+      if (user.role === Config.ROLES.CLIENT && inv.clientId !== user.clientId) return false;
+      if (filters && filters.clientId && inv.clientId !== filters.clientId) return false;
+      if (filters && filters.status && inv.status !== filters.status) return false;
+      return true;
+    }, { sortBy: 'createdAt', sortDir: 'desc' }).map(function (inv) {
+      var copy = Object.assign({}, inv);
+      if (copy.status !== 'Paid' && copy.status !== 'Refunded' && copy.dueDate && copy.dueDate < now && Utils.toNumber(copy.balanceAmount, 0) > 0) {
+        copy.isOverdue = true;
+      }
+      return copy;
+    });
+  },
+
+  getInvoiceDetail: function (user, invoiceId) {
+    var inv = Repo.findById('Invoices', invoiceId);
+    if (!inv) throw new Error('NOT_FOUND: Invoice not found.');
+    Security.assertClientAccess(user, inv.clientId);
+    var items = Repo.findAll('InvoiceItems', { invoiceId: invoiceId });
+    var payments = Repo.findAll('Payments', { invoiceId: invoiceId }, { sortBy: 'createdAt', sortDir: 'desc' });
+    return { invoice: inv, items: items, payments: payments };
+  }
+};
+
+var PaymentService = {
+  recordPayment: function (user, payload, requestId) {
+    return Utils.withLock(function () {
+      var invoice = Repo.findById('Invoices', payload.invoiceId);
+      if (!invoice) throw new Error('NOT_FOUND: Invoice not found.');
+
+      var amount = Utils.roundMoney(payload.amount);
+      if (amount <= 0) throw new Error('VALIDATION_ERROR: Payment amount must be greater than zero.');
+      var currentBalance = Utils.roundMoney(invoice.balanceAmount);
+      if (amount > currentBalance + 0.01) {
+        throw new Error('VALIDATION_ERROR: Payment amount (₹' + amount + ') exceeds outstanding balance (₹' + currentBalance + ').');
+      }
+
+      var seq = Repo.nextSequence('RECEIPT');
+      var receiptNumber = 'VGT-RCP-' + Utils.formatSequenceCode('', seq, 4).replace('_', '');
+
+      var payment = Repo.insert('Payments', {
+        receiptNumber: receiptNumber,
+        invoiceId: invoice.id,
+        clientId: invoice.clientId,
+        amount: amount,
+        paymentMethod: Utils.cleanString(payload.paymentMethod || 'Bank Transfer', 60),
+        transactionRef: Utils.cleanString(payload.transactionRef, 120),
+        paymentDate: payload.paymentDate || Utils.nowIso(),
+        notes: Utils.cleanString(payload.notes, 500),
+        driveFileId: '',
+        verifiedServerSide: 'true',
+        status: 'Paid'
+      }, user.id);
+
+      var newPaid = Utils.roundMoney(Utils.toNumber(invoice.paidAmount, 0) + amount);
+      var newBalance = Math.max(0, Utils.roundMoney(Utils.toNumber(invoice.totalAmount, 0) - newPaid));
+      var newStatus = newBalance <= 0.01 ? 'Paid' : 'Partially Paid';
+
+      var updatedInvoice = Repo.update('Invoices', invoice.id, {
+        paidAmount: newPaid,
+        balanceAmount: newBalance,
+        status: newStatus
+      }, user.id);
+
+      // Generate Payment Receipt PDF in 07_PAYMENT_RECEIPTS
+      try {
+        var client = Repo.findById('Clients', invoice.clientId);
+        var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
+          '<h2>' + Config.APP_NAME + ' — PAYMENT RECEIPT ' + receiptNumber + '</h2>' +
+          '<p><strong>Received From:</strong> ' + Utils.escapeHtml(client ? client.companyName : invoice.billingName) + '</p>' +
+          '<p><strong>Invoice Number:</strong> ' + Utils.escapeHtml(invoice.invoiceNumber) + '</p>' +
+          '<p><strong>Amount Paid:</strong> ₹' + amount + '</p>' +
+          '<p><strong>Method:</strong> ' + Utils.escapeHtml(payment.paymentMethod) + ' | <strong>Ref:</strong> ' + Utils.escapeHtml(payment.transactionRef) + '</p>' +
+          '<p><strong>Remaining Balance:</strong> ₹' + newBalance + '</p>' +
+          '</body></html>';
+        var blob = HtmlService.createHtmlOutput(html).getAs('application/pdf');
+        var up = DriveService.queueUpload({
+          clientId: invoice.clientId,
+          entityType: 'Payment',
+          entityId: payment.id,
+          categoryFolder: '07_PAYMENT_RECEIPTS',
+          fileName: receiptNumber + '_' + invoice.invoiceNumber + '.pdf',
+          mimeType: 'application/pdf',
+          base64Data: Utilities.base64Encode(blob.getBytes())
+        }, user.id);
+        if (up.document && up.document.driveFileId) {
+          payment = Repo.update('Payments', payment.id, { driveFileId: up.document.driveFileId }, user.id);
+        }
+      } catch (e) {
+        Utils.logError('PaymentService.recordPayment.pdf', e, requestId);
+      }
+
+      Security.audit(user, 'PAYMENT_RECORDED', 'Payment', payment.id, { invoiceId: invoice.id, amount: amount }, 'INFO', requestId);
+      var clientRec = Repo.findById('Clients', invoice.clientId);
+      if (clientRec && clientRec.userId) {
+        NotificationService.notifyUser(
+          clientRec.userId,
+          'PAYMENT_RECEIVED',
+          'Payment Receipt: ' + receiptNumber,
+          'Payment of ₹' + amount + ' received for ' + invoice.invoiceNumber + '. Remaining balance: ₹' + newBalance + '.',
+          'Payment',
+          payment.id,
+          'PAY_' + payment.id
+        );
+      }
+
+      return { payment: payment, invoice: updatedInvoice };
+    });
+  },
+
+  listPayments: function (user, filters) {
+    return Repo.findAll('Payments', function (p) {
+      if (user.role === Config.ROLES.CLIENT && p.clientId !== user.clientId) return false;
+      if (filters && filters.clientId && p.clientId !== filters.clientId) return false;
+      if (filters && filters.invoiceId && p.invoiceId !== filters.invoiceId) return false;
+      return true;
+    }, { sortBy: 'createdAt', sortDir: 'desc' });
+  }
+};

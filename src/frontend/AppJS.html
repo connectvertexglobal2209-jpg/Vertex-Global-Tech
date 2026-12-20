@@ -1,0 +1,252 @@
+<script>
+var App = {
+  state: {
+    token: sessionStorage.getItem('vgt_token') || '',
+    user: null,
+    permissions: [],
+    client: null,
+    publicConfig: null,
+    route: '',
+    sidebarCollapsed: false,
+    mobileSidebarOpen: false,
+    pollTimer: null
+  },
+
+  init: function () {
+    window.addEventListener('hashchange', function () {
+      App.handleRoute();
+    });
+    App.bootstrap();
+  },
+
+  bootstrap: function () {
+    App.api('public.getConfig', {}).then(function (cfg) {
+      App.state.publicConfig = cfg;
+      if (App.state.token) {
+        return App.api('auth.getSession', {}).then(function (sess) {
+          if (sess && sess.authenticated) {
+            App.state.user = sess.user;
+            App.state.permissions = sess.permissions || [];
+            App.state.client = sess.client || null;
+          } else {
+            App.clearSession();
+          }
+        });
+      }
+    }).then(function () {
+      if (!window.location.hash) {
+        window.location.hash = '#/';
+      } else {
+        App.handleRoute();
+      }
+    }).catch(function (err) {
+      App.toast(err.message || 'Failed to initialize application', 'error');
+      App.handleRoute();
+    });
+  },
+
+  api: function (action, payload) {
+    return new Promise(function (resolve, reject) {
+      var token = App.state.token || '';
+      if (window.VGT_LOCAL_BRIDGE) {
+        try {
+          var res = window.VGT_LOCAL_BRIDGE(action, payload || {}, token);
+          if (res && res.ok) resolve(res.data);
+          else reject(new Error((res && res.error) || 'Request failed'));
+        } catch (e) {
+          reject(e);
+        }
+        return;
+      }
+      if (typeof google === 'undefined' || !google.script || !google.script.run) {
+        reject(new Error('Google Apps Script runtime not available.'));
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) {
+            resolve(res.data);
+          } else {
+            var msg = (res && res.error) ? res.error : 'Server error';
+            if (msg.indexOf('UNAUTHORIZED:') === 0) {
+              App.clearSession();
+              window.location.hash = '#/login';
+            }
+            reject(new Error(msg));
+          }
+        })
+        .withFailureHandler(function (err) {
+          reject(new Error(err && err.message ? err.message : String(err)));
+        })
+        .apiCall(action, payload || {}, token);
+    });
+  },
+
+  setSession: function (authData) {
+    App.state.token = authData.token;
+    App.state.user = authData.user;
+    App.state.permissions = authData.permissions || [];
+    App.state.client = authData.client || null;
+    sessionStorage.setItem('vgt_token', authData.token);
+  },
+
+  clearSession: function () {
+    App.state.token = '';
+    App.state.user = null;
+    App.state.permissions = [];
+    App.state.client = null;
+    sessionStorage.removeItem('vgt_token');
+    if (App.state.pollTimer) {
+      clearInterval(App.state.pollTimer);
+      App.state.pollTimer = null;
+    }
+  },
+
+  hasPerm: function (perm) {
+    if (!App.state.user) return false;
+    if (App.state.permissions.indexOf('*') !== -1) return true;
+    return App.state.permissions.indexOf(perm) !== -1;
+  },
+
+  handleRoute: function () {
+    var hash = window.location.hash || '#/';
+    App.state.route = hash;
+    App.state.mobileSidebarOpen = false;
+    if (App.state.pollTimer) {
+      clearInterval(App.state.pollTimer);
+      App.state.pollTimer = null;
+    }
+
+    if (hash.indexOf('#/portal') === 0) {
+      if (!App.state.user) { window.location.hash = '#/login'; return; }
+      if (App.state.user.role !== 'Client') { window.location.hash = '#/admin/overview'; return; }
+      if (App.state.client && App.state.client.agreementStatus !== 'Accepted' && hash !== '#/portal/agreement') {
+        window.location.hash = '#/portal/agreement';
+        return;
+      }
+      var pSec = hash.split('/')[2] || 'overview';
+      ClientPortal.render(pSec);
+      return;
+    }
+
+    if (hash.indexOf('#/admin') === 0) {
+      if (!App.state.user) { window.location.hash = '#/login'; return; }
+      if (App.state.user.role === 'Client') { window.location.hash = '#/portal/overview'; return; }
+      var aSec = hash.split('/')[2] || 'overview';
+      AdminStaff.render(aSec);
+      return;
+    }
+
+    PublicSite.render(hash);
+  },
+
+  esc: function (str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  money: function (val) {
+    var sym = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.currencySymbol) || '₹';
+    var n = Number(val) || 0;
+    return sym + n.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  },
+
+  date: function (iso) {
+    if (!iso) return '—';
+    try { return new Date(iso).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }); }
+    catch (e) { return String(iso).substring(0, 10); }
+  },
+
+  badge: function (status) {
+    var s = String(status || 'Unknown');
+    var cls = 'badge';
+    if (/Active|Paid|Accepted|Completed|Verified|Resolved|Approved|Converted/i.test(s)) cls += ' badge-success';
+    else if (/Pending|Review|Sent|Progress|Planning|Retry|Waiting/i.test(s)) cls += ' badge-warning';
+    else if (/Rejected|Failed|Overdue|Cancelled|Blocked|Suspended|Escalated/i.test(s)) cls += ' badge-danger';
+    else cls += ' badge-info';
+    return '<span class="' + cls + '">' + App.esc(s) + '</span>';
+  },
+
+  toast: function (message, type) {
+    var container = document.getElementById('toast-container');
+    var el = document.createElement('div');
+    el.className = 'toast ' + (type || '');
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 4200);
+  },
+
+  openModal: function (title, html) {
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML = html;
+    document.getElementById('modal-backdrop').classList.remove('hidden');
+  },
+
+  closeModal: function () {
+    document.getElementById('modal-backdrop').classList.add('hidden');
+    document.getElementById('modal-body').innerHTML = '';
+  },
+
+  readFileBase64: function (file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var res = String(reader.result || '');
+        var b64 = res.indexOf('base64,') !== -1 ? res.split('base64,')[1] : res;
+        resolve({ fileName: file.name, mimeType: file.type || 'application/octet-stream', base64Data: b64 });
+      };
+      reader.onerror = function () { reject(new Error('Failed to read file: ' + file.name)); };
+      reader.readAsDataURL(file);
+    });
+  },
+
+  downloadDocument: function (documentId) {
+    App.toast('Preparing secure download...');
+    App.api('drive.downloadFile', { documentId: documentId }).then(function (file) {
+      var link = document.createElement('a');
+      link.href = 'data:' + file.mimeType + ';base64,' + file.base64Data;
+      link.download = file.fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+    });
+  },
+
+  exportCsv: function (filename, rows) {
+    if (!rows || !rows.length) { App.toast('No rows to export', 'error'); return; }
+    var headers = Object.keys(rows[0]);
+    var csv = [headers.join(',')];
+    for (var i = 0; i < rows.length; i++) {
+      var line = headers.map(function (h) {
+        var v = rows[i][h] === undefined || rows[i][h] === null ? '' : String(rows[i][h]);
+        return '"' + v.replace(/"/g, '""') + '"';
+      });
+      csv.push(line.join(','));
+    }
+    var blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  },
+
+  logout: function () {
+    App.api('auth.logout', {}).finally(function () {
+      App.clearSession();
+      window.location.hash = '#/login';
+    });
+  }
+};
+</script>

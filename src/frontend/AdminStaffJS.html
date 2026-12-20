@@ -1,0 +1,649 @@
+<script>
+var AdminStaff = {
+  navItems: [
+    { key: 'overview', label: 'Overview', perm: 'dashboard.admin' },
+    { key: 'clients', label: 'Clients CRM', perm: 'clients.read' },
+    { key: 'services', label: 'Services & Pricing', perm: 'services.write' },
+    { key: 'inquiries', label: 'Inquiries', perm: 'inquiries.read' },
+    { key: 'quotations', label: 'Quotations', perm: 'quotations.read' },
+    { key: 'projects', label: 'Projects', perm: 'projects.read' },
+    { key: 'tasks', label: 'Tasks', perm: 'tasks.read' },
+    { key: 'client-chat', label: 'Client Chat', perm: 'chat.client' },
+    { key: 'staff-chat', label: 'Internal Staff Chat', perm: 'chat.internal' },
+    { key: 'drive', label: 'Google Drive & Uploads', perm: 'drive.read' },
+    { key: 'invoices', label: 'Invoices & Payments', perm: 'invoices.read' },
+    { key: 'support', label: 'Support Tickets', perm: 'support.read' },
+    { key: 'feedback', label: 'Feedback & Reviews', perm: 'feedback.read' },
+    { key: 'reports', label: 'Reports & Analytics', perm: 'reports.view' },
+    { key: 'users', label: 'Staff & Roles', perm: 'users.manage' },
+    { key: 'audit', label: 'Audit & Activity Logs', perm: 'audit.view' },
+    { key: 'settings', label: 'System Settings', perm: 'settings.manage' }
+  ],
+
+  render: function (section) {
+    var root = document.getElementById('app-root');
+    var navHtml = AdminStaff.navItems.filter(function (it) {
+      return App.hasPerm(it.perm);
+    }).map(function (it) {
+      return '<button type="button" class="nav-item ' + (section === it.key ? 'active' : '') + '" onclick="window.location.hash=\'#/admin/' + it.key + '\'">' +
+        '<span class="nav-label">' + App.esc(it.label) + '</span></button>';
+    }).join('');
+
+    root.innerHTML = '<div class="app-shell">' +
+      '<aside id="app-sidebar" class="sidebar ' + (App.state.sidebarCollapsed ? 'collapsed' : '') + '">' +
+        '<div class="sidebar-header">' +
+          '<div class="brand-logo"><span class="brand-mark">V</span><span class="brand-text">Vertex Admin</span></div>' +
+          '<button type="button" class="btn-icon" onclick="ClientPortal.toggleSidebar()">&laquo;</button>' +
+        '</div>' +
+        '<nav class="sidebar-nav">' + navHtml + '</nav>' +
+      '</aside>' +
+      '<div class="main-area">' +
+        '<header class="topbar">' +
+          '<div class="flex-row">' +
+            '<button type="button" class="btn-icon mobile-only" onclick="document.getElementById(\'app-sidebar\').classList.toggle(\'mobile-open\')">&#9776;</button>' +
+            '<strong>' + App.esc(App.state.user.fullName) + '</strong>' +
+            '<span class="badge badge-info">' + App.esc(App.state.user.role) + '</span>' +
+          '</div>' +
+          '<div class="flex-row">' +
+            '<a class="btn btn-sm" href="#/">Public Site</a>' +
+            '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
+          '</div>' +
+        '</header>' +
+        '<main id="admin-content" class="page-content"><div class="loading-screen"><div class="spinner"></div></div></main>' +
+      '</div></div>';
+
+    AdminStaff.loadSection(section);
+  },
+
+  loadSection: function (section) {
+    var el = document.getElementById('admin-content');
+    switch (section) {
+      case 'overview': AdminStaff.secOverview(el); break;
+      case 'clients': AdminStaff.secClients(el); break;
+      case 'services': AdminStaff.secServices(el); break;
+      case 'inquiries': AdminStaff.secInquiries(el); break;
+      case 'quotations': AdminStaff.secQuotations(el); break;
+      case 'projects': AdminStaff.secProjects(el); break;
+      case 'tasks': AdminStaff.secTasks(el); break;
+      case 'client-chat': AdminStaff.secChat(el, 'client_admin'); break;
+      case 'staff-chat': AdminStaff.secChat(el, 'internal_staff'); break;
+      case 'drive': AdminStaff.secDrive(el); break;
+      case 'invoices': AdminStaff.secInvoices(el); break;
+      case 'support': AdminStaff.secSupport(el); break;
+      case 'feedback': AdminStaff.secFeedback(el); break;
+      case 'reports': AdminStaff.secReports(el); break;
+      case 'users': AdminStaff.secUsers(el); break;
+      case 'audit': AdminStaff.secAudit(el); break;
+      case 'settings': AdminStaff.secSettings(el); break;
+      default: AdminStaff.secOverview(el);
+    }
+  },
+
+  secOverview: function (el) {
+    App.api('dashboard.admin', {}).then(function (d) {
+      var k = d.kpis;
+      var kpis = [
+        ['Total Clients', k.totalClients],
+        ['Active Clients', k.activeClients],
+        ['New (30d)', k.newRegistrations],
+        ['Pending Inquiries', k.pendingInquiries],
+        ['Open Quotations', k.openQuotations],
+        ['Active Projects', k.activeProjects],
+        ['Completed Projects', k.completedProjects],
+        ['Pending Tasks', k.pendingTasks],
+        ['Total Invoiced', App.money(k.totalInvoiced)],
+        ['Payments Received', App.money(k.paymentsReceived)],
+        ['Outstanding', App.money(k.outstandingPayments)],
+        ['Unread Messages', k.unreadMessages],
+        ['Open Tickets', k.openSupportTickets],
+        ['Pending Feedback', k.pendingFeedback]
+      ];
+      var kpiHtml = kpis.map(function (item) {
+        return '<div class="card kpi-card"><div class="kpi-label">' + item[0] + '</div><div class="kpi-value">' + item[1] + '</div></div>';
+      }).join('');
+
+      var acts = (d.recentActivities || []).map(function (a) {
+        return '<div style="padding:7px 0;border-bottom:1px solid var(--border);"><strong>' + App.esc(a.actorName) + '</strong> ' + App.esc(a.summary) + '<div class="text-muted">' + App.date(a.createdAt) + '</div></div>';
+      }).join('');
+
+      var svcRev = Object.keys(d.charts.serviceRevenue || {}).map(function (s) {
+        return '<div class="flex-between" style="padding:6px 0;border-bottom:1px solid var(--border);"><span>' + App.esc(s) + '</span><strong>' + App.money(d.charts.serviceRevenue[s]) + '</strong></div>';
+      }).join('') || '<p class="text-muted">No project revenue recorded yet.</p>';
+
+      el.innerHTML = '<h2>Executive Dashboard</h2><div class="grid grid-4" style="margin:14px 0 20px;">' + kpiHtml + '</div>' +
+        '<div class="grid grid-2"><div class="card"><h3>Service-Wise Project Value</h3>' + svcRev + '</div>' +
+        '<div class="card"><h3>Recent Activity</h3>' + (acts || '<p class="text-muted">No activity yet.</p>') + '</div></div>';
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  secClients: function (el) {
+    App.api('client.list', {}).then(function (clients) {
+      window._vgtClients = clients;
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Client Management CRM</h2>' +
+        '<div class="flex-row"><input class="form-control" id="cl-search" placeholder="Search name, ID, email..." oninput="AdminStaff.filterClients()" style="width:240px;" />' +
+        '<button class="btn btn-sm" onclick="App.exportCsv(\'clients.csv\', window._vgtClients)">Export CSV</button></div></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Client ID</th><th>Company</th><th>Contact</th><th>Email / Mobile</th><th>MSA</th><th>Status</th><th>Action</th></tr></thead><tbody id="cl-tbody"></tbody></table></div>';
+      AdminStaff.renderClientRows(clients);
+    });
+  },
+
+  filterClients: function () {
+    var q = (document.getElementById('cl-search').value || '').toLowerCase();
+    var filtered = (window._vgtClients || []).filter(function (c) {
+      return [c.clientCode, c.companyName, c.primaryContactName, c.email, c.mobile].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+    AdminStaff.renderClientRows(filtered);
+  },
+
+  renderClientRows: function (rows) {
+    var tb = document.getElementById('cl-tbody');
+    if (!tb) return;
+    tb.innerHTML = rows.length ? rows.map(function (c) {
+      return '<tr><td><strong>' + App.esc(c.clientCode) + '</strong></td><td>' + App.esc(c.companyName) + '</td><td>' + App.esc(c.primaryContactName) + '</td>' +
+        '<td>' + App.esc(c.email) + '<br><span class="text-muted">' + App.esc(c.mobile) + '</span></td>' +
+        '<td>' + App.badge(c.agreementStatus) + '</td><td>' + App.badge(c.status) + '</td>' +
+        '<td><button class="btn btn-sm" onclick="AdminStaff.viewClient(\'' + c.id + '\')">Manage</button></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="text-muted">No clients found.</td></tr>';
+  },
+
+  viewClient: function (clientId) {
+    App.api('client.detail', { clientId: clientId }).then(function (d) {
+      var c = d.client, p = d.profile || {};
+      App.openModal(c.clientCode + ' — ' + c.companyName,
+        '<p><strong>Contact:</strong> ' + App.esc(c.primaryContactName) + ' | ' + App.esc(c.email) + ' | ' + App.esc(c.mobile) + '</p>' +
+        '<p><strong>Location:</strong> ' + App.esc([p.address, p.city, p.state, p.country].filter(Boolean).join(', ')) + '</p>' +
+        '<p><strong>Inquiries:</strong> ' + d.inquiries.length + ' | <strong>Quotes:</strong> ' + d.quotations.length + ' | <strong>Projects:</strong> ' + d.projects.length + ' | <strong>Invoices:</strong> ' + d.invoices.length + '</p>' +
+        '<form onsubmit="AdminStaff.saveClientAdmin(event,\'' + c.id + '\')" style="margin-top:14px;">' +
+          '<div class="form-group"><label class="form-label">Client Status</label><select class="form-control" id="ca-status">' +
+            ['Pending Verification', 'Pending Agreement', 'Active', 'Suspended', 'Inactive'].map(function (s) {
+              return '<option ' + (c.status === s ? 'selected' : '') + '>' + s + '</option>';
+            }).join('') + '</select></div>' +
+          '<div class="form-group"><label class="form-label">Internal CRM Notes</label><textarea class="form-control" id="ca-notes">' + App.esc(c.internalNotes) + '</textarea></div>' +
+          '<button class="btn btn-primary" type="submit">Update Client</button></form>'
+      );
+    });
+  },
+
+  saveClientAdmin: function (e, clientId) {
+    e.preventDefault();
+    App.api('client.updateAdmin', {
+      clientId: clientId,
+      status: document.getElementById('ca-status').value,
+      internalNotes: document.getElementById('ca-notes').value
+    }).then(function () {
+      App.toast('Client updated', 'success');
+      App.closeModal();
+      AdminStaff.secClients(document.getElementById('admin-content'));
+    });
+  },
+
+  secServices: function (el) {
+    App.api('service.list', { includeInactive: true }).then(function (svcs) {
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Services & Pricing Catalogue</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openServiceModal()">+ Add Service</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Service</th><th>Category</th><th>Timeline</th><th>Plans</th><th>Status</th></tr></thead><tbody>' +
+        svcs.map(function (s) {
+          return '<tr><td><strong>' + App.esc(s.name) + '</strong></td><td>' + App.esc(s.category) + '</td><td>' + App.esc(s.deliveryTimeline) + '</td><td>' + (s.plans || []).length + ' plans</td><td>' + App.badge(s.status) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+  },
+
+  openServiceModal: function () {
+    App.openModal('Add New Service',
+      '<form onsubmit="AdminStaff.saveService(event)">' +
+      '<div class="form-group"><label class="form-label">Service Name *</label><input class="form-control" id="sv-name" required /></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Category</label><input class="form-control" id="sv-cat" value="Engineering" /></div>' +
+        '<div class="form-group"><label class="form-label">Delivery Timeline</label><input class="form-control" id="sv-time" value="2 - 4 Weeks" /></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">Summary</label><textarea class="form-control" id="sv-sum" required></textarea></div>' +
+      '<button class="btn btn-primary" type="submit">Save Service</button></form>'
+    );
+  },
+
+  saveService: function (e) {
+    e.preventDefault();
+    App.api('service.save', {
+      name: document.getElementById('sv-name').value,
+      category: document.getElementById('sv-cat').value,
+      deliveryTimeline: document.getElementById('sv-time').value,
+      summary: document.getElementById('sv-sum').value
+    }).then(function () {
+      App.toast('Service saved', 'success');
+      App.closeModal();
+      AdminStaff.secServices(document.getElementById('admin-content'));
+    });
+  },
+
+  secInquiries: function (el) {
+    App.api('inquiry.list', {}).then(function (inqs) {
+      el.innerHTML = '<h2>Client Inquiries</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Service</th><th>Plan</th><th>Requirements</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+        (inqs.length ? inqs.map(function (i) {
+          return '<tr><td><strong>' + App.esc(i.inquiryCode) + '</strong></td><td>' + App.esc(i.serviceName) + '</td><td>' + App.esc(i.planName) + '</td>' +
+            '<td style="max-width:260px;">' + App.esc(String(i.requirements).substring(0, 90)) + '</td><td>' + App.badge(i.status) + '</td>' +
+            '<td><button class="btn btn-sm btn-primary" onclick="AdminStaff.openQuoteModal(\'' + i.clientId + '\',\'' + i.id + '\',\'' + App.esc(i.serviceName) + '\',\'' + i.serviceId + '\')">Create Quote</button></td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No inquiries yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secQuotations: function (el) {
+    App.api('quotation.list', {}).then(function (quotes) {
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Quotations & Work Orders</h2></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Title</th><th>Total</th><th>Valid Until</th><th>Status</th></tr></thead><tbody>' +
+        (quotes.length ? quotes.map(function (q) {
+          return '<tr><td><strong>' + App.esc(q.quotationCode) + '</strong></td><td>' + App.esc(q.title) + '</td><td>' + App.money(q.totalAmount) + '</td><td>' + App.date(q.validUntil) + '</td><td>' + App.badge(q.status) + '</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="text-muted">No quotations yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  openQuoteModal: function (clientId, inquiryId, serviceName, serviceId) {
+    App.openModal('Create Quotation',
+      '<form onsubmit="AdminStaff.submitQuote(event,\'' + clientId + '\',\'' + inquiryId + '\',\'' + serviceId + '\')">' +
+      '<div class="form-group"><label class="form-label">Quotation Title *</label><input class="form-control" id="qt-title" value="' + App.esc(serviceName) + ' Proposal" required /></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Line Item Description *</label><input class="form-control" id="qt-desc" value="' + App.esc(serviceName) + ' Implementation" required /></div>' +
+        '<div class="form-group"><label class="form-label">Unit Price (INR) *</label><input class="form-control" type="number" id="qt-price" value="25000" required /></div>' +
+        '<div class="form-group"><label class="form-label">Tax Rate (%)</label><input class="form-control" type="number" id="qt-tax" value="18" /></div>' +
+        '<div class="form-group"><label class="form-label">Payment Terms</label><input class="form-control" id="qt-terms" value="50% Advance, 50% Upon Delivery" /></div>' +
+      '</div>' +
+      '<button class="btn btn-primary" type="submit">Generate & Send Quotation</button></form>'
+    );
+  },
+
+  submitQuote: function (e, clientId, inquiryId, serviceId) {
+    e.preventDefault();
+    App.api('quotation.create', {
+      clientId: clientId,
+      inquiryId: inquiryId,
+      title: document.getElementById('qt-title').value,
+      taxRate: document.getElementById('qt-tax').value,
+      paymentTerms: document.getElementById('qt-terms').value,
+      items: [{
+        serviceId: serviceId,
+        description: document.getElementById('qt-desc').value,
+        quantity: 1,
+        unitPrice: document.getElementById('qt-price').value
+      }],
+      milestones: [{ title: 'Discovery & Setup' }, { title: 'Core Delivery & UAT' }, { title: 'Final Handover' }]
+    }).then(function (q) {
+      App.toast('Quotation sent: ' + q.quotationCode, 'success');
+      App.closeModal();
+      AdminStaff.secQuotations(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  secProjects: function (el) {
+    App.api('project.list', {}).then(function (projects) {
+      el.innerHTML = '<h2>Projects</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Project</th><th>Service</th><th>Budget</th><th>Progress</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        (projects.length ? projects.map(function (p) {
+          return '<tr><td><strong>' + App.esc(p.projectCode) + '</strong></td><td>' + App.esc(p.projectName) + '</td><td>' + App.esc(p.serviceName) + '</td>' +
+            '<td>' + App.money(p.budget) + '</td><td>' + p.progressPercent + '%</td><td>' + App.badge(p.status) + '</td>' +
+            '<td><button class="btn btn-sm" onclick="AdminStaff.editProject(\'' + p.id + '\',\'' + p.status + '\',' + p.progressPercent + ')">Update</button></td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-muted">No projects yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  editProject: function (projectId, status, progress) {
+    App.openModal('Update Project',
+      '<form onsubmit="AdminStaff.saveProject(event,\'' + projectId + '\')">' +
+      '<div class="form-group"><label class="form-label">Status</label><select class="form-control" id="pr-status">' +
+        ['Pending', 'Approved', 'Planning', 'In Progress', 'Client Review', 'Revision', 'Completed', 'On Hold', 'Cancelled'].map(function (s) {
+          return '<option ' + (s === status ? 'selected' : '') + '>' + s + '</option>';
+        }).join('') + '</select></div>' +
+      '<div class="form-group"><label class="form-label">Progress (%)</label><input class="form-control" type="number" min="0" max="100" id="pr-prog" value="' + progress + '" /></div>' +
+      '<button class="btn btn-primary" type="submit">Save Update</button></form>'
+    );
+  },
+
+  saveProject: function (e, projectId) {
+    e.preventDefault();
+    App.api('project.update', {
+      projectId: projectId,
+      status: document.getElementById('pr-status').value,
+      progressPercent: document.getElementById('pr-prog').value
+    }).then(function () {
+      App.toast('Project updated', 'success');
+      App.closeModal();
+      AdminStaff.secProjects(document.getElementById('admin-content'));
+    });
+  },
+
+  secTasks: function (el) {
+    Promise.all([App.api('task.list', {}), App.api('project.list', {})]).then(function (res) {
+      var tasks = res[0]; window._vgtProjects = res[1];
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Task Management</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openTaskModal()">+ New Task</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Title</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        (tasks.length ? tasks.map(function (t) {
+          return '<tr><td><strong>' + App.esc(t.taskCode) + '</strong></td><td>' + App.esc(t.title) + (t.isOverdue ? ' <span class="badge badge-danger">Overdue</span>' : '') + '</td>' +
+            '<td>' + App.esc(t.priority) + '</td><td>' + App.date(t.dueDate) + '</td><td>' + App.badge(t.status) + '</td>' +
+            '<td><button class="btn btn-sm" onclick="AdminStaff.completeTask(\'' + t.id + '\')">Mark Completed</button></td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No tasks yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  openTaskModal: function () {
+    var projOpts = (window._vgtProjects || []).map(function (p) { return '<option value="' + p.id + '">' + App.esc(p.projectCode + ' — ' + p.projectName) + '</option>'; }).join('');
+    if (!projOpts) { App.toast('Create a project first', 'error'); return; }
+    App.openModal('Create Task',
+      '<form onsubmit="AdminStaff.createTask(event)">' +
+      '<div class="form-group"><label class="form-label">Project *</label><select class="form-control" id="tk-proj">' + projOpts + '</select></div>' +
+      '<div class="form-group"><label class="form-label">Task Title *</label><input class="form-control" id="tk-title" required /></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Priority</label><select class="form-control" id="tk-pri"><option>Low</option><option selected>Medium</option><option>High</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Due Date</label><input class="form-control" type="date" id="tk-due" /></div>' +
+      '</div>' +
+      '<button class="btn btn-primary" type="submit">Create Task</button></form>'
+    );
+  },
+
+  createTask: function (e) {
+    e.preventDefault();
+    App.api('task.create', {
+      projectId: document.getElementById('tk-proj').value,
+      title: document.getElementById('tk-title').value,
+      priority: document.getElementById('tk-pri').value,
+      dueDate: document.getElementById('tk-due').value
+    }).then(function () {
+      App.toast('Task created', 'success');
+      App.closeModal();
+      AdminStaff.secTasks(document.getElementById('admin-content'));
+    });
+  },
+
+  completeTask: function (taskId) {
+    App.api('task.update', { taskId: taskId, status: 'Completed' }).then(function () {
+      App.toast('Task completed', 'success');
+      AdminStaff.secTasks(document.getElementById('admin-content'));
+    });
+  },
+
+  secChat: function (el, type) {
+    var title = type === 'internal_staff' ? 'Internal Staff Communication' : 'Client–Admin Live Chat';
+    var createBtn = type === 'internal_staff'
+      ? '<button class="btn btn-primary btn-sm" onclick="AdminStaff.createInternalThread()">+ New Internal Thread</button>'
+      : '';
+    el.innerHTML = '<div class="flex-between" style="margin-bottom:12px;"><h2>' + title + '</h2>' + createBtn + '</div>' +
+      '<div class="chat-layout"><div class="chat-list" id="a-chat-list"></div><div class="chat-thread"><div class="chat-messages" id="a-chat-msgs"><p class="text-muted">Select a conversation</p></div>' +
+      '<form class="chat-composer" onsubmit="AdminStaff.sendChat(event,\'' + type + '\')">' +
+        '<input class="form-control" id="a-chat-input" placeholder="Type a message..." />' +
+        (type === 'client_admin' ? '<label style="font-size:12px;white-space:nowrap;"><input type="checkbox" id="a-chat-internal" /> Internal Note</label>' : '') +
+        '<button class="btn btn-primary" type="submit">Send</button></form></div></div>';
+    AdminStaff.loadChatList(type);
+    var interval = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.chatPollIntervalMs) || 8000;
+    App.state.pollTimer = setInterval(function () {
+      if (AdminStaff._activeConvId) AdminStaff.loadMessages(AdminStaff._activeConvId, true);
+    }, interval);
+  },
+
+  createInternalThread: function () {
+    var subject = prompt('Thread Subject:');
+    if (!subject) return;
+    App.api('chat.createInternalConv', { subject: subject }).then(function (c) {
+      AdminStaff._activeConvId = c.id;
+      AdminStaff.loadChatList('internal_staff');
+    });
+  },
+
+  loadChatList: function (type) {
+    App.api('chat.listConversations', { type: type }).then(function (convs) {
+      var listEl = document.getElementById('a-chat-list');
+      if (!listEl) return;
+      if (!convs.length) { listEl.innerHTML = '<div style="padding:14px;" class="text-muted">No conversations found.</div>'; return; }
+      if (!AdminStaff._activeConvId || !convs.some(function (c) { return c.id === AdminStaff._activeConvId; })) AdminStaff._activeConvId = convs[0].id;
+      listEl.innerHTML = convs.map(function (c) {
+        return '<button type="button" class="nav-item ' + (AdminStaff._activeConvId === c.id ? 'active' : '') + '" onclick="AdminStaff.selectConv(\'' + c.id + '\',\'' + type + '\')">' +
+          '<div style="flex:1;min-width:0;"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + App.esc(c.subject) + '</div>' +
+          '<div class="text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + App.esc(c.lastMessagePreview || 'No messages') + '</div></div>' +
+          (c.unreadCount ? '<span class="badge badge-info">' + c.unreadCount + '</span>' : '') +
+        '</button>';
+      }).join('');
+      if (AdminStaff._activeConvId) AdminStaff.loadMessages(AdminStaff._activeConvId);
+    });
+  },
+
+  selectConv: function (id, type) {
+    AdminStaff._activeConvId = id;
+    AdminStaff.loadChatList(type);
+  },
+
+  loadMessages: function (convId, silent) {
+    App.api('chat.getMessages', { conversationId: convId }).then(function (msgs) {
+      var box = document.getElementById('a-chat-msgs');
+      if (!box) return;
+      box.innerHTML = msgs.length ? msgs.map(function (m) {
+        var mine = m.senderId === App.state.user.id;
+        var isInt = m.isInternalNote === 'true';
+        return '<div class="chat-bubble ' + (isInt ? 'internal' : (mine ? 'mine' : '')) + '"><div class="text-muted" style="font-size:11px;">' + App.esc(m.senderName) + (isInt ? ' [INTERNAL NOTE]' : '') + ' • ' + App.date(m.createdAt) + '</div><div>' + App.esc(m.body) + '</div></div>';
+      }).join('') : '<p class="text-muted">No messages yet.</p>';
+      box.scrollTop = box.scrollHeight;
+      if (!silent) App.api('chat.markRead', { conversationId: convId });
+    });
+  },
+
+  sendChat: function (e, type) {
+    e.preventDefault();
+    if (!AdminStaff._activeConvId) return;
+    var input = document.getElementById('a-chat-input');
+    var intEl = document.getElementById('a-chat-internal');
+    App.api('chat.sendMessage', {
+      conversationId: AdminStaff._activeConvId,
+      body: input.value,
+      isInternalNote: intEl ? intEl.checked : false,
+      idempotencyKey: 'MSG_' + Date.now()
+    }).then(function () {
+      input.value = '';
+      if (intEl) intEl.checked = false;
+      AdminStaff.loadMessages(AdminStaff._activeConvId);
+    });
+  },
+
+  secDrive: function (el) {
+    Promise.all([App.api('drive.testConnection', {}), App.api('drive.listJobs', {})]).then(function (res) {
+      var conn = res[0], jobs = res[1];
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Google Drive & Upload Queue</h2>' +
+        '<button class="btn btn-primary btn-sm" onclick="AdminStaff.processDriveQueue()">Process Pending / Retries</button></div>' +
+        '<div class="card" style="margin-bottom:16px;"><strong>Connection:</strong> ' + (conn.connected ? '<span class="badge badge-success">Connected</span>' : '<span class="badge badge-danger">Disconnected</span>') +
+        ' • Account: ' + App.esc(conn.account || '—') + ' • Root Folder ID: <code>' + App.esc(conn.rootFolderId || '—') + '</code></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>File</th><th>Folder</th><th>Retries</th><th>Status</th><th>Error</th><th>Action</th></tr></thead><tbody>' +
+        (jobs.length ? jobs.map(function (j) {
+          var retryBtn = (j.status === 'Failed' || j.status === 'Retry Scheduled') ? '<button class="btn btn-sm" onclick="AdminStaff.retryDrive(\'' + j.id + '\')">Retry</button>' : '—';
+          return '<tr><td><strong>' + App.esc(j.fileName) + '</strong></td><td>' + App.esc(j.targetFolderKey) + '</td><td>' + j.retryCount + '</td><td>' + App.badge(j.status) + '</td><td class="text-muted">' + App.esc(j.lastError) + '</td><td>' + retryBtn + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No upload jobs recorded.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  processDriveQueue: function () {
+    App.api('drive.processPending', {}).then(function (r) {
+      App.toast('Processed: ' + r.processed + ', Verified: ' + r.verified, 'success');
+      AdminStaff.secDrive(document.getElementById('admin-content'));
+    });
+  },
+
+  retryDrive: function (jobId) {
+    App.api('drive.retryJob', { jobId: jobId }).then(function () {
+      App.toast('Retry executed', 'success');
+      AdminStaff.secDrive(document.getElementById('admin-content'));
+    });
+  },
+
+  secInvoices: function (el) {
+    Promise.all([App.api('invoice.list', {}), App.api('client.list', {})]).then(function (res) {
+      var invs = res[0]; window._vgtClients = res[1];
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Invoices & Payments</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openInvoiceModal()">+ Create Invoice</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Invoice #</th><th>Client</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        (invs.length ? invs.map(function (i) {
+          var payBtn = Number(i.balanceAmount) > 0 ? '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' : '—';
+          return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + payBtn + '</td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-muted">No invoices yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  openInvoiceModal: function () {
+    var clOpts = (window._vgtClients || []).map(function (c) { return '<option value="' + c.id + '">' + App.esc(c.clientCode + ' — ' + c.companyName) + '</option>'; }).join('');
+    if (!clOpts) { App.toast('No clients available', 'error'); return; }
+    App.openModal('Create Invoice',
+      '<form onsubmit="AdminStaff.createInvoice(event)">' +
+      '<div class="form-group"><label class="form-label">Client *</label><select class="form-control" id="iv-client">' + clOpts + '</select></div>' +
+      '<div class="form-group"><label class="form-label">Line Item Description *</label><input class="form-control" id="iv-desc" value="Milestone Payment" required /></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Amount (INR) *</label><input class="form-control" type="number" id="iv-amt" value="15000" required /></div>' +
+        '<div class="form-group"><label class="form-label">GST (%)</label><input class="form-control" type="number" id="iv-tax" value="18" /></div>' +
+      '</div>' +
+      '<button class="btn btn-primary" type="submit">Generate Invoice</button></form>'
+    );
+  },
+
+  createInvoice: function (e) {
+    e.preventDefault();
+    App.api('invoice.create', {
+      clientId: document.getElementById('iv-client').value,
+      taxRate: document.getElementById('iv-tax').value,
+      items: [{ description: document.getElementById('iv-desc').value, quantity: 1, unitPrice: document.getElementById('iv-amt').value }]
+    }).then(function (inv) {
+      App.toast('Invoice created: ' + inv.invoiceNumber, 'success');
+      App.closeModal();
+      AdminStaff.secInvoices(document.getElementById('admin-content'));
+    });
+  },
+
+  openPaymentModal: function (invoiceId, balance) {
+    App.openModal('Record Payment',
+      '<form onsubmit="AdminStaff.recordPayment(event,\'' + invoiceId + '\')">' +
+      '<div class="form-group"><label class="form-label">Amount (Max ' + App.money(balance) + ')</label><input class="form-control" type="number" step="0.01" id="py-amt" value="' + balance + '" required /></div>' +
+      '<div class="form-group"><label class="form-label">Method</label><select class="form-control" id="py-method"><option>Bank Transfer</option><option>UPI</option><option>Card</option><option>Cheque</option></select></div>' +
+      '<div class="form-group"><label class="form-label">Transaction Reference</label><input class="form-control" id="py-ref" required /></div>' +
+      '<button class="btn btn-primary" type="submit">Verify & Record Payment</button></form>'
+    );
+  },
+
+  recordPayment: function (e, invoiceId) {
+    e.preventDefault();
+    App.api('payment.record', {
+      invoiceId: invoiceId,
+      amount: document.getElementById('py-amt').value,
+      paymentMethod: document.getElementById('py-method').value,
+      transactionRef: document.getElementById('py-ref').value
+    }).then(function (r) {
+      App.toast('Payment recorded: ' + r.payment.receiptNumber, 'success');
+      App.closeModal();
+      AdminStaff.secInvoices(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  secSupport: function (el) {
+    App.api('support.list', {}).then(function (tickets) {
+      el.innerHTML = '<h2>Support Tickets</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Subject</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
+        (tickets.length ? tickets.map(function (t) {
+          return '<tr><td><strong>' + App.esc(t.ticketCode) + '</strong></td><td>' + App.esc(t.subject) + '</td><td>' + App.esc(t.priority) + '</td><td>' + App.badge(t.status) + '</td>' +
+            '<td><button class="btn btn-sm" onclick="ClientPortal.viewTicket(\'' + t.id + '\')">Open</button></td></tr>';
+        }).join('') : '<tr><td colspan="5" class="text-muted">No support tickets.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secFeedback: function (el) {
+    App.api('feedback.list', {}).then(function (list) {
+      el.innerHTML = '<h2>Feedback & Reviews</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Overall</th><th>Comments</th><th>Consent</th><th>Status</th></tr></thead><tbody>' +
+        (list.length ? list.map(function (f) {
+          return '<tr><td><strong>' + f.overallRating + '/5 ★</strong></td><td>' + App.esc(f.comments) + '</td><td>' + App.esc(f.testimonialConsent) + '</td><td>' + App.badge(f.status) + '</td></tr>';
+        }).join('') : '<tr><td colspan="4" class="text-muted">No feedback yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secReports: function (el) {
+    el.innerHTML = '<h2>Reports & Analytics</h2><div class="card" style="margin-top:14px;">' +
+      '<div class="flex-row">' +
+        '<select class="form-control" id="rp-type" style="max-width:240px;"><option value="clients">Clients</option><option value="inquiries">Inquiries</option><option value="quotations">Quotations</option><option value="projects">Projects</option><option value="invoices">Invoices</option><option value="outstanding_invoices">Outstanding Invoices</option><option value="payments">Payments</option><option value="support">Support Tickets</option><option value="drive_uploads">Drive Uploads</option></select>' +
+        '<button class="btn btn-primary" onclick="AdminStaff.runReport()">Generate Report</button>' +
+        '<button class="btn" onclick="App.exportCsv(\'vgt_report.csv\', window._vgtReportRows || [])">Export CSV</button>' +
+      '</div><div id="rp-output" style="margin-top:16px;"></div></div>';
+  },
+
+  runReport: function () {
+    var type = document.getElementById('rp-type').value;
+    App.api('reports.generate', { reportType: type }).then(function (res) {
+      window._vgtReportRows = res.rows;
+      document.getElementById('rp-output').innerHTML = '<p><strong>Report:</strong> ' + App.esc(res.reportType) + ' (' + res.count + ' records)</p>';
+    });
+  },
+
+  secUsers: function (el) {
+    App.api('users.listStaff', {}).then(function (users) {
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Staff & Role Management</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openStaffModal()">+ Add Staff User</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Last Login</th></tr></thead><tbody>' +
+        users.map(function (u) {
+          return '<tr><td><strong>' + App.esc(u.fullName) + '</strong></td><td>' + App.esc(u.email) + '</td><td>' + App.esc(u.role) + '</td><td>' + App.badge(u.status) + '</td><td>' + App.date(u.lastLoginAt) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+  },
+
+  openStaffModal: function () {
+    App.openModal('Add Staff Member',
+      '<form onsubmit="AdminStaff.createStaff(event)">' +
+      '<div class="form-group"><label class="form-label">Full Name *</label><input class="form-control" id="st-name" required /></div>' +
+      '<div class="form-group"><label class="form-label">Email *</label><input class="form-control" type="email" id="st-email" required /></div>' +
+      '<div class="form-group"><label class="form-label">Role</label><select class="form-control" id="st-role"><option>Admin</option><option>Sales Manager</option><option>Project Manager</option><option>Accountant</option><option>Support Staff</option><option>General Staff</option></select></div>' +
+      '<div class="form-group"><label class="form-label">Temporary Password (8+ chars) *</label><input class="form-control" type="password" minlength="8" id="st-pass" required /></div>' +
+      '<button class="btn btn-primary" type="submit">Create Staff Account</button></form>'
+    );
+  },
+
+  createStaff: function (e) {
+    e.preventDefault();
+    App.api('users.createStaff', {
+      fullName: document.getElementById('st-name').value,
+      email: document.getElementById('st-email').value,
+      role: document.getElementById('st-role').value,
+      password: document.getElementById('st-pass').value
+    }).then(function () {
+      App.toast('Staff account created', 'success');
+      App.closeModal();
+      AdminStaff.secUsers(document.getElementById('admin-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  secAudit: function (el) {
+    App.api('audit.list', {}).then(function (d) {
+      el.innerHTML = '<h2>Audit & Security Logs</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Time</th><th>Actor</th><th>Event</th><th>Target</th><th>Severity</th></tr></thead><tbody>' +
+        (d.auditLogs || []).map(function (l) {
+          return '<tr><td>' + App.date(l.createdAt) + '</td><td>' + App.esc(l.actorEmail || l.userId) + '</td><td><strong>' + App.esc(l.eventType) + '</strong></td><td>' + App.esc(l.targetType + ' ' + l.targetId) + '</td><td>' + App.badge(l.severity) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+  },
+
+  secSettings: function (el) {
+    App.api('settings.get', {}).then(function (settings) {
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>System Settings & Backup</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.runBackup()">Create Drive Backup</button></div>' +
+        '<div class="card"><form onsubmit="AdminStaff.saveSettings(event)">' +
+        settings.map(function (s) {
+          return '<div class="form-group"><label class="form-label">' + App.esc(s.settingKey) + ' <span class="text-muted">(' + App.esc(s.description) + ')</span></label>' +
+            '<input class="form-control vgt-setting" data-key="' + App.esc(s.settingKey) + '" value="' + App.esc(s.settingValue) + '" /></div>';
+        }).join('') +
+        '<button class="btn btn-primary" type="submit">Save Settings</button></form></div>';
+    });
+  },
+
+  saveSettings: function (e) {
+    e.preventDefault();
+    var updates = {};
+    document.querySelectorAll('.vgt-setting').forEach(function (inp) {
+      updates[inp.getAttribute('data-key')] = inp.value;
+    });
+    App.api('settings.update', { updates: updates }).then(function () {
+      App.toast('Settings saved', 'success');
+    });
+  },
+
+  runBackup: function () {
+    App.api('system.backup', {}).then(function (doc) {
+      App.toast('Backup created: ' + doc.fileName, 'success');
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  }
+};
+</script>

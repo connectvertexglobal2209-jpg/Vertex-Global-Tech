@@ -1,0 +1,588 @@
+<script>
+var ClientPortal = {
+  navItems: [
+    { key: 'overview', label: 'Overview' },
+    { key: 'profile', label: 'My Profile' },
+    { key: 'my-services', label: 'My Services' },
+    { key: 'explore-services', label: 'Explore Services' },
+    { key: 'pricing', label: 'Pricing & Plans' },
+    { key: 'new-inquiry', label: 'New Inquiry' },
+    { key: 'quotations', label: 'My Quotations' },
+    { key: 'projects', label: 'My Projects' },
+    { key: 'tasks', label: 'My Tasks' },
+    { key: 'documents', label: 'My Documents' },
+    { key: 'invoices', label: 'My Invoices' },
+    { key: 'payments', label: 'My Payments' },
+    { key: 'chat', label: 'Chat with Admin' },
+    { key: 'support', label: 'Support Tickets' },
+    { key: 'feedback', label: 'Feedback' },
+    { key: 'notifications', label: 'Notifications' },
+    { key: 'agreement', label: 'Agreement' },
+    { key: 'settings', label: 'Account Settings' }
+  ],
+
+  render: function (section) {
+    var root = document.getElementById('app-root');
+    var navHtml = ClientPortal.navItems.map(function (it) {
+      return '<button type="button" class="nav-item ' + (section === it.key ? 'active' : '') + '" onclick="window.location.hash=\'#/portal/' + it.key + '\'">' +
+        '<span class="nav-label">' + App.esc(it.label) + '</span></button>';
+    }).join('');
+
+    root.innerHTML = '<div class="app-shell">' +
+      '<aside id="app-sidebar" class="sidebar ' + (App.state.sidebarCollapsed ? 'collapsed' : '') + '">' +
+        '<div class="sidebar-header">' +
+          '<div class="brand-logo"><span class="brand-mark">V</span><span class="brand-text">Client Portal</span></div>' +
+          '<button type="button" class="btn-icon" onclick="ClientPortal.toggleSidebar()" title="Collapse">&laquo;</button>' +
+        '</div>' +
+        '<nav class="sidebar-nav">' + navHtml + '</nav>' +
+      '</aside>' +
+      '<div class="main-area">' +
+        '<header class="topbar">' +
+          '<div class="flex-row">' +
+            '<button type="button" class="btn-icon mobile-only" onclick="document.getElementById(\'app-sidebar\').classList.toggle(\'mobile-open\')">&#9776;</button>' +
+            '<strong>' + App.esc((App.state.client && App.state.client.companyName) || App.state.user.fullName) + '</strong>' +
+            (App.state.client ? '<span class="badge badge-info">' + App.esc(App.state.client.clientCode) + '</span>' : '') +
+          '</div>' +
+          '<div class="flex-row">' +
+            '<a class="btn btn-sm" href="#/">Public Site</a>' +
+            '<button type="button" class="btn btn-sm" onclick="App.logout()">Sign Out</button>' +
+          '</div>' +
+        '</header>' +
+        '<main id="portal-content" class="page-content"><div class="loading-screen"><div class="spinner"></div></div></main>' +
+      '</div></div>';
+
+    ClientPortal.loadSection(section);
+  },
+
+  toggleSidebar: function () {
+    App.state.sidebarCollapsed = !App.state.sidebarCollapsed;
+    document.getElementById('app-sidebar').classList.toggle('collapsed', App.state.sidebarCollapsed);
+  },
+
+  loadSection: function (section) {
+    var el = document.getElementById('portal-content');
+    switch (section) {
+      case 'overview': ClientPortal.secOverview(el); break;
+      case 'profile': ClientPortal.secProfile(el); break;
+      case 'my-services': ClientPortal.secMyServices(el); break;
+      case 'explore-services':
+      case 'pricing': ClientPortal.secExploreServices(el, section === 'pricing'); break;
+      case 'new-inquiry': ClientPortal.secNewInquiry(el); break;
+      case 'quotations': ClientPortal.secQuotations(el); break;
+      case 'projects': ClientPortal.secProjects(el); break;
+      case 'tasks': ClientPortal.secTasks(el); break;
+      case 'documents': ClientPortal.secDocuments(el); break;
+      case 'invoices': ClientPortal.secInvoices(el); break;
+      case 'payments': ClientPortal.secPayments(el); break;
+      case 'chat': ClientPortal.secChat(el); break;
+      case 'support': ClientPortal.secSupport(el); break;
+      case 'feedback': ClientPortal.secFeedback(el); break;
+      case 'notifications': ClientPortal.secNotifications(el); break;
+      case 'agreement': ClientPortal.secAgreement(el); break;
+      case 'settings': ClientPortal.secSettings(el); break;
+      default: ClientPortal.secOverview(el);
+    }
+  },
+
+  secOverview: function (el) {
+    App.api('dashboard.client', {}).then(function (d) {
+      var k = d.kpis;
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:16px;"><h2>Client Overview</h2><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">+ New Service Inquiry</a></div>' +
+        '<div class="grid grid-3" style="margin-bottom:18px;">' +
+          '<div class="card kpi-card"><div class="kpi-label">Active Projects</div><div class="kpi-value">' + k.activeProjects + '</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Pending Quotations</div><div class="kpi-value">' + k.pendingQuotations + '</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Outstanding Balance</div><div class="kpi-value">' + App.money(k.outstandingBalance) + '</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Open Inquiries</div><div class="kpi-value">' + k.openInquiries + '</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Unread Messages</div><div class="kpi-value">' + k.unreadMessages + '</div></div>' +
+          '<div class="card kpi-card"><div class="kpi-label">Open Support Tickets</div><div class="kpi-value">' + k.openTickets + '</div></div>' +
+        '</div>' +
+        '<div class="grid grid-2">' +
+          '<div class="card"><h3>Recent Projects</h3>' + (d.recentProjects.length ? d.recentProjects.map(function (p) {
+            return '<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);"><span><strong>' + App.esc(p.projectCode) + '</strong> ' + App.esc(p.projectName) + '</span><span>' + App.badge(p.status) + ' ' + p.progressPercent + '%</span></div>';
+          }).join('') : '<p class="text-muted">No projects yet. Submit an inquiry to get started.</p>') + '</div>' +
+          '<div class="card"><h3>Recent Invoices</h3>' + (d.recentInvoices.length ? d.recentInvoices.map(function (inv) {
+            return '<div class="flex-between" style="padding:8px 0;border-bottom:1px solid var(--border);"><span><strong>' + App.esc(inv.invoiceNumber) + '</strong> ' + App.money(inv.totalAmount) + '</span>' + App.badge(inv.status) + '</div>';
+          }).join('') : '<p class="text-muted">No invoices issued yet.</p>') + '</div>' +
+        '</div>';
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+  },
+
+  secProfile: function (el) {
+    App.api('client.detail', {}).then(function (d) {
+      var c = d.client, p = d.profile || {};
+      el.innerHTML = '<div class="card" style="max-width:760px;"><h2>My Business Profile</h2>' +
+        '<p class="text-muted">Client ID: <strong>' + App.esc(c.clientCode) + '</strong> • Registered Email: <strong>' + App.esc(c.email) + '</strong></p>' +
+        '<form onsubmit="ClientPortal.saveProfile(event)">' +
+          '<div class="grid grid-2">' +
+            '<div class="form-group"><label class="form-label">Primary Contact Name</label><input class="form-control" id="cp-name" value="' + App.esc(c.primaryContactName) + '" required /></div>' +
+            '<div class="form-group"><label class="form-label">Company Name</label><input class="form-control" id="cp-company" value="' + App.esc(c.companyName) + '" required /></div>' +
+            '<div class="form-group"><label class="form-label">WhatsApp Number</label><input class="form-control" id="cp-wa" value="' + App.esc(c.whatsapp) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Business Type</label><input class="form-control" id="cp-type" value="' + App.esc(p.businessType) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Address</label><input class="form-control" id="cp-addr" value="' + App.esc(p.address) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">City</label><input class="form-control" id="cp-city" value="' + App.esc(p.city) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">State</label><input class="form-control" id="cp-state" value="' + App.esc(p.state) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Country</label><input class="form-control" id="cp-country" value="' + App.esc(p.country) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">GST Number</label><input class="form-control" id="cp-gst" value="' + App.esc(p.gstNumber) + '" /></div>' +
+            '<div class="form-group"><label class="form-label">Website</label><input class="form-control" id="cp-web" value="' + App.esc(p.website) + '" /></div>' +
+          '</div>' +
+          '<button class="btn btn-primary" type="submit">Save Profile Changes</button>' +
+        '</form></div>';
+    });
+  },
+
+  saveProfile: function (e) {
+    e.preventDefault();
+    App.api('client.updateProfile', {
+      primaryContactName: document.getElementById('cp-name').value,
+      companyName: document.getElementById('cp-company').value,
+      whatsapp: document.getElementById('cp-wa').value,
+      businessType: document.getElementById('cp-type').value,
+      address: document.getElementById('cp-addr').value,
+      city: document.getElementById('cp-city').value,
+      state: document.getElementById('cp-state').value,
+      country: document.getElementById('cp-country').value,
+      gstNumber: document.getElementById('cp-gst').value,
+      website: document.getElementById('cp-web').value
+    }).then(function (res) {
+      App.state.client = res.client;
+      App.toast('Profile updated', 'success');
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  secMyServices: function (el) {
+    App.api('inquiry.list', {}).then(function (inqs) {
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>My Service Inquiries</h2><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">+ New Inquiry</a></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Service</th><th>Plan</th><th>Billing</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
+        (inqs.length ? inqs.map(function (i) {
+          return '<tr><td><strong>' + App.esc(i.inquiryCode) + '</strong></td><td>' + App.esc(i.serviceName) + '</td><td>' + App.esc(i.planName) + '</td><td>' + App.esc(i.billingCycle) + '</td><td>' + App.badge(i.status) + '</td><td>' + App.date(i.createdAt) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No inquiries yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secExploreServices: function (el, showTable) {
+    App.api('service.list', {}).then(function (svcs) {
+      if (showTable) {
+        el.innerHTML = '<h2>Pricing & Plans</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Service</th><th>Basic</th><th>Standard</th><th>Premium</th><th>Action</th></tr></thead><tbody>' +
+          svcs.map(function (s) {
+            var m = {}; (s.plans || []).forEach(function (p) { m[p.planTier] = p; });
+            return '<tr><td><strong>' + App.esc(s.name) + '</strong></td><td>' + (m.Basic ? App.money(m.Basic.oneTimePrice) : '—') + '</td><td>' + (m.Standard ? App.money(m.Standard.oneTimePrice) : '—') + '</td><td>' + (m.Premium ? App.money(m.Premium.oneTimePrice) : '—') + '</td><td><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Inquire</a></td></tr>';
+          }).join('') + '</tbody></table></div>';
+      } else {
+        el.innerHTML = '<h2>Explore Services</h2><div class="grid grid-3" style="margin-top:14px;">' +
+          svcs.map(function (s) {
+            return '<div class="card"><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin-top:8px;">' + App.esc(s.name) + '</h3><p>' + App.esc(s.summary) + '</p><a class="btn btn-primary btn-sm" href="#/portal/new-inquiry">Request Service</a></div>';
+          }).join('') + '</div>';
+      }
+    });
+  },
+
+  secNewInquiry: function (el) {
+    Promise.all([App.api('service.list', {}), App.api('client.detail', {})]).then(function (res) {
+      var svcs = res[0], detail = res[1], c = detail.client;
+      window._vgtServices = svcs;
+      var svcOpts = svcs.map(function (s) { return '<option value="' + App.esc(s.id) + '">' + App.esc(s.name) + '</option>'; }).join('');
+      el.innerHTML = '<div class="card" style="max-width:740px;"><h2>Submit New Service Inquiry</h2>' +
+        '<div style="background:var(--bg-subtle);padding:12px;border-radius:8px;margin-bottom:14px;">' +
+          '<strong>Auto-Linked Profile:</strong> ' + App.esc(c.companyName) + ' (' + App.esc(c.clientCode) + ') • ' + App.esc(c.email) + ' • MSA: ' + App.badge(c.agreementStatus) +
+        '</div>' +
+        '<form onsubmit="ClientPortal.submitInquiry(event)">' +
+          '<div class="grid grid-2">' +
+            '<div class="form-group"><label class="form-label">Select Service *</label><select class="form-control" id="inq-svc" onchange="ClientPortal.onServiceChange()">' + svcOpts + '</select></div>' +
+            '<div class="form-group"><label class="form-label">Select Plan</label><select class="form-control" id="inq-plan"></select></div>' +
+            '<div class="form-group"><label class="form-label">Billing Cycle</label><select class="form-control" id="inq-cycle"><option value="oneTime">One-Time</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select></div>' +
+            '<div class="form-group"><label class="form-label">Attachments (Optional)</label><input class="form-control" type="file" id="inq-files" multiple /></div>' +
+          '</div>' +
+          '<div class="form-group"><label class="form-label">Project Requirements *</label><textarea class="form-control" id="inq-req" required placeholder="Describe your goals, timeline, and scope..."></textarea></div>' +
+          '<button class="btn btn-primary" type="submit" id="inq-btn">Submit Inquiry</button>' +
+        '</form></div>';
+      ClientPortal.onServiceChange();
+    });
+  },
+
+  onServiceChange: function () {
+    var svcId = document.getElementById('inq-svc').value;
+    var svc = (window._vgtServices || []).filter(function (s) { return s.id === svcId; })[0];
+    var planSel = document.getElementById('inq-plan');
+    if (!svc || !planSel) return;
+    planSel.innerHTML = (svc.plans || []).map(function (p) {
+      return '<option value="' + App.esc(p.id) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
+    }).join('') + '<option value="">Custom Plan</option>';
+  },
+
+  submitInquiry: function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('inq-btn');
+    btn.disabled = true; btn.textContent = 'Submitting...';
+    var filesInput = document.getElementById('inq-files');
+    var fp = [];
+    if (filesInput && filesInput.files) {
+      for (var i = 0; i < filesInput.files.length; i++) fp.push(App.readFileBase64(filesInput.files[i]));
+    }
+    Promise.all(fp).then(function (atts) {
+      return App.api('inquiry.create', {
+        serviceId: document.getElementById('inq-svc').value,
+        planId: document.getElementById('inq-plan').value,
+        billingCycle: document.getElementById('inq-cycle').value,
+        requirements: document.getElementById('inq-req').value,
+        attachments: atts
+      });
+    }).then(function (inq) {
+      App.toast('Inquiry submitted: ' + inq.inquiryCode, 'success');
+      window.location.hash = '#/portal/my-services';
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Submit Inquiry';
+    });
+  },
+
+  secQuotations: function (el) {
+    App.api('quotation.list', {}).then(function (quotes) {
+      el.innerHTML = '<h2>My Quotations</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Title</th><th>Total</th><th>Valid Until</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+        (quotes.length ? quotes.map(function (q) {
+          var actions = '<button class="btn btn-sm" onclick="ClientPortal.viewQuotation(\'' + App.esc(q.id) + '\')">View</button>';
+          return '<tr><td><strong>' + App.esc(q.quotationCode) + '</strong></td><td>' + App.esc(q.title) + '</td><td>' + App.money(q.totalAmount) + '</td><td>' + App.date(q.validUntil) + '</td><td>' + App.badge(q.status) + '</td><td>' + actions + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No quotations yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  viewQuotation: function (quotationId) {
+    App.api('quotation.detail', { quotationId: quotationId }).then(function (d) {
+      var q = d.quotation;
+      var rows = (d.items || []).map(function (it) {
+        return '<tr><td>' + App.esc(it.description) + '</td><td>' + it.quantity + '</td><td>' + App.money(it.unitPrice) + '</td><td>' + App.money(it.lineTotal) + '</td></tr>';
+      }).join('');
+      var actionBtns = (q.status === 'Sent' || q.status === 'Viewed' || q.status === 'Changes Requested')
+        ? '<div class="flex-row" style="margin-top:16px;">' +
+            '<button class="btn btn-primary" onclick="ClientPortal.respondQuote(\'' + q.id + '\',\'Accept\')">Accept & Start Project</button>' +
+            '<button class="btn" onclick="ClientPortal.respondQuotePrompt(\'' + q.id + '\',\'Request Changes\')">Request Changes</button>' +
+            '<button class="btn btn-danger" onclick="ClientPortal.respondQuotePrompt(\'' + q.id + '\',\'Reject\')">Reject</button>' +
+          '</div>'
+        : '';
+      App.openModal('Quotation ' + q.quotationCode,
+        '<p><strong>Title:</strong> ' + App.esc(q.title) + ' • ' + App.badge(q.status) + '</p>' +
+        '<div class="table-wrap"><table><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p style="margin-top:12px;"><strong>Subtotal:</strong> ' + App.money(q.subtotal) + ' | <strong>Tax (' + q.taxRate + '%):</strong> ' + App.money(q.taxAmount) + ' | <strong>Total: ' + App.money(q.totalAmount) + '</strong></p>' +
+        '<p class="text-muted">Payment Terms: ' + App.esc(q.paymentTerms) + '</p>' + actionBtns
+      );
+    });
+  },
+
+  respondQuote: function (quotationId, decision, feedback) {
+    App.api('quotation.respond', { quotationId: quotationId, decision: decision, feedback: feedback || '' }).then(function () {
+      App.toast('Quotation ' + decision + ' recorded', 'success');
+      App.closeModal();
+      ClientPortal.secQuotations(document.getElementById('portal-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  respondQuotePrompt: function (quotationId, decision) {
+    var reason = prompt('Please enter details / reason for: ' + decision);
+    if (reason === null) return;
+    ClientPortal.respondQuote(quotationId, decision, reason);
+  },
+
+  secProjects: function (el) {
+    App.api('project.list', {}).then(function (projects) {
+      el.innerHTML = '<h2>My Projects</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Project</th><th>Service</th><th>Progress</th><th>Status</th><th>Delivery</th></tr></thead><tbody>' +
+        (projects.length ? projects.map(function (p) {
+          return '<tr><td><strong>' + App.esc(p.projectCode) + '</strong></td><td>' + App.esc(p.projectName) + '</td><td>' + App.esc(p.serviceName) + '</td><td>' + p.progressPercent + '%</td><td>' + App.badge(p.status) + '</td><td>' + App.date(p.expectedDelivery) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No projects yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secTasks: function (el) {
+    App.api('task.list', {}).then(function (tasks) {
+      el.innerHTML = '<h2>My Tasks & Milestones</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Task</th><th>Priority</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+        (tasks.length ? tasks.map(function (t) {
+          return '<tr><td><strong>' + App.esc(t.taskCode) + '</strong></td><td>' + App.esc(t.title) + '</td><td>' + App.esc(t.priority) + '</td><td>' + App.date(t.dueDate) + '</td><td>' + App.badge(t.status) + '</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="text-muted">No tasks yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secDocuments: function (el) {
+    App.api('client.detail', {}).then(function (d) {
+      var docs = d.documents || [];
+      el.innerHTML = '<h2>My Documents Vault</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>File Name</th><th>Category</th><th>Status</th><th>Uploaded</th><th>Action</th></tr></thead><tbody>' +
+        (docs.length ? docs.map(function (doc) {
+          var dl = doc.uploadStatus === 'Verified' ? '<button class="btn btn-sm" onclick="App.downloadDocument(\'' + App.esc(doc.id) + '\')">Download</button>' : '<span class="text-muted">Pending</span>';
+          return '<tr><td><strong>' + App.esc(doc.fileName) + '</strong></td><td>' + App.esc(doc.categoryFolder) + '</td><td>' + App.badge(doc.uploadStatus) + '</td><td>' + App.date(doc.createdAt) + '</td><td>' + dl + '</td></tr>';
+        }).join('') : '<tr><td colspan="5" class="text-muted">No documents uploaded yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secInvoices: function (el) {
+    App.api('invoice.list', {}).then(function (invs) {
+      el.innerHTML = '<h2>My Invoices</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Invoice #</th><th>Total</th><th>Paid</th><th>Balance</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+        (invs.length ? invs.map(function (i) {
+          return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.date(i.dueDate) + '</td><td>' + App.badge(i.status) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No invoices yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secPayments: function (el) {
+    App.api('payment.list', {}).then(function (pays) {
+      el.innerHTML = '<h2>My Payment History</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Receipt #</th><th>Amount</th><th>Method</th><th>Ref</th><th>Date</th><th>Status</th></tr></thead><tbody>' +
+        (pays.length ? pays.map(function (p) {
+          return '<tr><td><strong>' + App.esc(p.receiptNumber) + '</strong></td><td>' + App.money(p.amount) + '</td><td>' + App.esc(p.paymentMethod) + '</td><td>' + App.esc(p.transactionRef) + '</td><td>' + App.date(p.paymentDate) + '</td><td>' + App.badge(p.status) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No payments recorded yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  secChat: function (el) {
+    el.innerHTML = '<div class="flex-between" style="margin-bottom:12px;"><h2>Chat with Vertex Global Tech</h2><button class="btn btn-primary btn-sm" onclick="ClientPortal.startChat()">+ Start / Open Chat</button></div>' +
+      '<div class="chat-layout"><div class="chat-list" id="c-chat-list"></div><div class="chat-thread"><div class="chat-messages" id="c-chat-msgs"><p class="text-muted">Select a conversation</p></div>' +
+      '<form class="chat-composer" onsubmit="ClientPortal.sendChat(event)"><input class="form-control" id="c-chat-input" placeholder="Type a message..." /><input type="file" id="c-chat-file" style="max-width:170px;" /><button class="btn btn-primary" type="submit">Send</button></form></div></div>';
+    ClientPortal.loadChatList();
+    var interval = (App.state.publicConfig && App.state.publicConfig.company && App.state.publicConfig.company.chatPollIntervalMs) || 8000;
+    App.state.pollTimer = setInterval(function () {
+      if (ClientPortal._activeConvId) ClientPortal.loadMessages(ClientPortal._activeConvId, true);
+    }, interval);
+  },
+
+  startChat: function () {
+    App.api('chat.createClientConv', {}).then(function (conv) {
+      ClientPortal._activeConvId = conv.id;
+      ClientPortal.loadChatList();
+    });
+  },
+
+  loadChatList: function () {
+    App.api('chat.listConversations', { type: 'client_admin' }).then(function (convs) {
+      var listEl = document.getElementById('c-chat-list');
+      if (!listEl) return;
+      if (!convs.length) { listEl.innerHTML = '<div style="padding:14px;" class="text-muted">No conversations yet. Click "+ Start / Open Chat".</div>'; return; }
+      if (!ClientPortal._activeConvId) ClientPortal._activeConvId = convs[0].id;
+      listEl.innerHTML = convs.map(function (c) {
+        return '<button type="button" class="nav-item ' + (ClientPortal._activeConvId === c.id ? 'active' : '') + '" onclick="ClientPortal.selectConv(\'' + c.id + '\')">' +
+          '<div style="flex:1;min-width:0;"><div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + App.esc(c.subject) + '</div>' +
+          '<div class="text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + App.esc(c.lastMessagePreview || 'No messages') + '</div></div>' +
+          (c.unreadCount ? '<span class="badge badge-info">' + c.unreadCount + '</span>' : '') +
+        '</button>';
+      }).join('');
+      if (ClientPortal._activeConvId) ClientPortal.loadMessages(ClientPortal._activeConvId);
+    });
+  },
+
+  selectConv: function (convId) {
+    ClientPortal._activeConvId = convId;
+    ClientPortal.loadChatList();
+  },
+
+  loadMessages: function (convId, silent) {
+    App.api('chat.getMessages', { conversationId: convId }).then(function (msgs) {
+      var box = document.getElementById('c-chat-msgs');
+      if (!box) return;
+      box.innerHTML = msgs.length ? msgs.map(function (m) {
+        var mine = m.senderId === App.state.user.id;
+        var atts = (m.attachments || []).map(function (a) {
+          return '<div><a href="javascript:void(0)" onclick="App.downloadDocument(\'' + a.documentId + '\')" style="color:inherit;text-decoration:underline;">Attachment: ' + App.esc(a.fileName) + '</a></div>';
+        }).join('');
+        return '<div class="chat-bubble ' + (mine ? 'mine' : '') + '"><div class="text-muted" style="font-size:11px;">' + App.esc(m.senderName) + ' • ' + App.date(m.createdAt) + '</div><div>' + App.esc(m.body) + '</div>' + atts + '</div>';
+      }).join('') : '<p class="text-muted">No messages yet. Say hello!</p>';
+      box.scrollTop = box.scrollHeight;
+      if (!silent) App.api('chat.markRead', { conversationId: convId });
+    });
+  },
+
+  sendChat: function (e) {
+    e.preventDefault();
+    if (!ClientPortal._activeConvId) { App.toast('Start or select a conversation first', 'error'); return; }
+    var input = document.getElementById('c-chat-input');
+    var fileEl = document.getElementById('c-chat-file');
+    var fp = (fileEl && fileEl.files && fileEl.files[0]) ? [App.readFileBase64(fileEl.files[0])] : [];
+    Promise.all(fp).then(function (atts) {
+      return App.api('chat.sendMessage', {
+        conversationId: ClientPortal._activeConvId,
+        body: input.value,
+        attachments: atts,
+        idempotencyKey: 'MSG_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)
+      });
+    }).then(function () {
+      input.value = '';
+      if (fileEl) fileEl.value = '';
+      ClientPortal.loadMessages(ClientPortal._activeConvId);
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  secSupport: function (el) {
+    App.api('support.list', {}).then(function (tickets) {
+      el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Support Tickets</h2><button class="btn btn-primary btn-sm" onclick="ClientPortal.openTicketModal()">+ New Ticket</button></div>' +
+        '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Subject</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
+        (tickets.length ? tickets.map(function (t) {
+          return '<tr><td><strong>' + App.esc(t.ticketCode) + '</strong></td><td><a href="javascript:void(0)" onclick="ClientPortal.viewTicket(\'' + t.id + '\')">' + App.esc(t.subject) + '</a></td><td>' + App.esc(t.category) + '</td><td>' + App.esc(t.priority) + '</td><td>' + App.badge(t.status) + '</td><td>' + App.date(t.createdAt) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted">No support tickets yet.</td></tr>') +
+        '</tbody></table></div>';
+    });
+  },
+
+  openTicketModal: function () {
+    App.openModal('New Support Ticket',
+      '<form onsubmit="ClientPortal.createTicket(event)">' +
+      '<div class="form-group"><label class="form-label">Subject *</label><input class="form-control" id="tk-sub" required /></div>' +
+      '<div class="grid grid-2">' +
+        '<div class="form-group"><label class="form-label">Category</label><select class="form-control" id="tk-cat"><option>Technical</option><option>Billing</option><option>Project</option><option>General</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Priority</label><select class="form-control" id="tk-pri"><option>Low</option><option selected>Medium</option><option>High</option><option>Urgent</option></select></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">Description *</label><textarea class="form-control" id="tk-desc" required></textarea></div>' +
+      '<button class="btn btn-primary" type="submit">Submit Ticket</button></form>'
+    );
+  },
+
+  createTicket: function (e) {
+    e.preventDefault();
+    App.api('support.create', {
+      subject: document.getElementById('tk-sub').value,
+      category: document.getElementById('tk-cat').value,
+      priority: document.getElementById('tk-pri').value,
+      description: document.getElementById('tk-desc').value
+    }).then(function (t) {
+      App.toast('Ticket created: ' + t.ticketCode, 'success');
+      App.closeModal();
+      ClientPortal.secSupport(document.getElementById('portal-content'));
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  },
+
+  viewTicket: function (ticketId) {
+    App.api('support.detail', { ticketId: ticketId }).then(function (d) {
+      var msgs = (d.messages || []).map(function (m) {
+        return '<div class="card" style="margin-bottom:8px;padding:10px;"><strong>' + App.esc(m.senderName) + '</strong> <span class="text-muted">' + App.date(m.createdAt) + '</span><p style="margin:4px 0 0;">' + App.esc(m.body) + '</p></div>';
+      }).join('');
+      App.openModal(d.ticket.ticketCode + ' — ' + d.ticket.subject,
+        '<p>' + App.badge(d.ticket.status) + ' • Priority: ' + App.esc(d.ticket.priority) + '</p>' + msgs +
+        '<form onsubmit="ClientPortal.replyTicket(event,\'' + ticketId + '\')" style="margin-top:12px;">' +
+          '<div class="form-group"><textarea class="form-control" id="tk-reply" placeholder="Add a reply..." required></textarea></div>' +
+          '<button class="btn btn-primary" type="submit">Send Reply</button></form>'
+      );
+    });
+  },
+
+  replyTicket: function (e, ticketId) {
+    e.preventDefault();
+    App.api('support.reply', { ticketId: ticketId, body: document.getElementById('tk-reply').value }).then(function () {
+      App.toast('Reply sent', 'success');
+      ClientPortal.viewTicket(ticketId);
+    });
+  },
+
+  secFeedback: function (el) {
+    App.api('feedback.list', {}).then(function (list) {
+      el.innerHTML = '<div class="grid grid-2">' +
+        '<div class="card"><h2>Share Feedback</h2><p class="text-muted">Optional — your feedback helps us improve. You may skip this anytime.</p>' +
+        '<form onsubmit="ClientPortal.submitFeedback(event)">' +
+          '<div class="grid grid-2">' +
+            '<div class="form-group"><label class="form-label">Overall Rating (1-5)</label><input class="form-control" type="number" min="1" max="5" value="5" id="fb-overall" /></div>' +
+            '<div class="form-group"><label class="form-label">Service Rating (1-5)</label><input class="form-control" type="number" min="1" max="5" value="5" id="fb-service" /></div>' +
+            '<div class="form-group"><label class="form-label">Communication (1-5)</label><input class="form-control" type="number" min="1" max="5" value="5" id="fb-comm" /></div>' +
+            '<div class="form-group"><label class="form-label">Delivery (1-5)</label><input class="form-control" type="number" min="1" max="5" value="5" id="fb-deliv" /></div>' +
+          '</div>' +
+          '<div class="form-group"><label class="form-label">Comments</label><textarea class="form-control" id="fb-comments"></textarea></div>' +
+          '<div class="form-group"><label><input type="checkbox" id="fb-consent" /> I consent to publish this as a testimonial (optional)</label></div>' +
+          '<button class="btn btn-primary" type="submit">Submit Feedback</button>' +
+        '</form></div>' +
+        '<div class="card"><h3>Submitted Feedback</h3>' + (list.length ? list.map(function (f) {
+          return '<div style="padding:8px 0;border-bottom:1px solid var(--border);"><strong>' + f.overallRating + '/5 ★</strong> ' + App.badge(f.status) + '<p style="margin:4px 0;">' + App.esc(f.comments) + '</p></div>';
+        }).join('') : '<p class="text-muted">No feedback submitted yet.</p>') + '</div></div>';
+    });
+  },
+
+  submitFeedback: function (e) {
+    e.preventDefault();
+    App.api('feedback.submit', {
+      overallRating: document.getElementById('fb-overall').value,
+      serviceRating: document.getElementById('fb-service').value,
+      communicationRating: document.getElementById('fb-comm').value,
+      deliveryRating: document.getElementById('fb-deliv').value,
+      comments: document.getElementById('fb-comments').value,
+      testimonialConsent: document.getElementById('fb-consent').checked
+    }).then(function () {
+      App.toast('Thank you for your feedback!', 'success');
+      ClientPortal.secFeedback(document.getElementById('portal-content'));
+    });
+  },
+
+  secNotifications: function (el) {
+    App.api('notifications.list', {}).then(function (list) {
+      el.innerHTML = '<h2>Notifications</h2><div class="card" style="margin-top:14px;">' +
+        (list.length ? list.map(function (n) {
+          return '<div class="flex-between" style="padding:10px 0;border-bottom:1px solid var(--border);"><div><strong>' + App.esc(n.title) + '</strong><p style="margin:2px 0;">' + App.esc(n.message) + '</p><span class="text-muted">' + App.date(n.createdAt) + '</span></div>' +
+            (n.isRead === 'true' ? '<span class="badge">Read</span>' : '<button class="btn btn-sm" onclick="ClientPortal.markNotifRead(\'' + n.id + '\')">Mark Read</button>') + '</div>';
+        }).join('') : '<p class="text-muted">No notifications yet.</p>') + '</div>';
+    });
+  },
+
+  markNotifRead: function (id) {
+    App.api('notifications.markRead', { notificationId: id }).then(function () {
+      ClientPortal.secNotifications(document.getElementById('portal-content'));
+    });
+  },
+
+  secAgreement: function (el) {
+    Promise.all([App.api('agreement.getActive', {}), App.api('client.detail', {})]).then(function (res) {
+      var activeVer = res[0], detail = res[1];
+      var accepted = detail.agreements && detail.agreements.length ? detail.agreements[0] : null;
+      if (accepted) {
+        el.innerHTML = '<div class="card" style="max-width:840px;"><h2>Master Service Agreement</h2>' +
+          '<div class="badge badge-success">Accepted v' + App.esc(accepted.versionNumber) + '</div>' +
+          '<p style="margin-top:10px;"><strong>Signed By:</strong> ' + App.esc(accepted.signerName) + ' (' + App.esc(accepted.signerEmail) + ') on ' + App.date(accepted.acceptedAt) + '</p>' +
+          '<p class="text-muted">Document Hash: ' + App.esc(accepted.documentHash) + '</p>' +
+          '<div style="border:1px solid var(--border);padding:16px;border-radius:8px;margin-top:12px;">' + (activeVer ? activeVer.contentHtml : '') + '</div></div>';
+      } else {
+        el.innerHTML = '<div class="card" style="max-width:840px;"><h2>Review & Accept Master Service Agreement</h2>' +
+          '<p class="text-muted">You only need to accept this Master Service Agreement once. All future services will reference this agreement.</p>' +
+          '<div style="border:1px solid var(--border);padding:18px;border-radius:8px;max-height:360px;overflow-y:auto;background:var(--bg-canvas);margin:14px 0;">' + (activeVer ? activeVer.contentHtml : '') + '</div>' +
+          '<form onsubmit="ClientPortal.acceptAgreement(event)">' +
+            '<div class="form-group"><label class="form-label">Authorized Signer Full Name *</label><input class="form-control" id="msa-signer" value="' + App.esc(App.state.user.fullName) + '" required /></div>' +
+            '<div class="form-group"><label><input type="checkbox" id="msa-consent" required /> I have read, understood, and electronically accept the Vertex Global Tech Master Service Agreement on behalf of my organization.</label></div>' +
+            '<button class="btn btn-primary" type="submit" id="msa-btn">Accept Master Service Agreement</button>' +
+          '</form></div>';
+      }
+    });
+  },
+
+  acceptAgreement: function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('msa-btn');
+    btn.disabled = true; btn.textContent = 'Recording Acceptance & Generating PDF...';
+    App.api('agreement.accept', {
+      signerName: document.getElementById('msa-signer').value,
+      consentAccepted: document.getElementById('msa-consent').checked,
+      userAgent: navigator.userAgent
+    }).then(function (res) {
+      App.state.client = res.client;
+      App.toast('Master Service Agreement accepted! Account is now Active.', 'success');
+      window.location.hash = '#/portal/overview';
+    }).catch(function (err) {
+      App.toast(err.message, 'error');
+      btn.disabled = false; btn.textContent = 'Accept Master Service Agreement';
+    });
+  },
+
+  secSettings: function (el) {
+    el.innerHTML = '<div class="card" style="max-width:480px;"><h2>Account Settings</h2>' +
+      '<form onsubmit="ClientPortal.changePass(event)">' +
+        '<div class="form-group"><label class="form-label">Current Password</label><input class="form-control" type="password" id="cs-cur" required /></div>' +
+        '<div class="form-group"><label class="form-label">New Password (8+ chars)</label><input class="form-control" type="password" minlength="8" id="cs-new" required /></div>' +
+        '<button class="btn btn-primary" type="submit">Update Password</button>' +
+      '</form></div>';
+  },
+
+  changePass: function (e) {
+    e.preventDefault();
+    App.api('auth.changePassword', {
+      currentPassword: document.getElementById('cs-cur').value,
+      newPassword: document.getElementById('cs-new').value
+    }).then(function () {
+      App.toast('Password updated. Please sign in again.', 'success');
+      App.clearSession();
+      window.location.hash = '#/login';
+    }).catch(function (err) { App.toast(err.message, 'error'); });
+  }
+};
+</script>
