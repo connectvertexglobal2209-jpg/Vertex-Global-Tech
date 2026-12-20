@@ -126,7 +126,7 @@ var AdminStaff = {
         '<button class="btn btn-sm" onclick="App.exportCsv(\'clients.csv\', window._vgtClients)">Export CSV</button></div></div>' +
         '<div class="table-wrap"><table><thead><tr><th>Client ID</th><th>Company</th><th>Contact</th><th>Email / Mobile</th><th>MSA</th><th>Status</th><th>Action</th></tr></thead><tbody id="cl-tbody"></tbody></table></div>';
       AdminStaff.renderClientRows(clients);
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   filterClients: function () {
@@ -198,7 +198,7 @@ var AdminStaff = {
               '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteService(\'' + s.id + '\',\'' + App.esc(s.name) + '\')">Delete</button>' +
             '</td></tr>';
         }).join('') + '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   openServiceModal: function (serviceId) {
@@ -317,7 +317,7 @@ var AdminStaff = {
             '<td><button class="btn btn-sm btn-primary" onclick="AdminStaff.openQuoteModal(\'' + i.clientId + '\',\'' + i.id + '\',\'' + App.esc(i.serviceName) + '\',\'' + i.serviceId + '\')">Create Quote</button></td></tr>';
         }).join('') : '<tr><td colspan="6" class="text-muted">No inquiries yet.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   secQuotations: function (el) {
@@ -328,7 +328,7 @@ var AdminStaff = {
           return '<tr><td><strong>' + App.esc(q.quotationCode) + '</strong></td><td>' + App.esc(q.title) + '</td><td>' + App.money(q.totalAmount) + '</td><td>' + App.date(q.validUntil) + '</td><td>' + App.badge(q.status) + '</td></tr>';
         }).join('') : '<tr><td colspan="5" class="text-muted">No quotations yet.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   openQuoteModal: function (clientId, inquiryId, serviceName, serviceId) {
@@ -376,7 +376,7 @@ var AdminStaff = {
             '<td><button class="btn btn-sm" onclick="AdminStaff.editProject(\'' + p.id + '\',\'' + p.status + '\',' + p.progressPercent + ')">Update</button></td></tr>';
         }).join('') : '<tr><td colspan="7" class="text-muted">No projects yet.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   editProject: function (projectId, status, progress) {
@@ -415,7 +415,7 @@ var AdminStaff = {
             '<td><button class="btn btn-sm" onclick="AdminStaff.completeTask(\'' + t.id + '\')">Mark Completed</button></td></tr>';
         }).join('') : '<tr><td colspan="6" class="text-muted">No tasks yet.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   openTaskModal: function () {
@@ -547,7 +547,7 @@ var AdminStaff = {
           return '<tr><td><strong>' + App.esc(j.fileName) + '</strong></td><td>' + App.esc(j.targetFolderKey) + '</td><td>' + j.retryCount + '</td><td>' + App.badge(j.status) + '</td><td class="text-muted">' + App.esc(j.lastError) + '</td><td>' + retryBtn + '</td></tr>';
         }).join('') : '<tr><td colspan="6" class="text-muted">No upload jobs recorded.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   processDriveQueue: function () {
@@ -574,7 +574,7 @@ var AdminStaff = {
           return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + payBtn + '</td></tr>';
         }).join('') : '<tr><td colspan="7" class="text-muted">No invoices yet.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   openInvoiceModal: function () {
@@ -637,7 +637,7 @@ var AdminStaff = {
             '<td><button class="btn btn-sm" onclick="ClientPortal.viewTicket(\'' + t.id + '\')">Open</button></td></tr>';
         }).join('') : '<tr><td colspan="5" class="text-muted">No support tickets.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   secFeedback: function (el) {
@@ -647,7 +647,7 @@ var AdminStaff = {
           return '<tr><td><strong>' + f.overallRating + '/5 ★</strong></td><td>' + App.esc(f.comments) + '</td><td>' + App.esc(f.testimonialConsent) + '</td><td>' + App.badge(f.status) + '</td></tr>';
         }).join('') : '<tr><td colspan="4" class="text-muted">No feedback yet.</td></tr>') +
         '</tbody></table></div>';
-    });
+    }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
   },
 
   secReports: function (el) {

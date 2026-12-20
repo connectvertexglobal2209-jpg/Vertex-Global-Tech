@@ -159,7 +159,7 @@ var ClientService = {
   },
 
   listClients: function (user, filters) {
-    Security.requireAuth(null); // caller already authenticated via router
+    if (!Security.isStaff(user)) throw new Error('FORBIDDEN: Staff access required.');
     var all = Repo.findAll('Clients', null, { sortBy: 'createdAt', sortDir: 'desc' });
     var profiles = Repo.findAll('ClientProfiles');
     var profileByClient = {};

@@ -38,6 +38,8 @@ function runAllTests() {
     var dash = apiCall('dashboard.admin', {}, adminToken);
     assert(dash.ok, 'Admin dashboard failed');
     assert(dash.data.kpis.totalClients === 0, 'Expected 0 clients initially');
+    var cl = apiCall('client.list', {}, adminToken);
+    assert(cl.ok, 'client.list failed: ' + cl.error);
   });
 
   test('3. Client Registration & Duplicate Prevention', function () {
