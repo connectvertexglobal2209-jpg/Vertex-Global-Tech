@@ -301,6 +301,24 @@ var PublicSite = {
     }).catch(function (err) { App.toast(err.message, 'error'); });
   },
 
+  countryCodeSelect: function (id) {
+    var codes = [
+      ['+91', '+91 (IN)'],
+      ['+1', '+1 (US/CA)'],
+      ['+44', '+44 (UK)'],
+      ['+971', '+971 (UAE)'],
+      ['+61', '+61 (AU)'],
+      ['+65', '+65 (SG)'],
+      ['+49', '+49 (DE)'],
+      ['+966', '+966 (SA)'],
+      ['+974', '+974 (QA)'],
+      ['+33', '+33 (FR)']
+    ];
+    return '<select class="form-control" id="' + id + '" style="width:128px;flex-shrink:0;">' +
+      codes.map(function (c) { return '<option value="' + c[0] + '">' + c[1] + '</option>'; }).join('') +
+      '</select>';
+  },
+
   viewRegister: function () {
     return '<section class="pub-container"><div class="card" style="max-width:780px;margin:0 auto;">' +
       '<h2>One-Time Client Registration</h2>' +
@@ -311,8 +329,8 @@ var PublicSite = {
           '<div class="form-group"><label class="form-label">Company Name *</label><input class="form-control" id="reg-company" required /></div>' +
           '<div class="form-group"><label class="form-label">Business Type *</label><input class="form-control" id="reg-type" placeholder="e.g. Private Limited, LLP, Proprietorship" required /></div>' +
           '<div class="form-group"><label class="form-label">Email Address *</label><input class="form-control" type="email" id="reg-email" required /></div>' +
-          '<div class="form-group"><label class="form-label">Mobile Number *</label><input class="form-control" id="reg-mobile" required /></div>' +
-          '<div class="form-group"><label class="form-label">WhatsApp Number</label><input class="form-control" id="reg-whatsapp" /></div>' +
+          '<div class="form-group"><label class="form-label">Mobile Number *</label><div class="flex-row" style="flex-wrap:nowrap;">' + PublicSite.countryCodeSelect('reg-mobile-code') + '<input class="form-control" id="reg-mobile" placeholder="9876543210" required /></div></div>' +
+          '<div class="form-group"><label class="form-label">WhatsApp Number</label><div class="flex-row" style="flex-wrap:nowrap;">' + PublicSite.countryCodeSelect('reg-wa-code') + '<input class="form-control" id="reg-whatsapp" placeholder="9876543210" /></div></div>' +
           '<div class="form-group"><label class="form-label">Address *</label><input class="form-control" id="reg-address" required /></div>' +
           '<div class="form-group"><label class="form-label">City *</label><input class="form-control" id="reg-city" required /></div>' +
           '<div class="form-group"><label class="form-label">State *</label><input class="form-control" id="reg-state" required /></div>' +
@@ -347,13 +365,19 @@ var PublicSite = {
       : Promise.resolve('');
     Promise.all([Promise.all(filePromises), logoPromise]).then(function (allRes) {
       var docs = allRes[0], logoDataUrl = allRes[1];
+      var rawMob = document.getElementById('reg-mobile').value.trim();
+      var mobCode = document.getElementById('reg-mobile-code') ? document.getElementById('reg-mobile-code').value : '+91';
+      var fullMob = rawMob.indexOf('+') === 0 ? rawMob : (mobCode + rawMob);
+      var rawWa = document.getElementById('reg-whatsapp').value.trim();
+      var waCode = document.getElementById('reg-wa-code') ? document.getElementById('reg-wa-code').value : mobCode;
+      var fullWa = rawWa ? (rawWa.indexOf('+') === 0 ? rawWa : (waCode + rawWa)) : fullMob;
       return App.api('client.register', {
         fullName: document.getElementById('reg-name').value,
         companyName: document.getElementById('reg-company').value,
         businessType: document.getElementById('reg-type').value,
         email: document.getElementById('reg-email').value,
-        mobile: document.getElementById('reg-mobile').value,
-        whatsapp: document.getElementById('reg-whatsapp').value,
+        mobile: fullMob,
+        whatsapp: fullWa,
         address: document.getElementById('reg-address').value,
         city: document.getElementById('reg-city').value,
         state: document.getElementById('reg-state').value,
