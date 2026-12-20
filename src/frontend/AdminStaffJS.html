@@ -25,7 +25,8 @@ var AdminStaff = {
     var navHtml = AdminStaff.navItems.filter(function (it) {
       return App.hasPerm(it.perm);
     }).map(function (it) {
-      return '<button type="button" class="nav-item ' + (section === it.key ? 'active' : '') + '" onclick="window.location.hash=\'#/admin/' + it.key + '\'">' +
+      return '<button type="button" class="nav-item ' + (section === it.key ? 'active' : '') + '" title="' + App.esc(it.label) + '" onclick="window.location.hash=\'#/admin/' + it.key + '\'">' +
+        '<span class="nav-icon">' + App.icon(it.key) + '</span>' +
         '<span class="nav-label">' + App.esc(it.label) + '</span></button>';
     }).join('');
 
