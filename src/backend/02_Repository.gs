@@ -406,6 +406,17 @@ var Repo = {
           { tier: 'Premium', name: 'Premium — Full Automation & Badge Guidance (₹9,999/mo)', price: 9999, monthly: 9999, days: 30, features: ['Everything in Growth', 'Advanced customer journey automation', 'Multiple automated flows & lead nurturing', 'Up to 5,000 marketing messages*', 'Campaign management & optimization', 'Official WhatsApp Green/Blue Badge application guidance*'] }
         ]
       },
+      'meta-ads': {
+        deliveryTimeline: 'Monthly (Campaign Setup & Optimization)',
+        addons: [
+          { name: 'Ad Creative Design Pack (5 Statics + 2 Reels)', price: 2999 },
+          { name: 'Pixel & Conversion API (CAPI) Setup', price: 3999 }
+        ],
+        plans: [
+          { tier: 'Management Only', name: 'Meta Ads Management Only (₹2,000/mo — Ad Budget Separate)', price: 2000, monthly: 2000, days: 30, features: ['Facebook & Instagram Ad Campaign Setup', 'Audience Targeting & Optimization', 'Performance Monitoring & Weekly Check-ins', 'Note: Meta Ad Spend paid externally by client (not included)'] },
+          { tier: 'All-Inclusive', name: 'Meta Ads Growth Plan (₹8,000/mo — GST + Ad Spend Included)', price: 8000, monthly: 8000, days: 30, features: ['AD GST Included + Ad Spend Included + Management Included', 'Facebook & Instagram Lead / Boosting Campaigns', 'Creative Optimization, Targeting & Reporting', 'Dedicated Support'] }
+        ]
+      },
       'google-ads': {
         deliveryTimeline: '15 Days / Monthly (GST + Ad Spend + Management Included)',
         addons: [
