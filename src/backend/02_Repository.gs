@@ -640,7 +640,10 @@ var Repo = {
     }
 
     // 3. Seed Master Service Agreement v1.0 (Full Vertex Global Tech Service Agreement)
-    var msaHtml = '<h2>VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT (v1.0)</h2>' +
+    var msaHtml = '<div style="display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f172a;padding-bottom:14px;margin-bottom:18px;">' +
+      '<img src="https://vertex-global-tech-dist.vercel.app/logo.webp" alt="Vertex Global Tech" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;" />' +
+      '<div><h2 style="margin:0;">VERTEX GLOBAL TECH &mdash; SERVICE AGREEMENT (v1.0)</h2>' +
+      '<div style="font-size:12px;color:#475569;">Global Vision. Vertex Precision. | vertexglobaltech.in | +91 96645 23986 | connectvertexglobal2209@gmail.com</div></div></div>' +
       '<p><strong>Provider:</strong> Vertex Global Tech | Ahmedabad, Gujarat, India | +91 9664523986 | connectvertexglobal2209@gmail.com | vertexglobaltech.in</p>' +
       '<h4>1. SERVICES</h4>' +
       '<p>This Master Service Agreement (&ldquo;Agreement&rdquo;) governs services ordered by Client via approved Quotations/Work Orders, including: Website Development, Mobile App Development, UI/UX Development, Application Development, ERP / Odoo Customization &amp; Implementation, Marketplace Management, VerifyBoost / WhatsApp API Services, Social Media &amp; Digital Marketing, Meta Ads, Google Ads, SEO, AEO &amp; GEO Services, and Custom Business Solutions.</p>' +
