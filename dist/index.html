@@ -2779,6 +2779,21 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'google-ads': {
+        deliveryTimeline: '15 Days / Monthly (GST + Ad Spend + Management Included)',
+        addons: [
+          { name: 'Custom Landing Page Setup (Lead Conversion)', price: 8000 },
+          { name: 'Dedicated Call Tracking & CRM Sync', price: 5000 }
+        ],
+        plans: [
+          { tier: 'Starter', name: 'Starter Plan (Monthly — GST + Ad Spend Included)', price: 17000, monthly: 17000, days: 30, features: ['Google Ads Setup & 1 Search Campaign', 'WhatsApp & Call Leads', 'Keyword Research & Ahmedabad Local Targeting', 'Weekly Optimization & Monthly Report', 'Expected Leads: 10–30/Month (Approx)', 'Basic Support'] },
+          { tier: 'Growth', name: 'Growth Plan (Monthly — GST + Ad Spend Included)', price: 25000, monthly: 25000, days: 30, features: ['Everything in Starter Plan', 'Advanced Keyword Research & Better Audience Targeting', 'WhatsApp Lead Campaign & Call Ads', 'Ad Optimization & Competitor Analysis', 'Expected Leads: 30–70/Month (Approx)', 'Priority Support'] },
+          { tier: 'Professional Scaling', name: 'Professional Scaling Plan (Monthly — GST + Ad Spend Included)', price: 45000, monthly: 45000, days: 30, features: ['Everything in Growth Plan', 'Multiple Campaign Management & Advanced Optimization', 'Conversion Tracking, Remarketing Ads & A/B Testing', 'High Intent Keyword Targeting & Audience Scaling', 'Weekly Strategy Updates', 'Expected Leads: 60–150+/Month (Approx)', 'Premium Priority Support'] },
+          { tier: 'Starter Half-Month', name: 'Starter Half-Month Trial (15 Days)', price: 10000, monthly: 0, days: 15, features: ['15 Days Campaign Management', 'Ad Setup & Optimization', 'WhatsApp & Call Leads', 'Expected Leads: 8–20 (Approx)', 'Performance Monitoring & Reporting'] },
+          { tier: 'Growth Half-Month', name: 'Growth Half-Month Trial (15 Days)', price: 15000, monthly: 0, days: 15, features: ['15 Days Campaign Management', 'Ad Setup & Optimization', 'WhatsApp & Call Leads', 'Expected Leads: 20–45 (Approx)', 'Performance Monitoring & Reporting'] },
+          { tier: 'Professional Half-Month', name: 'Professional Scaling Half-Month Trial (15 Days)', price: 25000, monthly: 0, days: 15, features: ['15 Days Campaign Management', 'Ad Setup & Optimization', 'WhatsApp & Call Leads', 'Expected Leads: 40–90+ (Approx)', 'Performance Monitoring & Reporting'] }
+        ]
+      },
       'social-media-management': {
         deliveryTimeline: 'Monthly (Pay 1 Month, Get 2nd Month FREE)',
         addons: [
