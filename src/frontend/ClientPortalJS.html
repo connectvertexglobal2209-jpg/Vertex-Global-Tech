@@ -766,7 +766,17 @@
       e.preventDefault();
       var d = document.getElementById('mt-date').value;
       var t = document.getElementById('mt-time').value;
-      var startIso = new Date(d + 'T' + t + ':00+05:30').toISOString();
+      var localDt = new Date(d + 'T' + t + ':00+05:30');
+      var day = localDt.getDay(); // 0 = Sunday, 1..6 = Mon..Sat
+      var parts = (t || '').split(':');
+      var mins = (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+      var inMorning = mins >= 7 * 60 && mins <= 10 * 60;
+      var inEvening = mins >= 19 * 60 && mins <= 23 * 60;
+      if (day === 0 || (!inMorning && !inEvening)) {
+        App.toast('Meetings are available Monday–Saturday: 7:00 AM – 10:00 AM or 7:00 PM – 11:00 PM (IST).', 'error');
+        return;
+      }
+      var startIso = localDt.toISOString();
       var btn = document.getElementById('mt-btn');
       btn.disabled = true; btn.textContent = 'Scheduling...';
       App.api('meeting.schedule', {
