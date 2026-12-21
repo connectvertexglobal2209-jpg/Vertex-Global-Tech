@@ -80,7 +80,10 @@ var InvoiceService = {
         return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>₹' + it.unitPrice + '</td><td>₹' + it.lineTotal + '</td></tr>';
       }).join('');
       var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-        '<h2>' + Config.APP_NAME + ' &mdash; ' + docHeading + ' ' + invoiceNumber + '</h2>' +
+        '<div style="display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f172a;padding-bottom:14px;margin-bottom:18px;">' +
+        '<img src="https://vertex-global-tech-dist.vercel.app/logo.webp" alt="Vertex Global Tech" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;" />' +
+        '<div><h2 style="margin:0;">' + Config.APP_NAME + ' &mdash; ' + docHeading + ' ' + invoiceNumber + '</h2>' +
+        '<div style="font-size:12px;color:#475569;">Global Vision. Vertex Precision. | vertexglobaltech.in | +91 96645 23986 | connectvertexglobal2209@gmail.com</div></div></div>' +
         (compGstin ? '<p><strong>Supplier GSTIN:</strong> ' + Utils.escapeHtml(compGstin) + '</p>' : '') +
         '<p><strong>Bill To:</strong> ' + Utils.escapeHtml(invoice.billingName) + ' (' + client.clientCode + ')<br>' +
         Utils.escapeHtml(invoice.billingAddress) + (invoice.gstNumber ? '<br><strong>Client GSTIN:</strong> ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
