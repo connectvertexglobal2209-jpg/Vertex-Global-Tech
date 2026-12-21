@@ -3362,6 +3362,8 @@ var PublicSite = {
           '<div class="form-group"><label class="form-label">Attachments (Optional)</label><input class="form-control" type="file" id="inq-files" multiple /></div>' +
           '</div>' +
           '<div id="inq-seo-targets" class="hidden" style="background:var(--bg-subtle);border:1px solid var(--border);padding:12px;border-radius:8px;margin-bottom:14px;"></div>' +
+          '<div id="inq-addons-box" class="hidden" style="background:var(--bg-subtle);border:1px solid var(--border);padding:12px;border-radius:8px;margin-bottom:14px;"></div>' +
+          '<div id="inq-total-box" style="background:var(--accent-soft);border:1px solid var(--accent);padding:10px 14px;border-radius:8px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;font-weight:600;"><span>Estimated Total</span><span id="inq-total-val">₹0</span></div>' +
           '<div class="form-group"><label class="form-label">Project Requirements *</label><textarea class="form-control" id="inq-req" required placeholder="Describe your goals, timeline, and scope..."></textarea></div>' +
           '<button class="btn btn-primary" type="submit" id="inq-btn">Submit Inquiry</button>' +
           '</form></div>';
@@ -3375,9 +3377,43 @@ var PublicSite = {
       var planSel = document.getElementById('inq-plan');
       if (!svc || !planSel) return;
       planSel.innerHTML = (svc.plans || []).map(function (p) {
-        return '<option value="' + App.esc(p.id) + '" data-tier="' + App.esc(p.planTier) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
-      }).join('') + '<option value="" data-tier="Custom">Custom Plan</option>';
+        return '<option value="' + App.esc(p.id) + '" data-tier="' + App.esc(p.planTier) + '" data-price="' + (Number(p.oneTimePrice) || 0) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
+      }).join('') + '<option value="" data-tier="Custom" data-price="0">Custom Plan</option>';
+
+      var addonsBox = document.getElementById('inq-addons-box');
+      if (addonsBox) {
+        var addons = [];
+        try { addons = typeof svc.addonsJson === 'string' ? JSON.parse(svc.addonsJson || '[]') : (svc.addons || []); } catch (e) { addons = []; }
+        if (addons && addons.length) {
+          addonsBox.classList.remove('hidden');
+          addonsBox.innerHTML = '<div class="form-label" style="margin-bottom:8px;">Optional Add-Ons (Select any to include)</div>' +
+            '<div class="grid grid-2" style="gap:8px;">' +
+            addons.map(function (ad, idx) {
+              return '<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:13px;">' +
+                '<input type="checkbox" class="inq-addon-cb" data-name="' + App.esc(ad.name) + '" data-price="' + (Number(ad.price) || 0) + '" onchange="ClientPortal.updateInquiryTotal()" />' +
+                '<span style="flex:1;">' + App.esc(ad.name) + '</span>' +
+                '<strong style="color:var(--accent);white-space:nowrap;">+' + App.money(ad.price || 0) + '</strong>' +
+                '</label>';
+            }).join('') +
+            '</div>';
+        } else {
+          addonsBox.classList.add('hidden');
+          addonsBox.innerHTML = '';
+        }
+      }
       ClientPortal.onPlanChange();
+    },
+
+    updateInquiryTotal: function () {
+      var planSel = document.getElementById('inq-plan');
+      var opt = planSel && planSel.options[planSel.selectedIndex];
+      var base = opt ? (Number(opt.getAttribute('data-price')) || 0) : 0;
+      var addonSum = 0;
+      document.querySelectorAll('.inq-addon-cb:checked').forEach(function (cb) {
+        addonSum += Number(cb.getAttribute('data-price')) || 0;
+      });
+      var totalEl = document.getElementById('inq-total-val');
+      if (totalEl) totalEl.textContent = App.money(base + addonSum);
     },
 
     onPlanChange: function () {
@@ -3387,7 +3423,7 @@ var PublicSite = {
       var box = document.getElementById('inq-seo-targets');
       if (!box || !svc) return;
       var isSeo = svc.slug === 'seo-aeo-geo' || /seo/i.test(svc.name || '');
-      if (!isSeo) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      if (!isSeo) { box.classList.add('hidden'); box.innerHTML = ''; ClientPortal.updateInquiryTotal(); return; }
 
       var opt = planSel && planSel.options[planSel.selectedIndex];
       var tier = opt ? (opt.getAttribute('data-tier') || '') : '';
@@ -3416,6 +3452,19 @@ var PublicSite = {
       btn.disabled = true; btn.textContent = 'Submitting...';
       var seoBox = document.getElementById('inq-seo-targets');
       var reqText = document.getElementById('inq-req').value;
+      var chosenAddons = [];
+      var addonTotal = 0;
+      document.querySelectorAll('.inq-addon-cb:checked').forEach(function (cb) {
+        var nm = cb.getAttribute('data-name') || '';
+        var pr = Number(cb.getAttribute('data-price')) || 0;
+        if (nm) {
+          chosenAddons.push(nm + ' (' + App.money(pr) + ')');
+          addonTotal += pr;
+        }
+      });
+      if (chosenAddons.length) {
+        reqText += '\n\nSelected Add-Ons:\n- ' + chosenAddons.join('\n- ') + '\nEstimated Add-Ons Total: ' + App.money(addonTotal);
+      }
       if (seoBox && !seoBox.classList.contains('hidden')) {
         var locs = [];
         seoBox.querySelectorAll('.seo-country-cb:checked').forEach(function (cb) { locs.push(cb.value); });

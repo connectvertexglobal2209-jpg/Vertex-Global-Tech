@@ -382,10 +382,84 @@ var Repo = {
     }
 
     // 2. Seed Core Services & Plans
+    var officialPricing = {
+      'application-development': {
+        deliveryTimeline: '4 - 12 Weeks',
+        addons: [
+          { name: 'Chat & Messaging System (₹15,000 – ₹25,000)', price: 15000 },
+          { name: 'Payment Gateway Integration (₹10,000 – ₹20,000)', price: 10000 },
+          { name: 'Admin Dashboard (Web) (₹25,000 – ₹45,000)', price: 25000 },
+          { name: 'Push Notification Panel (₹8,000 – ₹15,000)', price: 8000 },
+          { name: 'AI-based Recommendations (₹20,000 – ₹40,000)', price: 20000 },
+          { name: 'Maintenance & Updates (Monthly) (₹8,000 – ₹20,000)', price: 8000 }
+        ],
+        plans: [
+          { tier: 'Basic', name: 'Basic (₹70,000 – ₹90,000)', price: 70000, monthly: 0, days: 30, features: ['Single Platform, Up to 5 Screens', 'Push Notifications', 'Cost-effective quick deployment', 'Modern mobile presence'] },
+          { tier: 'Standard', name: 'Standard (₹1,00,000 – ₹1,40,000)', price: 100000, monthly: 0, days: 45, features: ['Cross-platform, 10 Screens', 'API Integration & Analytics', 'Greater reach & user insights', 'Seamless performance'] },
+          { tier: 'Professional', name: 'Professional (₹1,60,000 – ₹2,20,000)', price: 160000, monthly: 0, days: 75, features: ['Multi-platform, Real-time Sync', 'Security & App Store Launch', 'Enterprise-grade apps & robust backend', 'Scalable performance'] }
+        ]
+      },
+      'ui-ux-development': {
+        deliveryTimeline: '1 - 4 Weeks',
+        addons: [
+          { name: 'Dark Mode UI (App)', price: 5000 },
+          { name: 'Animations & Micro-Interactions', price: 10000 },
+          { name: 'Custom Icon Pack (App)', price: 6000 },
+          { name: 'UX Audit & Testing (App)', price: 12000 },
+          { name: 'Interactive Prototype (Figma)', price: 6000 },
+          { name: 'Accessibility Optimization (WCAG)', price: 8000 },
+          { name: 'AI-Based Recommendations UI', price: 15000 },
+          { name: 'Design System Setup (Developers)', price: 15000 },
+          { name: 'Scroll / Hover Animations (GSAP / Lottie)', price: 10000 },
+          { name: 'Landing Page UI', price: 8000 },
+          { name: 'Custom Illustration Set', price: 6000 },
+          { name: 'UX Audit + SEO Alignment (Web)', price: 12000 },
+          { name: 'Brand Style Guide', price: 8000 },
+          { name: 'Responsive Prototype (Desktop + Mobile)', price: 6000 }
+        ],
+        plans: [
+          { tier: 'App Basic', name: 'App UI/UX Basic (₹25,000 – ₹40,000)', price: 25000, monthly: 0, days: 10, features: ['Up to 5 Screens', 'Wireframes & Color System', 'Basic Prototype', 'Startups / MVPs quick design setup'] },
+          { tier: 'App Standard', name: 'App UI/UX Standard (₹45,000 – ₹70,000)', price: 45000, monthly: 0, days: 18, features: ['6–12 Screens', 'UX Research & User Flow', 'Interactive Prototype', 'Small to mid-level apps needing polish'] },
+          { tier: 'App Professional', name: 'App UI/UX Professional (₹80,000 – ₹1,20,000)', price: 80000, monthly: 0, days: 28, features: ['Unlimited Screens', 'Design System & UX Audit', 'Micro-interactions & Developer Handoff', 'Enterprise apps & full product design'] },
+          { tier: 'Web Basic', name: 'Website UI/UX Basic (₹20,000 – ₹35,000)', price: 20000, monthly: 0, days: 10, features: ['Up to 5 Pages', 'Wireframes & Layout Design', 'Color & Font Setup'] },
+          { tier: 'Web Standard', name: 'Website UI/UX Standard (₹40,000 – ₹60,000)', price: 40000, monthly: 0, days: 18, features: ['6–12 Pages', 'Responsive Design & User Flow', 'Interactive Prototype'] },
+          { tier: 'Web Professional', name: 'Website UI/UX Professional (₹70,000 – ₹1,00,000)', price: 70000, monthly: 0, days: 28, features: ['Unlimited Pages', 'Advanced Animations & UI System', 'Full UX Research & Developer Handoff'] }
+        ]
+      },
+      'marketplace-listing-management': {
+        deliveryTimeline: '3 - 10 Days',
+        addons: [
+          { name: 'Additional 10 Product Listings', price: 1499 },
+          { name: 'A+ Content / Brand Store Setup', price: 3999 },
+          { name: 'Priority Account Health Support', price: 2999 }
+        ],
+        plans: [
+          { tier: 'Amazon IN', name: 'Amazon Seller Central India (.in)', price: 5999, monthly: 0, days: 5, features: ['Brand setup included', 'Unlimited product listings', 'Basic SEO & Category setup'] },
+          { tier: 'Amazon US', name: 'Amazon Seller Central US (.com)', price: 7499, monthly: 0, days: 7, features: ['Brand setup included', 'Unlimited listings', 'Advanced SEO'] },
+          { tier: 'Amazon Combo', name: 'Amazon Combo (.in + .com)', price: 8999, monthly: 0, days: 7, features: ['Both marketplace setup', 'Brand included', 'Unlimited listings both'] },
+          { tier: 'Meesho', name: 'Meesho Supplier Panel', price: 2999, monthly: 0, days: 4, features: ['Brand setup', 'Unlimited products'] },
+          { tier: 'Udaan', name: 'Udaan', price: 3999, monthly: 0, days: 4, features: ['Brand setup', 'Bulk upload'] },
+          { tier: 'TradeIndia', name: 'TradeIndia', price: 4799, monthly: 0, days: 5, features: ['Brand setup', '10 products'] },
+          { tier: 'IndiaMART', name: 'IndiaMART', price: 4999, monthly: 0, days: 5, features: ['Brand profile', '8–10 products', 'Inquiry setup'] },
+          { tier: 'ExportersIndia', name: 'ExportersIndia', price: 4499, monthly: 0, days: 5, features: ['Brand setup', '8–10 products'] },
+          { tier: 'eBay', name: 'eBay Seller Hub', price: 5999, monthly: 0, days: 5, features: ['Brand setup', '10–15 listings'] },
+          { tier: 'Alibaba', name: 'Alibaba.com', price: 7999, monthly: 0, days: 7, features: ['Brand setup', '10–15 products'] },
+          { tier: 'Etsy', name: 'Etsy', price: 5499, monthly: 0, days: 5, features: ['Shop setup + Brand setup', '10–15 product listings', 'SEO tags + keywords'] },
+          { tier: 'IndustryBuying', name: 'IndustryBuying', price: 4999, monthly: 0, days: 5, features: ['Brand setup', '10 products'] },
+          { tier: 'Starter Package', name: 'Starter Package', price: 6999, monthly: 0, days: 7, features: ['Amazon (.in) + Meesho'] },
+          { tier: 'Business Package', name: 'Business Package', price: 10999, monthly: 0, days: 10, features: ['Amazon (.in + .com) + Meesho + IndiaMART'] },
+          { tier: 'Advance Package', name: 'Advance Package', price: 12999, monthly: 0, days: 10, features: ['4–5 platforms'] },
+          { tier: 'Complete Business', name: 'Complete Business Package', price: 15999, monthly: 0, days: 14, features: ['6 platforms'] },
+          { tier: 'Global Package', name: 'Global Package', price: 19999, monthly: 0, days: 14, features: ['All platforms (including Etsy + Alibaba)'] }
+        ]
+      }
+    };
+
     var existingServices = Repo.findAll('Services');
     if (existingServices.length === 0) {
       for (var s = 0; s < Config.CORE_SERVICES.length; s++) {
         var svc = Config.CORE_SERVICES[s];
+        var op = officialPricing[svc.slug] || null;
         var createdSvc = Repo.insert('Services', {
           name: svc.name,
           slug: svc.slug,
@@ -404,16 +478,35 @@ var Repo = {
             'User & Admin Documentation',
             'Handover & Training Session'
           ]),
-          addonsJson: JSON.stringify([
+          addonsJson: JSON.stringify(op ? op.addons : [
             { name: 'Priority 24/7 SLA Support', price: 4999 },
             { name: 'Dedicated Analytics Dashboard', price: 7999 }
           ]),
           imageUrl: '',
-          deliveryTimeline: '2 - 6 Weeks',
+          deliveryTimeline: op ? op.deliveryTimeline : '2 - 6 Weeks',
           duration: 'Project / Retainer',
           isFeatured: s < 6 ? 'true' : 'false',
           status: 'Active'
         }, 'SYSTEM');
+
+        if (op && op.plans && op.plans.length) {
+          for (var opIdx = 0; opIdx < op.plans.length; opIdx++) {
+            var opp = op.plans[opIdx];
+            Repo.insert('ServicePlans', {
+              serviceId: createdSvc.id,
+              planTier: opp.tier,
+              planName: opp.name,
+              oneTimePrice: opp.price,
+              monthlyPrice: opp.monthly || 0,
+              quarterlyPrice: 0,
+              yearlyPrice: 0,
+              featuresJson: JSON.stringify(opp.features),
+              deliveryDays: opp.days,
+              status: 'Active'
+            }, 'SYSTEM');
+          }
+          continue;
+        }
 
         if (svc.slug === 'seo-aeo-geo') {
           var seoPlans = [
