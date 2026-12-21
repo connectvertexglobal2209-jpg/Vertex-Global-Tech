@@ -383,6 +383,17 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'seo-aeo-geo': {
+        deliveryTimeline: 'Annual (12 Months — 100% Advance)',
+        addons: [
+          { name: 'Additional Location Landing Pages (per batch)', price: 4999 },
+          { name: 'Custom Blog / Content Pack (Monthly)', price: 5999 }
+        ],
+        plans: [
+          { tier: 'Domestic', name: 'India-Based SEO, AEO & GEO Package (₹30,000 / Year)', price: 30000, monthly: 0, days: 365, features: ['Client-Selected Target States, Cities, Districts & Areas (West/North/South/East/Central India)', 'India, State, City & District Keyword Research', 'Location-Based Competitor Analysis', 'Technical, On-Page & Off-Page SEO Optimization', 'Local SEO Strategy & Google Business Profile Optimization', 'Location-Based Landing Page Recommendations', 'Quality Backlink Building & Directory Submissions', 'Content & Meta Tag Optimization', 'Google Search Console, Analytics & Ranking Monitoring', 'Monthly SEO Performance Reports (12 Months)'] },
+          { tier: 'International', name: 'International SEO, AEO & GEO Package (₹40,000 / Year)', price: 40000, monthly: 0, days: 365, features: ['Global SEO, AEO & GEO Optimization', 'Multi-Country Target Location Strategy', 'Annual Full Advance Payment (₹40,000)', 'Multi-Region Keyword & AI Citation Tracking', 'Monthly Performance Reports (12 Months)'] }
+        ]
+      },
       'whatsapp-api-integration': {
         deliveryTimeline: 'Monthly (Meta Messaging Charges Usage-Based)',
         addons: [
