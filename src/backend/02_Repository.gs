@@ -383,6 +383,18 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'social-media-management': {
+        deliveryTimeline: 'Monthly (Pay 1 Month, Get 2nd Month FREE)',
+        addons: [
+          { name: 'Basic Automation (Instagram & Messenger — Auto-reply, Lead Capture) / Year', price: 1000 },
+          { name: 'Advanced Automation (Smart Flows, Instant Response, Engagement) / Year', price: 3000 }
+        ],
+        plans: [
+          { tier: 'Starter Growth', name: 'Starter Growth (Pay 1 Month, Get 2nd FREE)', price: 700, monthly: 700, days: 30, features: ['3 Creative Posts', '2 Professional Videos', 'Content Design', 'Captions & Hashtags', 'Scheduling & Posting', 'BONUS: FREE Festival Posts', 'Offer: Pay 1 Month & Get 2nd Month FREE (Valid once)'] },
+          { tier: 'Business Growth', name: 'Business Growth (Pay 1 Month, Get 2nd FREE)', price: 700, monthly: 700, days: 30, features: ['6 Creative Posts', 'Consistent Branding', 'Engagement Strategy', 'Content Planning', 'Page Management', 'BONUS: FREE Festival Posts', 'Offer: Pay 1 Month & Get 2nd Month FREE (Valid once)'] },
+          { tier: 'Reel Growth', name: 'Reel Growth (Pay 1 Month, Get 2nd FREE)', price: 700, monthly: 700, days: 30, features: ['14 High-Quality Videos', 'Reel Optimization', 'Trend-Based Content', 'Video Editing', 'High Engagement Strategy', 'BONUS: FREE Festival Posts', 'Offer: Pay 1 Month & Get 2nd Month FREE (Valid once)'] }
+        ]
+      },
       'application-development': {
         deliveryTimeline: '4 - 12 Weeks',
         addons: [
