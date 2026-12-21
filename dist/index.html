@@ -2779,6 +2779,18 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'whatsapp-api-integration': {
+        deliveryTimeline: 'Monthly (Meta Messaging Charges Usage-Based)',
+        addons: [
+          { name: 'Custom CRM / Google Sheets Webhook Sync', price: 3999 },
+          { name: 'Additional Chatbot Flow Setup', price: 2499 }
+        ],
+        plans: [
+          { tier: 'Starter', name: 'Starter — WhatsApp API & Automation (₹3,999/mo)', price: 3999, monthly: 3999, days: 30, features: ['WhatsApp Business API setup', 'Basic automation & auto-replies', 'Customer inquiry management', 'Marketing campaign setup', 'Up to 1,000 marketing messages*', 'Monthly optimization & support'] },
+          { tier: 'Growth', name: 'Growth — Most Popular (₹6,999/mo)', price: 6999, monthly: 6999, days: 30, features: ['Everything in Starter', 'Advanced automation / chatbot', 'Lead capture & follow-up', 'WhatsApp marketing campaigns', 'Up to 2,500 marketing messages*', 'Campaign strategy & optimization', 'Priority support'] },
+          { tier: 'Premium', name: 'Premium — Full Automation & Badge Guidance (₹9,999/mo)', price: 9999, monthly: 9999, days: 30, features: ['Everything in Growth', 'Advanced customer journey automation', 'Multiple automated flows & lead nurturing', 'Up to 5,000 marketing messages*', 'Campaign management & optimization', 'Official WhatsApp Green/Blue Badge application guidance*'] }
+        ]
+      },
       'google-ads': {
         deliveryTimeline: '15 Days / Monthly (GST + Ad Spend + Management Included)',
         addons: [
