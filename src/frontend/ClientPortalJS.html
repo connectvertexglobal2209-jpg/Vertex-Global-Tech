@@ -116,11 +116,29 @@
         var unreadNotifs = notifs.filter(function (n) { return n.isRead !== 'true'; });
         var badgeEl = document.getElementById('cp-notif-badge');
         if (badgeEl) badgeEl.innerHTML = unreadNotifs.length ? ' <span class="badge badge-info">' + unreadNotifs.length + '</span>' : '';
-        var offerBanner = unreadNotifs.length
+        var c = d.client || {}, p = d.profile || {};
+        var msaDone = c.agreementStatus === 'Accepted';
+        var curStep = 1, nextLabel = 'Choose a Service & Submit Inquiry', nextHref = '#/portal/new-inquiry', nextBtn = 'Start Inquiry';
+        if ((k.activeProjects || 0) > 0) {
+          curStep = 5; nextLabel = 'Track progress, chat & files on your project dashboard'; nextHref = '#/portal/projects'; nextBtn = 'Open My Projects';
+        } else if ((k.pendingInvoices || 0) > 0) {
+          curStep = 4; nextLabel = 'Pay your invoice (100% or 50% advance) to start your project'; nextHref = '#/portal/invoices'; nextBtn = 'View & Pay Invoice';
+        } else if ((k.pendingQuotes || 0) > 0 || !msaDone) {
+          curStep = 3; nextLabel = !msaDone ? 'Review your quote & sign the Service Agreement' : 'Review & approve your quotation'; nextHref = !msaDone ? '#/portal/agreement' : '#/portal/quotations'; nextBtn = !msaDone ? 'Review & Sign' : 'Review Quotation';
+        } else if ((k.totalInquiries || 0) > 0) {
+          curStep = 2; nextLabel = 'Inquiry received — awaiting quotation review'; nextHref = '#/portal/my-services'; nextBtn = 'View Status';
+        }
+        var nextActionCard = '<div class="card" style="margin-bottom:16px;border-left:4px solid var(--accent);background:var(--bg-surface);">' +
+          '<div class="flex-between" style="gap:12px;flex-wrap:wrap;">' +
+          '<div><span class="badge badge-info">Step ' + curStep + ' of 5</span> ' +
+          '<strong style="margin-left:8px;">What you need to do now</strong>' +
+          '<p class="text-muted" style="margin:6px 0 0;">' + App.esc(nextLabel) + '</p></div>' +
+          '<a class="btn btn-primary btn-sm" href="' + nextHref + '">' + App.esc(nextBtn) + '</a></div></div>';
+        var offerBanner = nextActionCard + (unreadNotifs.length
           ? '<div class="card" style="margin-bottom:16px;background:var(--accent-soft);border-color:var(--accent);">' +
           '<div class="flex-between"><div><strong>' + App.esc(unreadNotifs[0].title) + '</strong><p style="margin:4px 0 0;color:var(--text-primary);">' + App.esc(unreadNotifs[0].message) + '</p></div>' +
           '<a class="btn btn-primary btn-sm" href="#/portal/notifications">View All (' + unreadNotifs.length + ')</a></div></div>'
-          : '';
+          : '');
         var nowIso = new Date().toISOString();
         var nextMtg = meetings.filter(function (m) { return m.status === 'Scheduled' && m.endIso >= nowIso; })[0];
         var mtgBanner = nextMtg
@@ -130,10 +148,8 @@
           '<div class="text-muted" style="margin-top:4px;">Agenda: ' + App.esc(nextMtg.agenda) + ' &bull; ' + new Date(nextMtg.startIso).toLocaleString('en-IN') + '</div></div>' +
           '<a class="btn btn-primary btn-sm" href="' + App.esc(nextMtg.meetLink) + '" target="_blank" rel="noopener noreferrer">Join Google Meet</a></div></div>'
           : '';
-        var c = d.client || {}, p = d.profile || {};
         var docs = detail.documents || [];
         var pendingDocs = docs.filter(function (doc) { return doc.uploadStatus !== 'Verified'; });
-        var msaDone = c.agreementStatus === 'Accepted';
         var hasLogo = !!p.logoDataUrl;
         var checks = [
           { label: 'Account Registration', ok: true, note: c.clientCode || 'Completed', href: '#/portal/profile' },

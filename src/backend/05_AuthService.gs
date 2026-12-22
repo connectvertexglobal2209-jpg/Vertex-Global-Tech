@@ -36,16 +36,41 @@ var AuthService = {
       var otpKey = 'VGT_LOGIN_OTP_' + user.id;
       var cleanOtp = Utils.cleanString(otpCode || '', 20).replace(/\s+/g, '');
       if (!cleanOtp) {
+        var prevRaw = CacheService.getScriptCache().get(otpKey);
+        if (!prevRaw) {
+          try { prevRaw = PropertiesService.getScriptProperties().getProperty(otpKey) || ''; } catch (e) {}
+        }
+        var prev = prevRaw ? Utils.parseJsonSafe(prevRaw, {}) : {};
+        var nowMs = Date.now();
+        if (prev.lastSentAt && (nowMs - prev.lastSentAt) < 60 * 1000) {
+          var waitSec = Math.ceil((60 * 1000 - (nowMs - prev.lastSentAt)) / 1000);
+          throw new Error('OTP_COOLDOWN: Please wait ' + waitSec + 's before requesting a new OTP.');
+        }
+        var resendCount = (prev.windowStart && (nowMs - prev.windowStart) < 3600 * 1000) ? (prev.resendCount || 0) : 0;
+        if (resendCount >= 3) {
+          throw new Error('OTP_LIMIT: Maximum OTP resends reached (3/hour). Please try again later.');
+        }
         var newOtp = String(Math.floor(100000 + Math.random() * 900000));
-        var otpPayload = JSON.stringify({ otpHash: Utils.sha256Hex(newOtp), expiresAt: Date.now() + 10 * 60 * 1000 });
+        var otpPayload = JSON.stringify({
+          otpHash: Utils.sha256Hex(newOtp),
+          expiresAt: nowMs + 10 * 60 * 1000,
+          attempts: 0,
+          lastSentAt: nowMs,
+          windowStart: prev.windowStart && (nowMs - prev.windowStart) < 3600 * 1000 ? prev.windowStart : nowMs,
+          resendCount: resendCount + 1
+        });
         CacheService.getScriptCache().put(otpKey, otpPayload, 600);
         try { PropertiesService.getScriptProperties().setProperty(otpKey, otpPayload); } catch (e) {}
         try {
-          MailApp.sendEmail({
-            to: user.email,
-            subject: Config.APP_NAME + ' — Security Verification OTP',
-            body: 'Hello ' + user.fullName + ',\n\nYour account was inactive for over 30 days. Enter this 6-digit OTP to sign in securely: ' + newOtp + '\nThis OTP is valid for 10 minutes.\n\nRegards,\n' + Config.APP_NAME
-          });
+          var canSend = true;
+          try { canSend = (typeof MailApp.getRemainingDailyQuota === 'function') ? MailApp.getRemainingDailyQuota() > 0 : true; } catch (qErr) {}
+          if (canSend) {
+            MailApp.sendEmail({
+              to: user.email,
+              subject: Config.APP_NAME + ' — Security Verification OTP',
+              body: 'Hello ' + user.fullName + ',\n\nYour account was inactive for over 30 days. Enter this 6-digit OTP to sign in securely: ' + newOtp + '\nThis OTP is valid for 10 minutes.\n\nRegards,\n' + Config.APP_NAME
+            });
+          }
         } catch (e) {}
         var otpRes = {
           requiresOtp: true,
@@ -61,8 +86,17 @@ var AuthService = {
       }
       if (!storedRaw) throw new Error('OTP_EXPIRED: Login OTP expired. Please click Sign In again for a new code.');
       var stored = Utils.parseJsonSafe(storedRaw, {});
+      if ((stored.attempts || 0) >= 5) {
+        CacheService.getScriptCache().remove(otpKey);
+        try { PropertiesService.getScriptProperties().deleteProperty(otpKey); } catch (e) {}
+        throw new Error('OTP_LOCKED: Too many incorrect attempts. Please request a new OTP.');
+      }
       if (!stored.otpHash || stored.expiresAt < Date.now() || !Utils.constantTimeEqual(Utils.sha256Hex(cleanOtp), stored.otpHash)) {
-        throw new Error('INVALID_OTP: Incorrect 6-digit login OTP.');
+        stored.attempts = (stored.attempts || 0) + 1;
+        var updPayload = JSON.stringify(stored);
+        CacheService.getScriptCache().put(otpKey, updPayload, 600);
+        try { PropertiesService.getScriptProperties().setProperty(otpKey, updPayload); } catch (e) {}
+        throw new Error('INVALID_OTP: Incorrect 6-digit login OTP (' + (5 - stored.attempts) + ' attempts left).');
       }
       CacheService.getScriptCache().remove(otpKey);
       try { PropertiesService.getScriptProperties().deleteProperty(otpKey); } catch (e) {}

@@ -328,11 +328,18 @@ function runMaintenanceJobs() {
   var results = {
     uploads: DriveService.processPendingUploadJobs(),
     expiredSessionsCleaned: 0,
-    paymentReminders: { totalPending: 0, sentCount: 0 }
+    paymentReminders: { totalPending: 0, sentCount: 0 },
+    dailyBackup: null
   };
   try {
     results.paymentReminders = InvoiceService.sendAllPendingReminders(null, 'MAINT_REM', true);
   } catch (e) {}
+  try {
+    var sysUser = { id: 'SYSTEM', email: 'system@vertexglobaltech.in', fullName: 'Automated Maintenance', role: 'Super Admin' };
+    results.dailyBackup = SettingsService.createBackup(sysUser, 'MAINT_BACKUP');
+  } catch (e) {
+    results.dailyBackup = { error: e.message || String(e) };
+  }
   var now = Utils.nowIso();
   var sessions = Repo.findAll('Sessions', { revoked: 'false' });
   for (var i = 0; i < sessions.length; i++) {

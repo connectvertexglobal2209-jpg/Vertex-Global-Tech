@@ -219,11 +219,16 @@ var NotificationService = {
     try {
       var u = Repo.findById('Users', userId);
       if (u && u.email && Utils.isValidEmail(u.email)) {
-        MailApp.sendEmail({
-          to: u.email,
-          subject: '[' + Config.APP_NAME + '] ' + title,
-          body: 'Hello ' + u.fullName + ',\n\n' + message + '\n\nRegards,\n' + Config.APP_NAME + '\n' + Config.CONTACT_PHONE
-        });
+        var remaining = (typeof MailApp.getRemainingDailyQuota === 'function') ? MailApp.getRemainingDailyQuota() : 100;
+        if (remaining > 0) {
+          MailApp.sendEmail({
+            to: u.email,
+            subject: '[' + Config.APP_NAME + '] ' + title,
+            body: 'Hello ' + u.fullName + ',\n\n' + message + '\n\nRegards,\n' + Config.APP_NAME + '\n' + Config.CONTACT_PHONE
+          });
+        } else {
+          Repo.update('Notifications', notif.id, { deliveryStatus: 'QuotaQueued' }, 'SYSTEM');
+        }
       }
     } catch (e) {
       Repo.update('Notifications', notif.id, { deliveryStatus: 'EmailFailed' }, 'SYSTEM');
