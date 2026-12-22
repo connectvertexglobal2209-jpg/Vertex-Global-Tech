@@ -79,11 +79,12 @@ var InvoiceService = {
       var rowsHtml = computedItems.map(function (it) {
         return '<tr><td>' + Utils.escapeHtml(it.description) + '</td><td>' + it.quantity + '</td><td>₹' + it.unitPrice + '</td><td>₹' + it.lineTotal + '</td></tr>';
       }).join('');
-      var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;">' +
-        '<div style="display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f172a;padding-bottom:14px;margin-bottom:18px;">' +
-        '<img src="https://vertex-global-tech-dist.vercel.app/logo.webp" alt="Vertex Global Tech" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;" />' +
-        '<div><h2 style="margin:0;">' + Config.APP_NAME + ' &mdash; ' + docHeading + ' ' + invoiceNumber + '</h2>' +
-        '<div style="font-size:12px;color:#475569;">Global Vision. Vertex Precision. | vertexglobaltech.in | +91 96645 23986 | connectvertexglobal2209@gmail.com</div></div></div>' +
+      var html = '<html><body style="font-family:Arial,sans-serif;padding:28px;color:#0f172a;background:#fff;">' +
+        '<table width="100%" cellpadding="0" cellspacing="0" style="border-bottom:2.5px solid #0f172a;padding-bottom:14px;margin-bottom:18px;"><tr>' +
+        '<td width="64" valign="middle"><svg xmlns="http://www.w3.org/2000/svg" width="54" height="54" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#0f172a" stroke="#1d4ed8" stroke-width="3"/><text x="32" y="39" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="bold" fill="#ffffff">VG</text></svg></td>' +
+        '<td valign="middle"><h2 style="margin:0;font-size:20px;color:#0f172a;">' + Config.APP_NAME + ' &mdash; ' + docHeading + ' ' + invoiceNumber + '</h2>' +
+        '<div style="font-size:12px;color:#475569;margin-top:3px;">Global Vision. Vertex Precision. | vertexglobaltech.in | +91 96645 23986 | connectvertexglobal2209@gmail.com</div></td>' +
+        '</tr></table>' +
         (compGstin ? '<p><strong>Supplier GSTIN:</strong> ' + Utils.escapeHtml(compGstin) + '</p>' : '') +
         '<p><strong>Bill To:</strong> ' + Utils.escapeHtml(invoice.billingName) + ' (' + client.clientCode + ')<br>' +
         Utils.escapeHtml(invoice.billingAddress) + (invoice.gstNumber ? '<br><strong>Client GSTIN:</strong> ' + Utils.escapeHtml(invoice.gstNumber) : '') + '</p>' +
