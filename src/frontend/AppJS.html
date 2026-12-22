@@ -428,6 +428,11 @@ var App = {
       App.state.pollTimer = null;
     }
 
+    if (hash === '#/simple' || hash.indexOf('#/simple/') === 0) {
+      if (window.SimpleMode) SimpleMode.render();
+      return;
+    }
+
     if (hash.indexOf('#/portal') === 0) {
       if (!App.state.user) { window.location.hash = '#/login'; return; }
       if (App.state.user.role !== 'Client') { window.location.hash = '#/admin/overview'; return; }
