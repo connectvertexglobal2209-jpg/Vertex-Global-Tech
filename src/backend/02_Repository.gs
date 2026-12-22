@@ -383,6 +383,17 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'erp-development': {
+        deliveryTimeline: 'Custom Timeline (Based on Requirements)',
+        addons: [
+          { name: 'Data Migration & Legacy Import (Custom Quote)', price: 0 },
+          { name: 'Staff Training & Dedicated AMC Support (Custom Quote)', price: 0 }
+        ],
+        plans: [
+          { tier: 'Custom Code ERP', name: 'Custom Code ERP — Request Quotation (Price Based on Requirements)', price: 0, monthly: 0, days: 0, features: ['Tailored ERP built from scratch for your exact workflow', 'Modules: Sales, CRM, Inventory, Accounts, HR & Payroll', 'Admin reviews your requirements & sends a custom quotation', 'No fixed price — 100% requirement-based quote'] },
+          { tier: 'Odoo ERP', name: 'Odoo ERP Implementation — Request Quotation (Price Based on Requirements)', price: 0, monthly: 0, days: 0, features: ['Odoo ERP setup, customization & custom module development', 'Data migration, automation & team training', 'Admin reviews your requirements & sends a custom quotation', 'No fixed price — 100% requirement-based quote'] }
+        ]
+      },
       'graphic-video-editing': {
         deliveryTimeline: '24 - 72 Hours / Monthly Retainer',
         addons: [
@@ -662,7 +673,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-22-v6';
+      var targetPricingVer = '2026-12-23-v7';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {
