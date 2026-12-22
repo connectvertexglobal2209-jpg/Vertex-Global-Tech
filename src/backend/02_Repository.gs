@@ -383,6 +383,22 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'graphic-video-editing': {
+        deliveryTimeline: '24 - 72 Hours / Monthly Retainer',
+        addons: [
+          { name: 'Logo Design (3 Concepts)', price: 2999 },
+          { name: 'Express 24-Hour Delivery', price: 499 },
+          { name: 'Editable Source Files (PSD / AI / PR)', price: 999 },
+          { name: 'Voiceover & Subtitles Pack', price: 799 }
+        ],
+        plans: [
+          { tier: 'Single Graphic', name: 'Single Graphic Post / Banner (₹499)', price: 499, monthly: 0, days: 2, features: ['1 Custom Branded Graphic Design', '1 Revision Round', 'HD Export (Social / WhatsApp / Print Ready)'] },
+          { tier: 'Monthly Graphics', name: 'Monthly Graphics Pack — 12 Posts (₹4,999/mo)', price: 4999, monthly: 4999, days: 30, features: ['12 Branded Social Media Posts', 'Festival Creatives Included', 'Consistent Brand Colors & Typography', 'Priority Revisions'] },
+          { tier: 'Single Video', name: 'Single Reel / Short Video Edit (₹999)', price: 999, monthly: 0, days: 3, features: ['Up to 60 Seconds Professional Edit', 'Smooth Transitions, Captions & Music', 'Basic Color Grading & HD Export'] },
+          { tier: 'Monthly Videos', name: 'Monthly Reels & Video Pack — 12 Videos (₹9,999/mo)', price: 9999, monthly: 9999, days: 30, features: ['12 High-Quality Reels / Shorts Edits', 'Engaging Hooks, Subtitles & Trending Audio', 'Fast Turnaround & Priority Support'] },
+          { tier: 'Full Creative Combo', name: 'Graphics + Video Combo (₹13,999/mo)', price: 13999, monthly: 13999, days: 30, features: ['12 Custom Graphic Posts + 8 Edited Reels', 'FREE Festival Posts Bonus', 'Brand Consistency Across Platforms', 'Priority Delivery & Support'] }
+        ]
+      },
       'seo-aeo-geo': {
         deliveryTimeline: 'Annual (12 Months — 100% Advance)',
         addons: [
@@ -646,7 +662,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-22-v5';
+      var targetPricingVer = '2026-12-22-v6';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {
@@ -655,7 +671,28 @@ var Repo = {
           var slugKey = opSlugs[k];
           var opData = officialPricing[slugKey];
           var svcRow = Repo.findOne('Services', { slug: slugKey });
-          if (!svcRow) continue;
+          if (!svcRow) {
+            var coreDef = null;
+            for (var cd = 0; cd < Config.CORE_SERVICES.length; cd++) {
+              if (Config.CORE_SERVICES[cd].slug === slugKey) { coreDef = Config.CORE_SERVICES[cd]; break; }
+            }
+            if (!coreDef) continue;
+            svcRow = Repo.insert('Services', {
+              name: coreDef.name,
+              slug: coreDef.slug,
+              category: coreDef.category,
+              summary: coreDef.summary,
+              description: coreDef.summary,
+              featuresJson: JSON.stringify(['Dedicated Creative Team', 'Fast Turnaround & Revisions', 'HD Delivery']),
+              deliverablesJson: JSON.stringify(['Final HD Exports', 'Platform-Ready Formats']),
+              addonsJson: JSON.stringify(opData.addons || []),
+              imageUrl: '',
+              deliveryTimeline: opData.deliveryTimeline || '2 - 6 Weeks',
+              duration: 'Project / Retainer',
+              isFeatured: 'true',
+              status: 'Active'
+            }, 'SYSTEM');
+          }
           Repo.update('Services', svcRow.id, {
             addonsJson: JSON.stringify(opData.addons || []),
             deliveryTimeline: opData.deliveryTimeline || svcRow.deliveryTimeline

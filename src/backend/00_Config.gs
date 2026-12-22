@@ -173,7 +173,8 @@ var Config = {
     { name: 'VerifyBoost', slug: 'verifyboost', category: 'Trust & Growth', summary: 'Structured brand verification, reputation building, and conversion-trust optimization for digital businesses.' },
     { name: 'WhatsApp API Integration', slug: 'whatsapp-api-integration', category: 'Automation', summary: 'Official WhatsApp Business API onboarding, automated notifications, CRM sync, and conversational workflows.' },
     { name: 'Custom Business Solutions', slug: 'custom-business-solutions', category: 'Consulting', summary: 'Bespoke workflow automation, Google Workspace integrations, API bridges, and digital transformation.' },
-    { name: 'SEO, AEO & GEO Services', slug: 'seo-aeo-geo', category: 'Search & AI Growth', summary: 'Annual Search Engine, Answer Engine & Generative Engine Optimization (100% Advance: Domestic \u20B930,000/yr | International \u20B940,000/yr).' }
+    { name: 'SEO, AEO & GEO Services', slug: 'seo-aeo-geo', category: 'Search & AI Growth', summary: 'Annual Search Engine, Answer Engine & Generative Engine Optimization (100% Advance: Domestic \u20B930,000/yr | International \u20B940,000/yr).' },
+    { name: 'Graphic Design & Video Editing', slug: 'graphic-video-editing', category: 'Creative', summary: 'Professional social media posts, banners, branding graphics, reels, and high-converting video editing.' }
   ],
 
   SCHEMA: {
