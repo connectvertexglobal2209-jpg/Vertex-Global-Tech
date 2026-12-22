@@ -637,6 +637,45 @@ var Repo = {
         Repo.insert('ServicePlans', { serviceId: newSeo.id, planTier: 'Domestic', planName: 'Domestic Annual Plan (100% Advance)', oneTimePrice: 30000, monthlyPrice: 0, quarterlyPrice: 0, yearlyPrice: 30000, featuresJson: JSON.stringify(['Domestic SEO, AEO & GEO', '100% Advance Yearly']), deliveryDays: 365, status: 'Active' }, 'SYSTEM');
         Repo.insert('ServicePlans', { serviceId: newSeo.id, planTier: 'International', planName: 'International Annual Plan (100% Advance)', oneTimePrice: 40000, monthlyPrice: 0, quarterlyPrice: 0, yearlyPrice: 40000, featuresJson: JSON.stringify(['International SEO, AEO & GEO', '100% Advance Yearly']), deliveryDays: 365, status: 'Active' }, 'SYSTEM');
       }
+
+      // One-time sync of official PDF pricing & add-ons into already-seeded DBs
+      var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
+      var targetPricingVer = '2026-12-22-v2';
+      var curPricingVer = '';
+      try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
+      if (curPricingVer !== targetPricingVer) {
+        var opSlugs = Object.keys(officialPricing);
+        for (var k = 0; k < opSlugs.length; k++) {
+          var slugKey = opSlugs[k];
+          var opData = officialPricing[slugKey];
+          var svcRow = Repo.findOne('Services', { slug: slugKey });
+          if (!svcRow) continue;
+          Repo.update('Services', svcRow.id, {
+            addonsJson: JSON.stringify(opData.addons || []),
+            deliveryTimeline: opData.deliveryTimeline || svcRow.deliveryTimeline
+          }, 'SYSTEM');
+          var oldPlans = Repo.findAll('ServicePlans', { serviceId: svcRow.id });
+          for (var dp = 0; dp < oldPlans.length; dp++) {
+            Repo.update('ServicePlans', oldPlans[dp].id, { status: 'Archived' }, 'SYSTEM');
+          }
+          for (var np = 0; np < (opData.plans || []).length; np++) {
+            var npp = opData.plans[np];
+            Repo.insert('ServicePlans', {
+              serviceId: svcRow.id,
+              planTier: npp.tier,
+              planName: npp.name,
+              oneTimePrice: npp.price,
+              monthlyPrice: npp.monthly || 0,
+              quarterlyPrice: 0,
+              yearlyPrice: npp.days === 365 ? npp.price : 0,
+              featuresJson: JSON.stringify(npp.features || []),
+              deliveryDays: npp.days || 30,
+              status: 'Active'
+            }, 'SYSTEM');
+          }
+        }
+        try { PropertiesService.getScriptProperties().setProperty(pricingVerKey, targetPricingVer); } catch (e) {}
+      }
     }
 
     // 3. Seed Master Service Agreement v1.0 (Full Vertex Global Tech Service Agreement)
