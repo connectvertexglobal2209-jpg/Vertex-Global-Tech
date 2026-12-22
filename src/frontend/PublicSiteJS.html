@@ -114,64 +114,11 @@ var PublicSite = {
       '</div></footer>';
   },
 
-  CHAM_ITEMS: [
-    { key: 'website', icon: '🌐', name: 'WEBSITE', guName: 'વેબસાઇટ', desc: 'તમારા ધંધા માટે ઝડપી અને મોબાઈલ-ફ્રેન્ડલી વેબસાઇટ.', bg: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.22), transparent 55%), linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%)' },
-    { key: 'app', icon: '📱', name: 'APP', guName: 'મોબાઈલ એપ', desc: 'Android અને iOS માટે સરળ અને ફાસ્ટ મોબાઈલ એપ.', bg: 'radial-gradient(circle at 80% 20%, rgba(255,255,255,0.2), transparent 55%), linear-gradient(135deg, #3b0764 0%, #7c3aed 100%)' },
-    { key: 'ads', icon: '📣', name: 'MARKETING', guName: 'જાહેરાત / સોશિયલ', desc: 'Google Ads, Meta Ads અને સોશિયલ મીડિયા ગ્રોથ.', bg: 'radial-gradient(circle at 30% 80%, rgba(255,255,255,0.2), transparent 55%), linear-gradient(135deg, #7c2d12 0%, #ea580c 100%)' },
-    { key: 'whatsapp', icon: '💬', name: 'WHATSAPP', guName: 'વોટ્સએપ ઓટોમેશન', desc: 'ઓટો-રિપ્લાય, ચેટબોટ અને બલ્ક વોટ્સએપ સેવા.', bg: 'radial-gradient(circle at 75% 75%, rgba(255,255,255,0.2), transparent 55%), linear-gradient(135deg, #064e3b 0%, #16a34a 100%)' }
-  ],
-  _chamIdx: 0,
-
-  switchCham: function (idx) {
-    PublicSite._chamIdx = idx;
-    var item = PublicSite.CHAM_ITEMS[idx] || PublicSite.CHAM_ITEMS[0];
-    var wrap = document.getElementById('vgt-chameleon-hero');
-    if (wrap) wrap.style.background = item.bg;
-    document.querySelectorAll('.vgt-glass').forEach(function (el, i) {
-      el.classList.toggle('active', i === idx);
-    });
-    var nm = document.getElementById('vgt-cham-cur-name');
-    var ds = document.getElementById('vgt-cham-cur-desc');
-    if (nm) nm.textContent = item.guName + ' (' + item.name + ')';
-    if (ds) ds.textContent = item.desc;
-  },
-
-  pickChamWant: function () {
-    var item = PublicSite.CHAM_ITEMS[PublicSite._chamIdx || 0];
-    try {
-      localStorage.setItem('vgt_simple_draft', JSON.stringify({ serviceKey: item.key, serviceLabel: item.guName }));
-    } catch (e) {}
-    if (window.SimpleMode) SimpleMode.step = 2;
-    window.location.hash = '#/simple';
-  },
-
   viewHome: function (cfg) {
     var bannerHtml = (cfg.company && cfg.company.offerBanner)
       ? '<div style="background:var(--accent-soft);border-bottom:1px solid var(--border);padding:9px 16px;text-align:center;font-size:13px;color:var(--accent);font-weight:600;">' +
         App.esc(cfg.company.offerBanner) + '</div>'
       : '';
-    var cur = PublicSite.CHAM_ITEMS[PublicSite._chamIdx || 0];
-    var chamHero = '<section class="pub-container" style="padding-bottom:8px;">' +
-      '<div id="vgt-chameleon-hero" class="vgt-chameleon" style="background:' + cur.bg + ';">' +
-      '<h1 class="vgt-cham-title">Vertex <span style="opacity:0.9;">Global</span></h1>' +
-      '<p class="vgt-cham-sub">તમારા ધંધા માટે વેબસાઇટ, એપ, જાહેરાત અને વોટ્સએપ સેવા. સરળ રીતે, એક જ જગ્યાએ.</p>' +
-      '<div class="vgt-glass-row">' +
-      PublicSite.CHAM_ITEMS.map(function (it, i) {
-        return '<button type="button" class="vgt-glass ' + (i === (PublicSite._chamIdx || 0) ? 'active' : '') + '" onclick="PublicSite.switchCham(' + i + ')">' +
-          '<span class="vgt-glass-brand">Vertex</span>' +
-          '<span class="vgt-glass-icon">' + it.icon + '</span>' +
-          '<span class="vgt-glass-lbl">' + it.name + '</span></button>';
-      }).join('') +
-      '</div>' +
-      '<div class="vgt-cham-card">' +
-        '<div><strong id="vgt-cham-cur-name" style="font-size:18px;display:block;">' + cur.guName + ' (' + cur.name + ')</strong>' +
-        '<span id="vgt-cham-cur-desc" style="font-size:14px;color:#475569;">' + cur.desc + '</span></div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">' +
-          '<button type="button" class="btn btn-primary" onclick="PublicSite.pickChamWant()" style="min-height:46px;font-weight:700;">મને આ જોઈએ છે</button>' +
-          '<a class="btn" href="#/services" style="min-height:46px;display:inline-flex;align-items:center;">બધી સેવા જુઓ</a>' +
-        '</div>' +
-      '</div></div></section>';
-
     var featured = (cfg.services || []).slice(0, 6).map(function (s) {
       var minPrice = s.plans && s.plans.length ? s.plans[0].oneTimePrice : 0;
       return '<div class="card">' +
@@ -190,7 +137,7 @@ var PublicSite = {
         }).join('') + '</div></section>'
       : '';
 
-    return bannerHtml + chamHero + '<section class="pub-container"><div class="hero">' +
+    return bannerHtml + '<section class="pub-container"><div class="hero">' +
       '<span class="badge badge-info">Enterprise Digital & Growth Operating Partner</span>' +
       '<h1 style="margin-top:12px;">' + App.esc(cfg.company.tagline || 'Global Vision. Vertex Precision.') + '</h1>' +
       '<p>End-to-end engineering, ERP systems, UI/UX, performance marketing, VerifyBoost, and WhatsApp API automation — unified with transparent client onboarding, live project tracking, and dedicated workspace portals.</p>' +
