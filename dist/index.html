@@ -2915,7 +2915,10 @@ var Repo = {
           { tier: 'Business Package', name: 'Business Package', price: 10999, monthly: 0, days: 10, features: ['Amazon (.in + .com) + Meesho + IndiaMART'] },
           { tier: 'Advance Package', name: 'Advance Package', price: 12999, monthly: 0, days: 10, features: ['4–5 platforms'] },
           { tier: 'Complete Business', name: 'Complete Business Package', price: 15999, monthly: 0, days: 14, features: ['6 platforms'] },
-          { tier: 'Global Package', name: 'Global Package', price: 19999, monthly: 0, days: 14, features: ['All platforms (including Etsy + Alibaba)'] }
+          { tier: 'Global Package', name: 'Global Package', price: 19999, monthly: 0, days: 14, features: ['All platforms (including Etsy + Alibaba)'] },
+          { tier: 'Hourly Handling', name: 'Marketplace Handling & Ads — Hourly (₹499/hr)', price: 499, monthly: 0, days: 1, features: ['On-demand marketplace account handling', 'Urgent listing edits, pricing & ad tweaks', 'Order, return & claim assistance', 'Editable by Admin anytime'] },
+          { tier: 'Daily Handling', name: 'Marketplace Handling & Ads — Daily (₹1,499/day)', price: 1499, monthly: 0, days: 1, features: ['Full-day marketplace account handling', 'Daily order, inventory & return checks', 'Active Sponsored Ads bid monitoring', 'Account health & policy compliance check'] },
+          { tier: 'Monthly Handling & Ads', name: 'Full Account Handling & Ads — Monthly (₹14,999/mo)', price: 14999, monthly: 14999, days: 30, features: ['Complete marketplace account management', 'Sponsored Ads setup, optimization & scaling (Ad Spend separate)', 'Order, return, review & account health management', 'Weekly performance & sales growth report'] }
         ]
       }
     };
@@ -3044,7 +3047,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-22-v3';
+      var targetPricingVer = '2026-12-22-v4';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {
