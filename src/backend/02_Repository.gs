@@ -413,17 +413,19 @@ var Repo = {
           { name: 'Pixel & Conversion API (CAPI) Setup', price: 3999 }
         ],
         plans: [
-          { tier: 'Management Only', name: 'Meta Ads Management Only (₹2,000/mo — Ad Budget Separate)', price: 2000, monthly: 2000, days: 30, features: ['Facebook & Instagram Ad Campaign Setup', 'Audience Targeting & Optimization', 'Performance Monitoring & Weekly Check-ins', 'Note: Meta Ad Spend paid externally by client (not included)'] },
-          { tier: 'All-Inclusive', name: 'Meta Ads Growth Plan (₹8,000/mo — GST + Ad Spend Included)', price: 8000, monthly: 8000, days: 30, features: ['AD GST Included + Ad Spend Included + Management Included', 'Facebook & Instagram Lead / Boosting Campaigns', 'Creative Optimization, Targeting & Reporting', 'Dedicated Support'] }
+          { tier: 'Management Only', name: 'Meta Ads Management Fee Only (₹2,000/mo — Ad Budget Separate)', price: 2000, monthly: 2000, days: 30, features: ['Facebook & Instagram Ad Campaign Setup', 'Audience Targeting & Optimization', 'Performance Monitoring & Weekly Check-ins', 'Note: Advertising budget paid separately by client (not included)'] },
+          { tier: 'All-Inclusive', name: 'Meta Ads All-Inclusive (₹25,000/mo — With Ad Budget)', price: 25000, monthly: 25000, days: 30, features: ['Management Fee + Meta Ad Budget Included', 'Facebook & Instagram Lead / Boosting Campaigns', 'Creative Optimization, Targeting & Reporting', 'Dedicated Priority Support'] }
         ]
       },
       'google-ads': {
-        deliveryTimeline: '15 Days / Monthly (GST + Ad Spend + Management Included)',
+        deliveryTimeline: '15 Days / Monthly (GST + Management)',
         addons: [
           { name: 'Custom Landing Page Setup (Lead Conversion)', price: 8000 },
           { name: 'Dedicated Call Tracking & CRM Sync', price: 5000 }
         ],
         plans: [
+          { tier: 'Management Only', name: 'Google Ads Management Fee Only (₹8,000/mo — Ad Budget Separate)', price: 8000, monthly: 8000, days: 30, features: ['Google Ads Setup, Search & Call Campaigns', 'Keyword Research & Weekly Optimization', 'Monthly Performance Report', 'Note: Advertising budget paid separately by client (not included)'] },
+          { tier: 'All-Inclusive', name: 'Google Ads All-Inclusive (₹30,000/mo — With Ad Budget)', price: 30000, monthly: 30000, days: 30, features: ['Management Fee + Google Ad Budget Included', 'Search, Call & WhatsApp Lead Campaigns', 'Conversion Tracking & Weekly Optimization', 'Dedicated Priority Support'] },
           { tier: 'Starter', name: 'Starter Plan (Monthly — GST + Ad Spend Included)', price: 17000, monthly: 17000, days: 30, features: ['Google Ads Setup & 1 Search Campaign', 'WhatsApp & Call Leads', 'Keyword Research & Ahmedabad Local Targeting', 'Weekly Optimization & Monthly Report', 'Expected Leads: 10–30/Month (Approx)', 'Basic Support'] },
           { tier: 'Growth', name: 'Growth Plan (Monthly — GST + Ad Spend Included)', price: 25000, monthly: 25000, days: 30, features: ['Everything in Starter Plan', 'Advanced Keyword Research & Better Audience Targeting', 'WhatsApp Lead Campaign & Call Ads', 'Ad Optimization & Competitor Analysis', 'Expected Leads: 30–70/Month (Approx)', 'Priority Support'] },
           { tier: 'Professional Scaling', name: 'Professional Scaling Plan (Monthly — GST + Ad Spend Included)', price: 45000, monthly: 45000, days: 30, features: ['Everything in Growth Plan', 'Multiple Campaign Management & Advanced Optimization', 'Conversion Tracking, Remarketing Ads & A/B Testing', 'High Intent Keyword Targeting & Audience Scaling', 'Weekly Strategy Updates', 'Expected Leads: 60–150+/Month (Approx)', 'Premium Priority Support'] },
@@ -640,7 +642,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-22-v2';
+      var targetPricingVer = '2026-12-22-v3';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {
