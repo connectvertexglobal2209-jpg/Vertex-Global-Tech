@@ -2728,21 +2728,20 @@ var PublicSite = {
         }).join('') + '</div></section>'
       : '';
 
-    var portfolioItems = (cfg.portfolio && cfg.portfolio.length) ? cfg.portfolio : [
-      { title: 'E-Commerce & Marketplace Stores', category: 'Commerce & Growth', desc: 'Amazon (.in/.com), Meesho, IndiaMART, Etsy & Alibaba store setup, SEO & catalog scaling.', url: '#/services' },
-      { title: 'Lead Gen & Automation Systems', category: 'Ads & WhatsApp API', desc: 'Google Ads, Meta Ads & official WhatsApp Business API funnels built for instant conversions.', url: '#/contact' }
-    ];
-    var portfolioHtml = '<section class="pub-container"><div class="flex-between"><h2>Live Portfolio &amp; Delivered Projects</h2><span class="badge badge-success">Verified Work</span></div>' +
-      '<div class="grid grid-3" style="margin-top:16px;">' +
-      portfolioItems.map(function (p) {
-        var isExt = p.url && p.url.indexOf('http') === 0;
-        return '<div class="card"><span class="badge badge-info">' + App.esc(p.category || 'Project') + '</span>' +
-          '<h3 style="margin:8px 0 6px;">' + App.esc(p.title) + '</h3>' +
-          '<p class="text-muted" style="margin:0 0 12px;">' + App.esc(p.desc || '') + '</p>' +
-          (p.url ? '<a class="btn btn-sm" href="' + App.esc(p.url) + '"' + (isExt ? ' target="_blank" rel="noopener noreferrer"' : '') + '>Visit Live &rarr;</a>' : '') +
-          '</div>';
-      }).join('') +
-      '</div></section>';
+    var portfolioItems = (cfg.portfolio && cfg.portfolio.length) ? cfg.portfolio : [];
+    var portfolioHtml = portfolioItems.length
+      ? '<section class="pub-container"><div class="flex-between"><h2>Live Portfolio &amp; Delivered Projects</h2><span class="badge badge-success">Verified Work</span></div>' +
+        '<div class="grid grid-3" style="margin-top:16px;">' +
+        portfolioItems.map(function (p) {
+          var isExt = p.url && p.url.indexOf('http') === 0;
+          return '<div class="card"><span class="badge badge-info">' + App.esc(p.category || 'Project') + '</span>' +
+            '<h3 style="margin:8px 0 6px;">' + App.esc(p.title) + '</h3>' +
+            '<p class="text-muted" style="margin:0 0 12px;">' + App.esc(p.desc || '') + '</p>' +
+            (p.url ? '<a class="btn btn-sm" href="' + App.esc(p.url) + '"' + (isExt ? ' target="_blank" rel="noopener noreferrer"' : '') + '>Visit Live &rarr;</a>' : '') +
+            '</div>';
+        }).join('') +
+        '</div></section>'
+      : '';
 
     return bannerHtml + '<section class="pub-container"><div class="hero">' +
       '<span class="badge badge-info">Enterprise Digital & Growth Operating Partner</span>' +
