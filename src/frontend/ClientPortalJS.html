@@ -339,7 +339,7 @@
       var planSel = document.getElementById('inq-plan');
       if (!svc || !planSel) return;
       planSel.innerHTML = (svc.plans || []).map(function (p) {
-        return '<option value="' + App.esc(p.id) + '" data-tier="' + App.esc(p.planTier) + '" data-price="' + (Number(p.oneTimePrice) || 0) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
+        return '<option value="' + App.esc(p.id) + '" data-tier="' + App.esc(p.planTier) + '" data-price="' + (Number(p.oneTimePrice) || 0) + '">' + App.esc(p.planName) + (Number(p.oneTimePrice) > 0 ? ' (' + App.money(p.oneTimePrice) + ')' : ' (Custom Quote)') + '</option>';
       }).join('') + '<option value="" data-tier="Custom" data-price="0">Custom Plan</option>';
 
       var addonsBox = document.getElementById('inq-addons-box');
@@ -375,7 +375,7 @@
         addonSum += Number(cb.getAttribute('data-price')) || 0;
       });
       var totalEl = document.getElementById('inq-total-val');
-      if (totalEl) totalEl.textContent = App.money(base + addonSum);
+      if (totalEl) totalEl.textContent = (base + addonSum) > 0 ? App.money(base + addonSum) : 'Custom Quote (Based on Requirements)';
     },
 
     onPlanChange: function () {
@@ -774,7 +774,7 @@
       var sel = document.getElementById('mt-plan');
       if (!sel || !svc) return;
       sel.innerHTML = (svc.plans || []).map(function (p) {
-        return '<option value="' + App.esc(p.planName) + '">' + App.esc(p.planName) + ' (' + App.money(p.oneTimePrice) + ')</option>';
+        return '<option value="' + App.esc(p.planName) + '">' + App.esc(p.planName) + (Number(p.oneTimePrice) > 0 ? ' (' + App.money(p.oneTimePrice) + ')' : ' (Custom Quote)') + '</option>';
       }).join('') + '<option value="Custom">Custom Discussion</option>';
     },
 

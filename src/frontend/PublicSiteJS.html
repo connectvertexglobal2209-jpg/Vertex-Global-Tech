@@ -125,7 +125,7 @@ var PublicSite = {
         '<div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
-          '<span class="text-muted">Starting ' + App.money(minPrice) + '</span>' +
+          '<span class="text-muted">' + (Number(minPrice) > 0 ? 'Starting ' + App.money(minPrice) : 'Custom Quote (Based on Requirements)') + '</span>' +
           '<a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Explore</a>' +
         '</div></div>';
     }).join('');
@@ -177,7 +177,7 @@ var PublicSite = {
         '<div class="flex-row" style="margin-bottom:8px;">' + App.serviceIcon(s.slug) + '<div><span class="badge badge-info">' + App.esc(s.category) + '</span><h3 style="margin:4px 0 0;">' + App.esc(s.name) + '</h3></div></div>' +
         '<p>' + App.esc(s.summary) + '</p>' +
         '<div class="flex-between" style="margin-top:12px;">' +
-          '<span class="text-muted">From ' + App.money(minPrice) + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span>' +
+          '<span class="text-muted">' + (Number(minPrice) > 0 ? 'From ' + App.money(minPrice) : 'Custom Quote') + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span>' +
           '<a class="btn btn-primary btn-sm" href="#/service/' + App.esc(s.id) + '">View Details</a>' +
         '</div></div>';
     }).join('');
@@ -192,7 +192,7 @@ var PublicSite = {
       var feats = [];
       try { feats = JSON.parse(p.featuresJson || '[]'); } catch (e) {}
       return '<div class="card"><h3>' + App.esc(p.planName) + '</h3>' +
-        '<div class="kpi-value">' + App.money(p.oneTimePrice) + '</div>' +
+        '<div class="kpi-value">' + (Number(p.oneTimePrice) > 0 ? App.money(p.oneTimePrice) : 'Custom Quote') + '</div>' +
         '<p class="text-muted">Monthly: ' + App.money(p.monthlyPrice) + ' • Delivery: ' + App.esc(p.deliveryDays) + ' days</p>' +
         '<ul style="padding-left:18px;">' + feats.map(function (f) { return '<li>' + App.esc(f) + '</li>'; }).join('') + '</ul>' +
         '<a class="btn btn-primary" style="width:100%;margin-top:10px;" href="' + (App.state.user ? '#/portal/new-inquiry' : '#/register') + '">Select Plan</a></div>';
@@ -226,7 +226,7 @@ var PublicSite = {
 
     var items = (cfg.services || []).map(function (s) {
       var plans = (s.plans || []).map(function (p) {
-        return '<span class="badge badge-info" style="margin-right:6px;">' + App.esc(p.planTier) + ': ' + App.money(p.oneTimePrice) + '</span>';
+        return '<span class="badge badge-info" style="margin-right:6px;">' + App.esc(p.planTier) + ': ' + (Number(p.oneTimePrice) > 0 ? App.money(p.oneTimePrice) : 'Custom Quote') + '</span>';
       }).join('');
       return '<div class="card" style="margin-bottom:14px;">' +
         '<div class="flex-between" style="margin-bottom:8px;"><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><h3 style="margin:0;">' + App.esc(s.name) + '</h3><span class="text-muted">' + App.esc(s.category) + ' &bull; ' + App.esc(s.deliveryTimeline) + '</span></div></div>' +
