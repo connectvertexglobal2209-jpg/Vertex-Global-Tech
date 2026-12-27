@@ -4627,14 +4627,52 @@ var PublicSite = {
 
     secInquiries: function (el) {
       App.api('inquiry.list', {}).then(function (inqs) {
+        window._vgtAdminInqs = inqs || [];
+        var visible = (inqs || []).filter(function (i) { return i.status !== 'Deleted' && i.status !== 'Archived'; });
         el.innerHTML = '<h2>Client Inquiries</h2><div class="table-wrap" style="margin-top:14px;"><table><thead><tr><th>Code</th><th>Service</th><th>Plan</th><th>Requirements</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-          (inqs.length ? inqs.map(function (i) {
+          (visible.length ? visible.map(function (i) {
             return '<tr><td><strong>' + App.esc(i.inquiryCode) + '</strong></td><td>' + App.esc(i.serviceName) + '</td><td>' + App.esc(i.planName) + '</td>' +
-              '<td style="max-width:260px;">' + App.esc(String(i.requirements).substring(0, 90)) + '</td><td>' + App.badge(i.status) + '</td>' +
-              '<td><button class="btn btn-sm btn-primary" onclick="AdminStaff.openQuoteModal(\'' + i.clientId + '\',\'' + i.id + '\',\'' + App.esc(i.serviceName) + '\',\'' + i.serviceId + '\')">Create Quote</button></td></tr>';
+              '<td style="max-width:240px;">' + App.esc(String(i.requirements).substring(0, 90)) + '</td><td>' + App.badge(i.status) + '</td>' +
+              '<td><div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button class="btn btn-sm btn-primary" onclick="AdminStaff.openQuoteModal(\'' + i.clientId + '\',\'' + i.id + '\',\'' + App.esc(i.serviceName) + '\',\'' + i.serviceId + '\')">Create Quote</button>' +
+                '<button class="btn btn-sm" onclick="AdminStaff.openEditInquiry(\'' + i.id + '\')">Edit</button>' +
+                '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteInquiry(\'' + i.id + '\')">Delete</button>' +
+              '</div></td></tr>';
           }).join('') : '<tr><td colspan="6" class="text-muted">No inquiries yet.</td></tr>') +
           '</tbody></table></div>';
       }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+    },
+
+    openEditInquiry: function (id) {
+      var inq = (window._vgtAdminInqs || []).filter(function (x) { return x.id === id; })[0];
+      if (!inq) return;
+      var opts = ['New', 'In Review', 'Quoted', 'Converted', 'Closed', 'Rejected'].map(function (st) {
+        return '<option value="' + st + '"' + (inq.status === st ? ' selected' : '') + '>' + st + '</option>';
+      }).join('');
+      App.openModal('Edit Inquiry — ' + inq.inquiryCode,
+        '<form onsubmit="AdminStaff.saveInquiryEdit(event,\'' + id + '\')">' +
+        '<div class="form-group"><label class="form-label">Status</label><select class="form-control" id="ei-status">' + opts + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Internal Notes</label><textarea class="form-control" id="ei-notes" rows="3">' + App.esc(inq.internalNotes || '') + '</textarea></div>' +
+        '<button type="submit" class="btn btn-primary">Save Changes</button></form>');
+    },
+
+    saveInquiryEdit: function (e, id) {
+      e.preventDefault();
+      var st = document.getElementById('ei-status').value;
+      var notes = document.getElementById('ei-notes').value;
+      App.api('inquiry.updateStatus', { inquiryId: id, status: st, internalNotes: notes }).then(function () {
+        App.closeModal();
+        App.toast('Inquiry updated.', 'success');
+        AdminStaff.secInquiries(document.getElementById('admin-content'));
+      }).catch(function (err) { App.toast(err.message, 'error'); });
+    },
+
+    deleteInquiry: function (id) {
+      if (!confirm('Remove this inquiry from the list?')) return;
+      App.api('inquiry.updateStatus', { inquiryId: id, status: 'Archived', internalNotes: 'Removed by Admin' }).then(function () {
+        App.toast('Inquiry removed.', 'success');
+        AdminStaff.secInquiries(document.getElementById('admin-content'));
+      }).catch(function (err) { App.toast(err.message, 'error'); });
     },
 
     secQuotations: function (el) {
