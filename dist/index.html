@@ -8652,7 +8652,9 @@ var PublicSite = {
       try { feats = JSON.parse(p.featuresJson || '[]'); } catch (e) {}
       return '<div class="card"><h3>' + App.esc(p.planName) + '</h3>' +
         '<div class="kpi-value">' + (Number(p.oneTimePrice) > 0 ? App.money(p.oneTimePrice) : 'Custom Quote') + '</div>' +
-        '<p class="text-muted">Monthly: ' + App.money(p.monthlyPrice) + ' • Delivery: ' + App.esc(p.deliveryDays) + ' days</p>' +
+        '<p class="text-muted">' + (Number(p.oneTimePrice) > 0
+          ? ((Number(p.monthlyPrice) > 0 ? 'Monthly: ' + App.money(p.monthlyPrice) + ' • ' : '') + 'Delivery: ' + App.esc(p.deliveryDays || 0) + ' days')
+          : 'Based on Requirements — Admin sends custom quotation') + '</p>' +
         '<ul style="padding-left:18px;">' + feats.map(function (f) { return '<li>' + App.esc(f) + '</li>'; }).join('') + '</ul>' +
         '<a class="btn btn-primary" style="width:100%;margin-top:10px;" href="' + (App.state.user ? '#/portal/new-inquiry' : '#/register') + '">Select Plan</a></div>';
     }).join('');
