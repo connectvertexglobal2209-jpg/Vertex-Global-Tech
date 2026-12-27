@@ -2909,12 +2909,30 @@ var PublicSite = {
     return '<section class="pub-container"><div class="card" style="max-width:860px;margin:0 auto;"><h1>Terms & Conditions</h1><p>All client engagements are governed by the Vertex Global Tech Master Service Agreement accepted during onboarding and individual service Quotations / Work Orders.</p></div></section>';
   },
 
+  togglePw: function (id, btn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var show = el.type === 'password';
+    el.type = show ? 'text' : 'password';
+    if (btn) {
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.textContent = show ? '🙈' : '👁';
+    }
+  },
+
+  pwInputHtml: function (id, extraAttrs) {
+    return '<div style="position:relative;display:flex;align-items:center;">' +
+      '<input class="form-control" type="password" id="' + id + '" ' + (extraAttrs || '') + ' style="padding-right:42px;" />' +
+      '<button type="button" onclick="PublicSite.togglePw(\'' + id + '\', this)" aria-label="Show password" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;font-size:17px;line-height:1;padding:6px;color:var(--text-secondary);">👁</button>' +
+      '</div>';
+  },
+
   viewLogin: function () {
     return '<section class="pub-container"><div class="card" style="max-width:440px;margin:24px auto;">' +
       '<h2>Sign In</h2><p class="text-muted">Access your Vertex Global Tech Client, Staff, or Admin workspace.</p>' +
       '<form onsubmit="PublicSite.submitLogin(event)">' +
         '<div class="form-group"><label class="form-label">Email Address</label><input class="form-control" type="email" id="login-email" required /></div>' +
-        '<div class="form-group"><label class="form-label">Password</label><input class="form-control" type="password" id="login-password" required /></div>' +
+        '<div class="form-group"><label class="form-label">Password</label>' + PublicSite.pwInputHtml('login-password', 'required') + '</div>' +
         '<div class="form-group hidden" id="login-otp-group">' +
           '<label class="form-label">6-Digit Email Security OTP *</label>' +
           '<input class="form-control" id="login-otp" placeholder="Enter 6-digit OTP sent to email" maxlength="6" />' +
@@ -2968,7 +2986,7 @@ var PublicSite = {
       '<form onsubmit="PublicSite.confirmReset(event)">' +
       '<div class="form-group"><label class="form-label">Email</label><input class="form-control" id="rst2-email" type="email" required /></div>' +
       '<div class="form-group"><label class="form-label">Reset Code</label><input class="form-control" id="rst2-code" required /></div>' +
-      '<div class="form-group"><label class="form-label">New Password (8+ chars)</label><input class="form-control" id="rst2-pass" type="password" minlength="8" required /></div>' +
+      '<div class="form-group"><label class="form-label">New Password (8+ chars)</label>' + PublicSite.pwInputHtml('rst2-pass', 'minlength="8" required') + '</div>' +
       '<button class="btn btn-primary" type="submit">Confirm New Password</button></form>'
     );
   },
@@ -3033,7 +3051,7 @@ var PublicSite = {
         '<div class="grid grid-2">' +
           '<div class="form-group"><label class="form-label">Your Brand Logo (Optional)</label><input class="form-control" type="file" id="reg-logo" accept="image/*" /></div>' +
           '<div class="form-group"><label class="form-label">Relevant Documents (Optional PDF/Image)</label><input class="form-control" type="file" id="reg-files" multiple /></div>' +
-          '<div class="form-group"><label class="form-label">Account Password (8+ chars) *</label><input class="form-control" type="password" minlength="8" id="reg-password" required /></div>' +
+          '<div class="form-group"><label class="form-label">Account Password (8+ chars) *</label>' + PublicSite.pwInputHtml('reg-password', 'minlength="8" required') + '</div>' +
         '</div>' +
         '<button class="btn btn-primary" type="submit" id="reg-btn">Complete Registration & Review Agreement</button>' +
       '</form></div></section>';
