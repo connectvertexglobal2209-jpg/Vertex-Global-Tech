@@ -10631,16 +10631,26 @@ var PublicSite = {
 
     secTasks: function (el) {
       Promise.all([App.api('task.list', {}), App.api('project.list', {})]).then(function (res) {
-        var tasks = res[0]; window._vgtProjects = res[1];
+        var tasks = (res[0] || []).filter(function (t) { return t.status !== 'Archived'; });
+        window._vgtProjects = res[1];
         el.innerHTML = '<div class="flex-between" style="margin-bottom:14px;"><h2>Task Management</h2><button class="btn btn-primary btn-sm" onclick="AdminStaff.openTaskModal()">+ New Task</button></div>' +
           '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Title</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>' +
           (tasks.length ? tasks.map(function (t) {
             return '<tr><td><strong>' + App.esc(t.taskCode) + '</strong></td><td>' + App.esc(t.title) + (t.isOverdue ? ' <span class="badge badge-danger">Overdue</span>' : '') + '</td>' +
               '<td>' + App.esc(t.priority) + '</td><td>' + App.date(t.dueDate) + '</td><td>' + App.badge(t.status) + '</td>' +
-              '<td><button class="btn btn-sm" onclick="AdminStaff.completeTask(\'' + t.id + '\')">Mark Completed</button></td></tr>';
+              '<td><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="AdminStaff.completeTask(\'' + t.id + '\')">Mark Completed</button>' +
+              '<button class="btn btn-sm btn-danger" onclick="AdminStaff.deleteTask(\'' + t.id + '\',\'' + App.esc(t.taskCode) + '\')">Delete</button></div></td></tr>';
           }).join('') : '<tr><td colspan="6" class="text-muted">No tasks yet.</td></tr>') +
           '</tbody></table></div>';
       }).catch(function (e) { el.innerHTML = '<div class="card">' + App.esc(e.message) + '</div>'; });
+    },
+
+    deleteTask: function (taskId, taskCode) {
+      if (!confirm('Remove task ' + taskCode + '?')) return;
+      App.api('task.update', { taskId: taskId, status: 'Archived' }).then(function () {
+        App.toast('Task ' + taskCode + ' removed.', 'success');
+        AdminStaff.secTasks(document.getElementById('admin-content'));
+      }).catch(function (err) { App.toast(err.message, 'error'); });
     },
 
     openTaskModal: function () {
