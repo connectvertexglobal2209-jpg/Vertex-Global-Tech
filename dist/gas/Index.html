@@ -2861,7 +2861,14 @@ var PublicSite = {
 
   viewPricing: function (cfg) {
     var rows = (cfg.services || []).map(function (s) {
-      var list = (s.plans || []).filter(function (pl) { return pl.status !== 'Archived'; });
+      var seenPlan = {};
+      var list = (s.plans || []).filter(function (pl) {
+        if (!pl || pl.status === 'Archived') return false;
+        var key = String(pl.planTier || '') + '|' + String(pl.planName || '');
+        if (seenPlan[key]) return false;
+        seenPlan[key] = true;
+        return true;
+      });
       var fmt = function (pl) {
         if (!pl) return '<span class="text-muted">—</span>';
         var pr = Number(pl.oneTimePrice) || 0;
