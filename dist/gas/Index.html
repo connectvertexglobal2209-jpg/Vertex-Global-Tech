@@ -5068,8 +5068,8 @@ var PublicSite = {
       App.openModal('Record Payment',
         '<form onsubmit="AdminStaff.recordPayment(event,\'' + invoiceId + '\')">' +
         '<div class="form-group"><label class="form-label">Amount (Max ' + App.money(balance) + ')</label><input class="form-control" type="number" step="0.01" id="py-amt" value="' + balance + '" required /></div>' +
-        '<div class="form-group"><label class="form-label">Method</label><select class="form-control" id="py-method"><option>Bank Transfer</option><option>UPI</option><option>Card</option><option>Cheque</option></select></div>' +
-        '<div class="form-group"><label class="form-label">Transaction Reference</label><input class="form-control" id="py-ref" required /></div>' +
+        '<div class="form-group"><label class="form-label">Method</label><select class="form-control" id="py-method"><option>UPI</option><option>Cash</option><option>Bank Transfer</option><option>Card</option><option>Cheque</option></select></div>' +
+        '<div class="form-group"><label class="form-label">Transaction Reference / Cash Note</label><input class="form-control" id="py-ref" placeholder="UTR / Ref # / Cash received by..." required /></div>' +
         '<button class="btn btn-primary" type="submit">Verify & Record Payment</button></form>'
       );
     },
