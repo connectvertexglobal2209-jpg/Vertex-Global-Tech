@@ -453,7 +453,7 @@
       e.preventDefault();
       var st = document.getElementById('ei-status').value;
       var notes = document.getElementById('ei-notes').value;
-      App.api('inquiry.updateStatus', { inquiryId: id, status: st, internalNotes: notes }).then(function () {
+      App.api('inquiry.update', { inquiryId: id, status: st, internalNotes: notes }).then(function () {
         App.closeModal();
         App.toast('Inquiry updated.', 'success');
         AdminStaff.secInquiries(document.getElementById('admin-content'));
@@ -462,7 +462,7 @@
 
     deleteInquiry: function (id) {
       if (!confirm('Remove this inquiry from the list?')) return;
-      App.api('inquiry.updateStatus', { inquiryId: id, status: 'Archived', internalNotes: 'Removed by Admin' }).then(function () {
+      App.api('inquiry.update', { inquiryId: id, status: 'Archived', internalNotes: 'Removed by Admin' }).then(function () {
         App.toast('Inquiry removed.', 'success');
         AdminStaff.secInquiries(document.getElementById('admin-content'));
       }).catch(function (err) { App.toast(err.message, 'error'); });
