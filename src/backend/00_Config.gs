@@ -175,7 +175,8 @@ var Config = {
     { name: 'Custom Business Solutions', slug: 'custom-business-solutions', category: 'Consulting', summary: 'Bespoke workflow automation, Google Workspace integrations, API bridges, and digital transformation.' },
     { name: 'SEO, AEO & GEO Services', slug: 'seo-aeo-geo', category: 'Search & AI Growth', summary: 'Annual Search Engine, Answer Engine & Generative Engine Optimization (100% Advance: Domestic \u20B930,000/yr | International \u20B940,000/yr).' },
     { name: 'Graphic Design & Video Editing', slug: 'graphic-video-editing', category: 'Creative', summary: 'Professional social media posts, banners, branding graphics, reels, and high-converting video editing.' },
-    { name: 'Lead Data & Telecalling Packs', slug: 'lead-data-packs', category: 'Lead Generation', summary: 'Verified B2B & industry-wise lead data packs (monthly & yearly) for business telecalling, WhatsApp & sales outreach.' }
+    { name: 'Lead Data & Telecalling Packs', slug: 'lead-data-packs', category: 'Lead Generation', summary: 'Verified B2B & industry-wise lead data packs (monthly & yearly) for business telecalling, WhatsApp & sales outreach.' },
+    { name: 'Hire Dedicated Telecaller (Coming Soon)', slug: 'hire-telecaller', category: 'Lead Generation', summary: 'COMING SOON: Dedicated monthly telecaller packages for sales calls, follow-ups & lead qualification. Email updates when launched!' }
   ],
 
   SCHEMA: {

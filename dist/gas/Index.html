@@ -5292,6 +5292,9 @@ var VGTBot = {
 
   replyFor: function (raw) {
     var q = String(raw || '').toLowerCase();
+    if (/hire.*caller|telecaller|dedicated caller/.test(q)) {
+      return '🚀 Hire Dedicated Telecaller (Monthly Packages) is COMING SOON! We are preparing this service — submit an inquiry to get notified by email as soon as it goes live. Meanwhile, Lead Data & Telecalling Packs are active right now!';
+    }
     if (/lead|data|telecall|calling|contact list|b2b data/.test(q)) {
       return '📊 Lead Data & Telecalling Packs (Monthly / Yearly):\n• Starter: ₹1,999/mo (1,000 leads/mo)\n• Growth: ₹4,999/mo (3,000 leads/mo)\n• Pro: ₹9,999/mo (10,000 leads/mo)\n• Annual Pack: ₹24,999/yr (12 months refreshed batches)\n• Add-Ons: Extra 1,000 contacts (₹999), City/Category Filter (₹499).';
     }

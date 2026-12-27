@@ -383,6 +383,15 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'hire-telecaller': {
+        deliveryTimeline: 'Coming Soon (Email Updates When Active)',
+        addons: [
+          { name: 'Bilingual Script & Calling SOP Setup (Upcoming)', price: 0 }
+        ],
+        plans: [
+          { tier: 'Coming Soon', name: 'Dedicated Telecaller — Monthly Package (Coming Soon)', price: 0, monthly: 0, days: 30, features: ['Status: UPCOMING / UNDER PREPARATION', 'Dedicated trained telecaller for outbound & follow-up calls', 'Daily call logs & lead status updates inside your portal', 'Submit an inquiry to get notified by email when launched'] }
+        ]
+      },
       'lead-data-packs': {
         deliveryTimeline: '24 - 48 Hours / Monthly & Yearly Packs',
         addons: [
@@ -687,7 +696,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-27-v8';
+      var targetPricingVer = '2026-12-27-v9';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {

@@ -2153,7 +2153,8 @@ var Config = {
     { name: 'Custom Business Solutions', slug: 'custom-business-solutions', category: 'Consulting', summary: 'Bespoke workflow automation, Google Workspace integrations, API bridges, and digital transformation.' },
     { name: 'SEO, AEO & GEO Services', slug: 'seo-aeo-geo', category: 'Search & AI Growth', summary: 'Annual Search Engine, Answer Engine & Generative Engine Optimization (100% Advance: Domestic \u20B930,000/yr | International \u20B940,000/yr).' },
     { name: 'Graphic Design & Video Editing', slug: 'graphic-video-editing', category: 'Creative', summary: 'Professional social media posts, banners, branding graphics, reels, and high-converting video editing.' },
-    { name: 'Lead Data & Telecalling Packs', slug: 'lead-data-packs', category: 'Lead Generation', summary: 'Verified B2B & industry-wise lead data packs (monthly & yearly) for business telecalling, WhatsApp & sales outreach.' }
+    { name: 'Lead Data & Telecalling Packs', slug: 'lead-data-packs', category: 'Lead Generation', summary: 'Verified B2B & industry-wise lead data packs (monthly & yearly) for business telecalling, WhatsApp & sales outreach.' },
+    { name: 'Hire Dedicated Telecaller (Coming Soon)', slug: 'hire-telecaller', category: 'Lead Generation', summary: 'COMING SOON: Dedicated monthly telecaller packages for sales calls, follow-ups & lead qualification. Email updates when launched!' }
   ],
 
   SCHEMA: {
@@ -2790,6 +2791,15 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'hire-telecaller': {
+        deliveryTimeline: 'Coming Soon (Email Updates When Active)',
+        addons: [
+          { name: 'Bilingual Script & Calling SOP Setup (Upcoming)', price: 0 }
+        ],
+        plans: [
+          { tier: 'Coming Soon', name: 'Dedicated Telecaller — Monthly Package (Coming Soon)', price: 0, monthly: 0, days: 30, features: ['Status: UPCOMING / UNDER PREPARATION', 'Dedicated trained telecaller for outbound & follow-up calls', 'Daily call logs & lead status updates inside your portal', 'Submit an inquiry to get notified by email when launched'] }
+        ]
+      },
       'lead-data-packs': {
         deliveryTimeline: '24 - 48 Hours / Monthly & Yearly Packs',
         addons: [
@@ -3094,7 +3104,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-27-v8';
+      var targetPricingVer = '2026-12-27-v9';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {
@@ -11033,6 +11043,9 @@ var VGTBot = {
 
   replyFor: function (raw) {
     var q = String(raw || '').toLowerCase();
+    if (/hire.*caller|telecaller|dedicated caller/.test(q)) {
+      return '🚀 Hire Dedicated Telecaller (Monthly Packages) is COMING SOON! We are preparing this service — submit an inquiry to get notified by email as soon as it goes live. Meanwhile, Lead Data & Telecalling Packs are active right now!';
+    }
     if (/lead|data|telecall|calling|contact list|b2b data/.test(q)) {
       return '📊 Lead Data & Telecalling Packs (Monthly / Yearly):\n• Starter: ₹1,999/mo (1,000 leads/mo)\n• Growth: ₹4,999/mo (3,000 leads/mo)\n• Pro: ₹9,999/mo (10,000 leads/mo)\n• Annual Pack: ₹24,999/yr (12 months refreshed batches)\n• Add-Ons: Extra 1,000 contacts (₹999), City/Category Filter (₹499).';
     }
