@@ -7281,6 +7281,14 @@ function apiCall(action, payload, token) {
         data = InvoiceService.getInvoiceDetail(uivd, payload.invoiceId);
         break;
       }
+      case 'invoice.cancel': {
+        var uicn = Security.requireAuth(token, 'invoices.write');
+        var invCn = Repo.findById('Invoices', payload.invoiceId);
+        if (!invCn) throw new Error('NOT_FOUND: Invoice not found.');
+        data = Repo.update('Invoices', invCn.id, { status: 'Cancelled', balanceAmount: 0 }, uicn.id);
+        Security.audit(uicn, 'INVOICE_CANCELLED', 'Invoice', invCn.id, { invoiceNumber: invCn.invoiceNumber }, 'WARN', requestId);
+        break;
+      }
       case 'invoice.sendReminder': {
         var uisr = Security.requireAuth(token, 'invoices.write');
         data = InvoiceService.sendPaymentReminder(uisr, payload.invoiceId, requestId, false);
@@ -10863,10 +10871,19 @@ var PublicSite = {
         var btns = Number(i.balanceAmount) > 0
           ? '<div class="flex-row"><button class="btn btn-sm btn-primary" onclick="AdminStaff.openPaymentModal(\'' + i.id + '\',' + i.balanceAmount + ')">Record Payment</button>' +
           '<button class="btn btn-sm" onclick="ClientPortal.openUpiQrModal(\'' + i.id + '\',\'' + App.esc(i.invoiceNumber) + '\',' + i.balanceAmount + ',\'' + App.esc(i.paymentTerms) + '\')">Show UPI QR</button>' +
-          '<button class="btn btn-sm" onclick="AdminStaff.sendReminder(\'' + i.id + '\')">Polite Reminder</button></div>'
-          : '<span class="badge badge-success">Cleared &bull; QR Closed</span>';
+          '<button class="btn btn-sm" onclick="AdminStaff.sendReminder(\'' + i.id + '\')">Polite Reminder</button>' +
+          '<button class="btn btn-sm btn-danger" onclick="AdminStaff.cancelInvoice(\'' + i.id + '\',\'' + App.esc(i.invoiceNumber) + '\')">Delete</button></div>'
+          : (i.status === 'Cancelled' ? '<span class="badge badge-danger">Cancelled</span>' : '<span class="badge badge-success">Cleared &bull; QR Closed</span>');
         return '<tr><td><strong>' + App.esc(i.invoiceNumber) + '</strong></td><td>' + App.esc(i.billingName) + '</td><td>' + App.money(i.totalAmount) + '</td><td>' + App.money(i.paidAmount) + '</td><td>' + App.money(i.balanceAmount) + '</td><td>' + App.badge(i.status) + '</td><td>' + btns + '</td></tr>';
       }).join('') : '<tr><td colspan="7" class="text-muted">No invoices found.</td></tr>';
+    },
+
+    cancelInvoice: function (invoiceId, invNum) {
+      if (!confirm('Cancel & remove invoice ' + invNum + '?')) return;
+      App.api('invoice.cancel', { invoiceId: invoiceId }).then(function () {
+        App.toast('Invoice ' + invNum + ' cancelled.', 'success');
+        AdminStaff.secInvoices(document.getElementById('admin-content'));
+      }).catch(function (err) { App.toast(err.message, 'error'); });
     },
 
     sendReminder: function (invoiceId) {

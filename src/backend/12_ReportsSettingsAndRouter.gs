@@ -747,6 +747,14 @@ function apiCall(action, payload, token) {
         data = InvoiceService.getInvoiceDetail(uivd, payload.invoiceId);
         break;
       }
+      case 'invoice.cancel': {
+        var uicn = Security.requireAuth(token, 'invoices.write');
+        var invCn = Repo.findById('Invoices', payload.invoiceId);
+        if (!invCn) throw new Error('NOT_FOUND: Invoice not found.');
+        data = Repo.update('Invoices', invCn.id, { status: 'Cancelled', balanceAmount: 0 }, uicn.id);
+        Security.audit(uicn, 'INVOICE_CANCELLED', 'Invoice', invCn.id, { invoiceNumber: invCn.invoiceNumber }, 'WARN', requestId);
+        break;
+      }
       case 'invoice.sendReminder': {
         var uisr = Security.requireAuth(token, 'invoices.write');
         data = InvoiceService.sendPaymentReminder(uisr, payload.invoiceId, requestId, false);
