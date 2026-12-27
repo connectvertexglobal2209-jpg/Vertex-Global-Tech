@@ -353,6 +353,20 @@ function runMaintenanceJobs() {
       results.expiredSessionsCleaned++;
     }
   }
+  results.logsTrimmed = 0;
+  try {
+    ['ActivityLogs', 'AuditLogs'].forEach(function (tbl) {
+      var sh = Repo._getSheet(tbl);
+      var last = sh.getLastRow();
+      var maxKeep = 300;
+      if (last > maxKeep + 1) {
+        var delCount = last - maxKeep - 1;
+        sh.deleteRows(2, delCount);
+        Repo.clearCache(tbl);
+        results.logsTrimmed += delCount;
+      }
+    });
+  } catch (e) {}
   return results;
 }
 
