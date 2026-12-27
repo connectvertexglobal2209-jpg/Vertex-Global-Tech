@@ -5275,6 +5275,150 @@ var PublicSite = {
   };
 </script>
   <script>
+var VGTBot = {
+  open: false,
+  messages: [
+    { from: 'bot', text: 'Hi! 👋 Welcome to Vertex Global Tech. Ask me about our services, pricing, how to start, meetings, or payment terms!' }
+  ],
+
+  QUICK: [
+    'Services & Pricing',
+    'How to Start?',
+    'ERP / Custom Quote',
+    'Meeting Timings',
+    'Payment Terms',
+    'Contact / WhatsApp'
+  ],
+
+  replyFor: function (raw) {
+    var q = String(raw || '').toLowerCase();
+    if (/erp|odoo|custom code/.test(q)) {
+      return '⚙️ ERP Development (Custom Code & Odoo ERP) has NO fixed price — every business is different. Submit your requirements in New Inquiry and our Admin will send you a Custom Quotation.';
+    }
+    if (/seo|aeo|geo|rank/.test(q)) {
+      return '🔍 SEO, AEO & GEO (Annual, 100% Advance):\n• India-Based: ₹30,000 / Year (selected states/cities/areas)\n• International: ₹40,000 / Year (USA, UK, UAE, Canada, Australia & more)\n• 12 months duration with monthly reports.';
+    }
+    if (/whatsapp|chatbot|api|badge/.test(q)) {
+      return '💬 WhatsApp Marketing & API Plans:\n• Starter: ₹3,999/mo (up to 1,000 msgs*)\n• Growth (Most Popular): ₹6,999/mo (up to 2,500 msgs*)\n• Premium: ₹9,999/mo (up to 5,000 msgs* + badge guidance*)\n*Meta messaging charges usage-based.';
+    }
+    if (/meta|facebook|instagram|\bfb\b|\big\b/.test(q)) {
+      return '📣 Meta Ads Plans:\n• Management Fee Only: ₹2,000/mo (Ad budget paid separately)\n• All-Inclusive (With Ad Budget): ₹25,000/mo\nAdd-Ons: Creative Pack (₹2,999), Pixel & CAPI (₹3,999).';
+    }
+    if (/google ad|ppc|search ad/.test(q)) {
+      return '🚀 Google Ads Plans:\n• Management Fee Only: ₹8,000/mo (Ad budget separate)\n• All-Inclusive (With Ad Budget): ₹30,000/mo\n• Monthly (GST + Ad Spend Incl.): Starter ₹17,000 | Growth ₹25,000 | Pro Scaling ₹45,000\n• 15-Day Trials: ₹10k | ₹15k | ₹25k';
+    }
+    if (/social|smm|reel|daily post/.test(q)) {
+      return '📱 Social Media Management:\n• IG + FB: ₹8,000/mo\n• Multi-Platform (IG, FB, LinkedIn, Threads, YT): ₹10,000/mo\n• Daily Posting Plan: ₹16,000 – ₹20,000/mo\n• Bonus: FREE Festival Posts + Pay 1st Month, Get 2nd FREE (once)!\n• Automation Add-Ons: Basic ₹1,000 | Advanced ₹3,000.';
+    }
+    if (/graphic|video|edit|logo|banner|poster/.test(q)) {
+      return '🎨 Graphic Design & Video Editing:\n• Single Graphic: ₹499 | Monthly 12 Posts: ₹4,999/mo\n• Single Reel/Video: ₹999 | Monthly 12 Videos: ₹9,999/mo\n• Graphics + Video Combo: ₹13,999/mo\n• Add-Ons: Logo ₹2,999, Express 24h ₹499, Source Files ₹999.';
+    }
+    if (/marketplace|amazon|meesho|flipkart|etsy|alibaba|indiamart|listing/.test(q)) {
+      return '🛒 Marketplace Setup & Listing:\n• Individual: Meesho ₹2,999 | Udaan ₹3,999 | IndiaMART ₹4,999 | Amazon IN ₹5,999 | Amazon US ₹7,499 | Amazon Combo ₹8,999 | Etsy ₹5,499 | Alibaba ₹7,999\n• Combos: Starter ₹6,999 | Business ₹10,999 | Global ₹19,999\n• Handling & Ads: ₹499/hr | ₹1,499/day | ₹14,999/mo | ₹34,999/mo (incl. Ad Budget).';
+    }
+    if (/ui|ux|figma|design/.test(q)) {
+      return '✨ UI/UX Design:\n• App UI/UX: Basic ₹25k–₹40k | Standard ₹45k–₹70k | Pro ₹80k–₹1.2L\n• Web UI/UX: Basic ₹20k–₹35k | Standard ₹40k–₹60k | Pro ₹70k–₹1L\n• 14 Add-Ons available (Dark Mode, Animations, Prototype, Design System & more).';
+    }
+    if (/app|android|ios|mobile/.test(q)) {
+      return '📲 Mobile App Development:\n• Basic: ₹70,000 – ₹90,000 (Single platform, up to 5 screens)\n• Standard: ₹1,00,000 – ₹1,40,000 (Cross-platform, 10 screens)\n• Professional: ₹1,60,000 – ₹2,20,000 (Multi-platform, real-time sync)\n• 6 Add-Ons available (Chat, Payment Gateway, Admin Dashboard, AI, Maintenance).';
+    }
+    if (/meeting|time|slot|schedule|book|call/.test(q)) {
+      return '📅 Meeting Timings (IST):\n• Monday – Saturday only (Sunday closed)\n• Morning: 7:00 AM – 10:00 AM\n• Evening: 7:00 PM – 11:00 PM\nBook directly from Client Portal → Meetings!';
+    }
+    if (/pay|advance|gst|invoice|bill|term/.test(q)) {
+      return '💳 Payment Terms:\n• 100% Advance: SEO/AEO/GEO, Social Media, Meta Ads & Google Ads\n• 50% Advance / 50% On Completion: Website, App, UI/UX, ERP & engineering projects\n• Branded Quotations & Invoices include the Vertex Global Tech logo header.';
+    }
+    if (/how|start|step|process|register|login|otp|agreement/.test(q)) {
+      return '🧭 How to Start (5 Simple Steps):\n1. Register once with business details & optional logo\n2. Verify Email OTP & sign the Master Service Agreement\n3. Choose Service, Plan & Add-Ons (live total shown)\n4. Review Quote & pay invoice (100% / 50% advance)\n5. Track live progress, tasks, chat & files on your Dashboard!';
+    }
+    if (/contact|phone|number|email|whatsapp|help|support|talk/.test(q)) {
+      return '📞 Contact Vertex Global Tech:\n• Phone / WhatsApp: +91 96645 23986\n• Email: connectvertexglobal2209@gmail.com\n• Website: vertexglobaltech.in\nTap the green WhatsApp button (bottom-left) to chat directly!';
+    }
+    if (/price|pricing|plan|service|cost|rate|charge|કેટલા|કિંમત|कितना|कीमत/.test(q)) {
+      return 'Here are our main services — tap or ask about any one for exact plans:\n• Website, App & UI/UX Development\n• ERP (Custom Quote — Requirement Based)\n• Social Media (₹8k / ₹10k / ₹16k–20k)\n• Meta Ads (₹2k fee / ₹25k incl.) & Google Ads (₹8k fee / ₹30k incl.)\n• WhatsApp API (₹3,999 / ₹6,999 / ₹9,999)\n• SEO/AEO/GEO (India ₹30k/yr | Intl ₹40k/yr)\n• Marketplace Setup, Listing & Handling\n• Graphic Design & Video Editing (from ₹499)';
+    }
+    return 'I can help with Services, Pricing, Add-Ons, ERP Custom Quotes, How to Start, Meeting Timings, Payment Terms, and Contact info! Try asking e.g. "Google Ads pricing" or "How to start?" — or tap the green WhatsApp button for instant human help.';
+  },
+
+  init: function () {
+    if (document.getElementById('vgt-bot-fab')) return;
+    var fab = document.createElement('button');
+    fab.type = 'button';
+    fab.id = 'vgt-bot-fab';
+    fab.setAttribute('aria-label', 'Open Help Assistant');
+    fab.title = 'Ask Vertex Assistant';
+    fab.style.cssText = 'position:fixed;right:18px;bottom:74px;z-index:89;width:48px;height:48px;border-radius:50%;border:none;background:#1d4ed8;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 6px 18px rgba(29,78,216,0.4);display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;';
+    fab.innerHTML = '🤖';
+    fab.onclick = function () { VGTBot.toggle(); };
+    document.body.appendChild(fab);
+
+    var panel = document.createElement('div');
+    panel.id = 'vgt-bot-panel';
+    panel.style.cssText = 'display:none;position:fixed;right:16px;bottom:130px;z-index:95;width:min(360px,calc(100vw - 32px));max-height:min(520px,calc(100vh - 150px));background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 16px 40px rgba(15,23,42,0.22);flex-direction:column;overflow:hidden;font-family:system-ui,-apple-system,sans-serif;';
+    panel.innerHTML =
+      '<div style="background:#0f172a;color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+        '<div><strong style="font-size:14.5px;display:block;">Vertex Help Assistant</strong><span style="font-size:11px;color:#cbd5e1;">Instant answers • Services &amp; Process</span></div>' +
+        '<button type="button" onclick="VGTBot.toggle()" aria-label="Close" style="background:transparent;border:none;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:2px 6px;">&times;</button>' +
+      '</div>' +
+      '<div id="vgt-bot-msgs" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f8fafc;min-height:180px;"></div>' +
+      '<div style="padding:8px 10px;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;gap:6px;background:#fff;">' +
+        VGTBot.QUICK.map(function (q) {
+          return '<button type="button" onclick="VGTBot.ask(\'' + q.replace(/'/g, "\\'") + '\')" style="font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid #cbd5e1;background:#f1f5f9;color:#0f172a;cursor:pointer;">' + q + '</button>';
+        }).join('') +
+      '</div>' +
+      '<form onsubmit="VGTBot.onSubmit(event)" style="display:flex;gap:6px;padding:10px;border-top:1px solid #e2e8f0;background:#fff;">' +
+        '<input id="vgt-bot-input" type="text" placeholder="Ask about pricing, steps..." style="flex:1;min-width:0;padding:8px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:13.5px;" />' +
+        '<button type="submit" style="padding:8px 14px;border:none;border-radius:10px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;font-size:13.5px;">Send</button>' +
+      '</form>';
+    document.body.appendChild(panel);
+    VGTBot.renderMsgs();
+  },
+
+  toggle: function () {
+    VGTBot.open = !VGTBot.open;
+    var panel = document.getElementById('vgt-bot-panel');
+    if (panel) panel.style.display = VGTBot.open ? 'flex' : 'none';
+    if (VGTBot.open) {
+      var inp = document.getElementById('vgt-bot-input');
+      if (inp) setTimeout(function () { inp.focus(); }, 60);
+    }
+  },
+
+  renderMsgs: function () {
+    var box = document.getElementById('vgt-bot-msgs');
+    if (!box) return;
+    box.innerHTML = VGTBot.messages.map(function (m) {
+      var isBot = m.from === 'bot';
+      return '<div style="align-self:' + (isBot ? 'flex-start' : 'flex-end') + ';max-width:86%;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.45;white-space:pre-line;background:' + (isBot ? '#fff' : '#1d4ed8') + ';color:' + (isBot ? '#0f172a' : '#fff') + ';border:' + (isBot ? '1px solid #e2e8f0' : 'none') + ';">' +
+        (window.App && App.esc ? App.esc(m.text) : m.text) + '</div>';
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  },
+
+  ask: function (text) {
+    var t = String(text || '').trim();
+    if (!t) return;
+    VGTBot.messages.push({ from: 'user', text: t });
+    VGTBot.messages.push({ from: 'bot', text: VGTBot.replyFor(t) });
+    VGTBot.renderMsgs();
+  },
+
+  onSubmit: function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('vgt-bot-input');
+    if (!inp) return;
+    var val = inp.value.trim();
+    if (!val) return;
+    inp.value = '';
+    VGTBot.ask(val);
+  }
+};
+window.addEventListener('DOMContentLoaded', function () {
+  if (window.VGTBot) VGTBot.init();
+});
+</script>
+
+  <script>
     window.addEventListener('DOMContentLoaded', function () {
       App.init();
     });

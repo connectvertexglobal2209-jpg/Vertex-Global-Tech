@@ -10,6 +10,7 @@ $appJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\AppJS.ht
 $pubJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\PublicSiteJS.html')
 $cliJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\ClientPortalJS.html')
 $admJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\AdminStaffJS.html')
+$botJs = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\ChatbotJS.html')
 $indexHtml = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src\frontend\Index.html')
 
 $backendFiles = Get-ChildItem -Path (Join-Path $root 'src\backend') -Filter '*.gs' | Sort-Object Name
@@ -296,6 +297,7 @@ $bundled = $bundled.Replace("<?!= include('frontend/AppJS'); ?>", $gasRuntimeAnd
 $bundled = $bundled.Replace("<?!= include('frontend/PublicSiteJS'); ?>", $pubJs)
 $bundled = $bundled.Replace("<?!= include('frontend/ClientPortalJS'); ?>", $cliJs)
 $bundled = $bundled.Replace("<?!= include('frontend/AdminStaffJS'); ?>", $admJs)
+$bundled = $bundled.Replace("<?!= include('frontend/ChatbotJS'); ?>", $botJs)
 
 $outPath = Join-Path $distDir 'index.html'
 Set-Content -Path $outPath -Value $bundled -Encoding UTF8
@@ -318,6 +320,7 @@ $gasIndex = $gasIndex.Replace("<?!= include('frontend/AppJS'); ?>", $appJs)
 $gasIndex = $gasIndex.Replace("<?!= include('frontend/PublicSiteJS'); ?>", $pubJs)
 $gasIndex = $gasIndex.Replace("<?!= include('frontend/ClientPortalJS'); ?>", $cliJs)
 $gasIndex = $gasIndex.Replace("<?!= include('frontend/AdminStaffJS'); ?>", $admJs)
+$gasIndex = $gasIndex.Replace("<?!= include('frontend/ChatbotJS'); ?>", $botJs)
 $gasOutPath = Join-Path $gasDistDir 'Index.html'
 Set-Content -Path $gasOutPath -Value $gasIndex -Encoding UTF8
 Write-Host "Built single-file GAS Index.html at: $gasOutPath"
