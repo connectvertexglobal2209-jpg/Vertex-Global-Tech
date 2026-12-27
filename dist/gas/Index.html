@@ -2861,19 +2861,22 @@ var PublicSite = {
 
   viewPricing: function (cfg) {
     var rows = (cfg.services || []).map(function (s) {
-      var p = {};
-      (s.plans || []).forEach(function (pl) { p[pl.planTier] = pl; });
-      var col1 = p.Basic ? App.money(p.Basic.oneTimePrice) : (p.Domestic ? 'Domestic: ' + App.money(p.Domestic.oneTimePrice) + '/yr' : '—');
-      var col2 = p.Standard ? App.money(p.Standard.oneTimePrice) : (p.International ? 'Intl: ' + App.money(p.International.oneTimePrice) + '/yr' : '—');
-      var col3 = p.Premium ? App.money(p.Premium.oneTimePrice) : (p.Domestic ? '100% Advance' : '—');
-      return '<tr><td><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span></div></div></td>' +
-        '<td>' + col1 + '</td>' +
-        '<td>' + col2 + '</td>' +
-        '<td>' + col3 + '</td>' +
+      var list = (s.plans || []).filter(function (pl) { return pl.status !== 'Archived'; });
+      var fmt = function (pl) {
+        if (!pl) return '<span class="text-muted">—</span>';
+        var pr = Number(pl.oneTimePrice) || 0;
+        var priceTxt = pr > 0 ? App.money(pr) : 'Custom Quote';
+        return '<div><strong>' + priceTxt + '</strong><br><span class="text-muted" style="font-size:11.5px;">' + App.esc(pl.planTier || pl.planName || '') + '</span></div>';
+      };
+      var moreBadge = list.length > 3 ? '<div style="font-size:11px;margin-top:4px;color:var(--accent);font-weight:600;">+' + (list.length - 3) + ' more plans</div>' : '';
+      return '<tr><td><div class="flex-row">' + App.serviceIcon(s.slug) + '<div><strong>' + App.esc(s.name) + '</strong><br><span class="text-muted">' + App.esc(s.category) + '</span>' + moreBadge + '</div></div></td>' +
+        '<td>' + fmt(list[0]) + '</td>' +
+        '<td>' + fmt(list[1]) + '</td>' +
+        '<td>' + fmt(list[2]) + '</td>' +
         '<td><a class="btn btn-sm" href="#/service/' + App.esc(s.id) + '">Details</a></td></tr>';
     }).join('');
-    return '<section class="pub-container"><h1>Pricing & Plans</h1><p>Transparent one-time and retainer pricing across all Vertex Global Tech services.</p>' +
-      '<div class="table-wrap" style="margin-top:16px;"><table><thead><tr><th>Service</th><th>Basic</th><th>Standard</th><th>Premium</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+    return '<section class="pub-container"><h1>Pricing &amp; Plans</h1><p>Transparent one-time, monthly, yearly, and custom pricing across all Vertex Global Tech services.</p>' +
+      '<div class="table-wrap" style="margin-top:16px;"><table><thead><tr><th>Service</th><th>Plan 1</th><th>Plan 2</th><th>Plan 3</th><th>Action</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   },
 
   viewContact: function (cfg) {
