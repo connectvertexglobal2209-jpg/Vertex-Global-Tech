@@ -233,6 +233,7 @@ var Repo = {
       for (var c = 0; c < cols.length; c++) {
         var val = item[cols[c]];
         if (typeof val === 'string' && /^\+[0-9\s\-()]+$/.test(val)) val = "'" + val;
+        if (typeof val === 'string' && val.length > 49000) val = val.substring(0, 49000);
         rowValues.push(val === undefined || val === null ? '' : val);
       }
       sheet.appendRow(rowValues);
@@ -284,6 +285,7 @@ var Repo = {
       for (var h = 0; h < headers.length; h++) {
         var v = obj[headers[h]];
         if (typeof v === 'string' && /^\+[0-9\s\-()]+$/.test(v)) v = "'" + v;
+        if (typeof v === 'string' && v.length > 49000) v = v.substring(0, 49000);
         updatedArr.push(v === undefined || v === null ? '' : v);
       }
       sheet.getRange(targetRow, 1, 1, headers.length).setValues([updatedArr]);

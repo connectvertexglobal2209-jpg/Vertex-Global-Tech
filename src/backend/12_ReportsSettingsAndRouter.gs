@@ -326,11 +326,16 @@ var SettingsService = {
 
 function runMaintenanceJobs() {
   var results = {
-    uploads: DriveService.processPendingUploadJobs(),
+    uploads: null,
     expiredSessionsCleaned: 0,
     paymentReminders: { totalPending: 0, sentCount: 0 },
     dailyBackup: null
   };
+  try {
+    results.uploads = DriveService.processPendingUploadJobs();
+  } catch (e) {
+    results.uploads = { error: e.message || String(e) };
+  }
   try {
     results.paymentReminders = InvoiceService.sendAllPendingReminders(null, 'MAINT_REM', true);
   } catch (e) {}
