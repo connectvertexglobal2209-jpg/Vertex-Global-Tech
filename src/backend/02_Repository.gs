@@ -383,6 +383,20 @@ var Repo = {
 
     // 2. Seed Core Services & Plans
     var officialPricing = {
+      'lead-data-packs': {
+        deliveryTimeline: '24 - 48 Hours / Monthly & Yearly Packs',
+        addons: [
+          { name: 'Extra 1,000 Targeted Contacts Pack', price: 999 },
+          { name: 'City / Category Custom Filtering', price: 499 },
+          { name: 'WhatsApp Outreach Template Pack', price: 799 }
+        ],
+        plans: [
+          { tier: 'Starter Monthly', name: 'Starter Data Pack — 1,000 Leads/Month (₹1,999/mo)', price: 1999, monthly: 1999, days: 30, features: ['1,000 Targeted Business / Customer Leads per month', 'Excel / Google Sheets ready format', 'Suitable for Telecalling & WhatsApp outreach', 'City & industry-wise selection'] },
+          { tier: 'Growth Monthly', name: 'Growth Data Pack — 3,000 Leads/Month (₹4,999/mo)', price: 4999, monthly: 4999, days: 30, features: ['3,000 Targeted Leads per month', 'Cleaned & organized Excel / Google Sheets format', 'Multi-city & niche filtering included', 'Priority delivery & support'] },
+          { tier: 'Pro Monthly', name: 'Pro Data Pack — 10,000 Leads/Month (₹9,999/mo)', price: 9999, monthly: 9999, days: 30, features: ['10,000 Targeted Leads per month', 'Dedicated sales/telecalling sheet setup', 'Priority filtering by state, city & category', 'Monthly refresh support'] },
+          { tier: 'Annual Pack', name: 'Annual Business Data Pack — Yearly (₹24,999/yr)', price: 24999, monthly: 0, days: 365, features: ['Monthly refreshed lead data batches for 12 months', 'Industry, city & state-wise targeting', 'Best value for regular telecalling & sales teams', 'Editable by Admin anytime'] }
+        ]
+      },
       'erp-development': {
         deliveryTimeline: 'Custom Timeline (Based on Requirements)',
         addons: [
@@ -673,7 +687,7 @@ var Repo = {
 
       // One-time sync of official PDF pricing & add-ons into already-seeded DBs
       var pricingVerKey = 'VGT_OFFICIAL_PRICING_VER';
-      var targetPricingVer = '2026-12-23-v7';
+      var targetPricingVer = '2026-12-27-v8';
       var curPricingVer = '';
       try { curPricingVer = PropertiesService.getScriptProperties().getProperty(pricingVerKey) || ''; } catch (e) {}
       if (curPricingVer !== targetPricingVer) {
